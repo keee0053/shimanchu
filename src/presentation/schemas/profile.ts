@@ -32,6 +32,7 @@ export const profileFormSchema = z.object({
     ),
   bio: z
     .string()
+    .trim()
     .max(PROFILE_RULES.BIO_MAX_LENGTH, `${PROFILE_RULES.BIO_MAX_LENGTH}文字以内で入力してください`),
   birthDate: z
     .string()

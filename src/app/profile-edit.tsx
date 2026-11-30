@@ -67,7 +67,7 @@ export default function ProfileEditScreen() {
       {
         displayName: data.displayName,
         publicId: data.publicId,
-        bio: data.bio.trim() ? data.bio : null,
+        bio: data.bio || null,
         birthDate: data.birthDate,
         birthDateVisibility: data.birthDateVisibility,
         gender: data.gender,
