@@ -1,30 +1,10 @@
 import { useState } from 'react';
-import {
-  Alert,
-  Linking,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-
-// 公開後に、実際の利用規約・プライバシーポリシーのURLへ変更する
-const TERMS_URL = 'https://YOUR-TEAM.github.io/YOUR-REPO/terms';
-const PRIVACY_URL = 'https://YOUR-TEAM.github.io/YOUR-REPO/privacy';
+import { Link } from 'expo-router';
+import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function ConsentScreen() {
   const [isAdult, setIsAdult] = useState(false);
   const [isAgreed, setIsAgreed] = useState(false);
-
-  const openPolicy = async (url: string) => {
-    try {
-      await Linking.openURL(url);
-    } catch {
-      Alert.alert('ページを開けませんでした', '公開後に利用できるリンクです。');
-    }
-  };
 
   const handleContinue = () => {
     Alert.alert('確認用画面', '同意の保存と次の画面への接続は未実装です。');
@@ -57,30 +37,26 @@ export default function ConsentScreen() {
           <Text style={styles.sectionEyebrow}>DOCUMENTS</Text>
           <Text style={styles.sectionTitle}>ご利用にあたって</Text>
 
-          <Pressable
-            style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}
-            onPress={() => openPolicy(TERMS_URL)}
-            accessibilityRole="link"
-          >
-            <View style={styles.linkIcon}>
-              <Text style={styles.linkIconText}>T</Text>
-            </View>
-            <Text style={styles.policyLinkText}>利用規約</Text>
-            <Text style={styles.arrow}>↗</Text>
-          </Pressable>
+          <Link href="/onboarding/terms" asChild>
+            <Pressable style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}>
+              <View style={styles.linkIcon}>
+                <Text style={styles.linkIconText}>T</Text>
+              </View>
+              <Text style={styles.policyLinkText}>利用規約</Text>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+          </Link>
 
-          <Pressable
-            style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}
-            onPress={() => openPolicy(PRIVACY_URL)}
-            accessibilityRole="link"
-          >
-            <View style={[styles.linkIcon, styles.privacyIcon]}>
-              <Text style={[styles.linkIconText, styles.privacyIconText]}>P</Text>
-            </View>
-            <Text style={styles.policyLinkText}>プライバシーポリシー</Text>
-            <Text style={styles.arrow}>↗</Text>
-          </Pressable>
-          <Text style={styles.linkCaption}>各リンクから内容をご確認いただけます</Text>
+          <Link href="/onboarding/privacy" asChild>
+            <Pressable style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}>
+              <View style={[styles.linkIcon, styles.privacyIcon]}>
+                <Text style={[styles.linkIconText, styles.privacyIconText]}>P</Text>
+              </View>
+              <Text style={styles.policyLinkText}>プライバシーポリシー</Text>
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+          </Link>
+          <Text style={styles.linkCaption}>タップすると各ページを表示します</Text>
         </View>
 
         <View style={styles.confirmations}>
