@@ -1,4 +1,5 @@
 import type { BirthDateVisibility, Gender } from '@/domain/entities/profile';
+import { BirthDateField } from '@/presentation/components/form/birth-date-field';
 import { useMyProfile, useUpdateMyProfile } from '@/presentation/queries/profiles';
 import { profileFormSchema, type ProfileFormData } from '@/presentation/schemas/profile';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -215,17 +216,16 @@ export default function ProfileEditScreen() {
 
       {/* 生年月日 */}
       <View style={styles.field}>
-        <Text style={styles.label}>生年月日 (必須・YYYY-MM-DD)</Text>
+        <Text style={styles.label}>生年月日（必須）</Text>
         <Controller
           control={control}
           name="birthDate"
           render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[styles.input, errors.birthDate && styles.inputError]}
-              placeholder="例: 2003-05-15"
-              onBlur={onBlur}
-              onChangeText={onChange}
+            <BirthDateField
               value={value}
+              onChange={onChange}
+              onBlur={onBlur}
+              hasError={Boolean(errors.birthDate)}
             />
           )}
         />
