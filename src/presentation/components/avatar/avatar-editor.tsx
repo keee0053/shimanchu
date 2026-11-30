@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AvatarConfig, AvatarPreviewMode } from '@/domain/entities/avatar';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import type { AvatarCustomizeTab } from '@/presentation/constants/avatar-customize-tabs';
-import { BottomTabInset, Spacing } from '@/presentation/constants/theme';
+import { Spacing } from '@/presentation/constants/theme';
 
 import { AvatarPreviewSection } from './avatar-preview-section';
 import { PartsSelector } from './parts-selector';
 
 type AvatarEditorProps = {
-  title: string;
   initialConfig: AvatarConfig;
   submitLabel: string;
   submittingLabel: string;
@@ -26,7 +25,6 @@ type AvatarEditorProps = {
  * アバターのプレビューとパーツの選択（初回の作成と編集で共通）
  */
 export function AvatarEditor({
-  title,
   initialConfig,
   submitLabel,
   submittingLabel,
@@ -45,12 +43,7 @@ export function AvatarEditor({
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        {/* ヘッダー */}
-        <View style={styles.header}>
-          <ThemedText style={styles.headerTitle}>{title}</ThemedText>
-        </View>
-
+      <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         {/* スクロールコンテンツ */}
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
           {/* 上部: プレビューエリア（立ち姿・浮き輪姿） */}
@@ -106,21 +99,6 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingTop: Platform.OS === 'web' ? 56 : 0,
-  },
-  header: {
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(0, 0, 0, 0.08)',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#263238',
   },
   scrollView: {
     flex: 1,
@@ -132,7 +110,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
+    paddingBottom: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(0, 0, 0, 0.08)',
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
