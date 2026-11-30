@@ -2,7 +2,7 @@ import { profileRepository } from '@/container';
 import type { UpdateProfileInput } from '@/domain/entities/profile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export const profileKeys = {
+const profileKeys = {
   all: ['profiles'] as const,
   detail: (userId: string) => ['profiles', userId] as const,
 };
