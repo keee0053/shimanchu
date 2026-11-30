@@ -16,6 +16,7 @@ import type {
   ProfileImagePickerRepository,
   ProfileImageStorageRepository,
 } from '@/domain/repositories/profile-image-repository';
+import type { ProfileRepository } from '@/domain/repositories/profile-repository';
 import { asyncStoragePlaceRepository } from '@/infrastructure/location/async-storage-place-repository';
 import { PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/infrastructure/location/constants';
 import { expoLocationRepository } from '@/infrastructure/location/expo-location-repository';
@@ -24,6 +25,7 @@ import { supabaseAccountRepository } from '@/infrastructure/supabase/account-rep
 import { supabaseAvatarRepository } from '@/infrastructure/supabase/avatar-repository';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
 import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profile-image-repository';
+import { supabaseProfileRepository } from '@/infrastructure/supabase/profile-repository';
 
 export const locationRepository: LocationRepository = expoLocationRepository;
 export const placeRepository: PlaceRepository = asyncStoragePlaceRepository;
@@ -62,3 +64,4 @@ export const removeProfileImage = createRemoveProfileImage({
 
 export const accountRepository: AccountRepository = supabaseAccountRepository;
 export const avatarRepository: AvatarRepository = supabaseAvatarRepository;
+export const profileRepository: ProfileRepository = supabaseProfileRepository;
