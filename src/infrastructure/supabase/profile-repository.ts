@@ -6,10 +6,13 @@ import {
   type Profile,
   type UpdateProfileInput,
 } from '@/domain/entities/profile';
-import type { ProfileRepository } from '@/domain/repositories/profile-repository';
+import type { ProfileRepository, SaveProfileResult } from '@/domain/repositories/profile-repository';
 
 import { supabase } from './client';
 import { requireCurrentUserId } from './current-user';
+
+const UNIQUE_VIOLATION = '23505';
+const PUBLIC_ID_UNIQUE_CONSTRAINT = 'profiles_public_id_key';
 
 function parseBirthDateVisibility(value: string): BirthDateVisibility {
   if ((BIRTH_DATE_VISIBILITIES as readonly string[]).includes(value)) {
@@ -54,7 +57,7 @@ export const supabaseProfileRepository: ProfileRepository = {
     };
   },
 
-  async saveMine(input: UpdateProfileInput): Promise<void> {
+  async saveMine(input: UpdateProfileInput): Promise<SaveProfileResult> {
     const userId = await requireCurrentUserId('プロフィールの保存');
     // updated_at は列単位 UPDATE が許可されていないため含めない（トリガーで自動更新される）
     const { error } = await supabase
@@ -72,6 +75,11 @@ export const supabaseProfileRepository: ProfileRepository = {
       .select('id')
       .single();
 
+    if (error?.code === UNIQUE_VIOLATION && error.message.includes(PUBLIC_ID_UNIQUE_CONSTRAINT)) {
+      return { ok: false, reason: 'public_id_taken' };
+    }
     if (error) throw error;
+
+    return { ok: true };
   },
 };

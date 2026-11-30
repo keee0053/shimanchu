@@ -38,6 +38,7 @@ export default function ProfileEditScreen() {
   const {
     control,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileFormSchema),
@@ -73,7 +74,15 @@ export default function ProfileEditScreen() {
         discoverable: data.discoverable,
       },
       {
-        onSuccess: () => {
+        onSuccess: (result) => {
+          if (!result.ok) {
+            setError(
+              'publicId',
+              { message: 'この公開 ID はすでに使われています' },
+              { shouldFocus: true },
+            );
+            return;
+          }
           setSaveStatus('success');
         },
         onError: () => {
