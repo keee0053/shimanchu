@@ -7,7 +7,9 @@ import {
   type UpdateProfileInput,
 } from '@/domain/entities/profile';
 import type { ProfileRepository } from '@/domain/repositories/profile-repository';
+
 import { supabase } from './client';
+import { requireCurrentUserId } from './current-user';
 
 function parseBirthDateVisibility(value: string): BirthDateVisibility {
   if ((BIRTH_DATE_VISIBILITIES as readonly string[]).includes(value)) {
@@ -24,7 +26,8 @@ function parseGender(value: string): Gender {
 }
 
 export const supabaseProfileRepository: ProfileRepository = {
-  async findById(userId: string): Promise<Profile | null> {
+  async findMine(): Promise<Profile | null> {
+    const userId = await requireCurrentUserId('プロフィールを読み込む');
     // profiles.birth_date は列単位 SELECT が取り消されているため、profile_birthdays ビューから取得する
     const [profileRes, birthdayRes] = await Promise.all([
       supabase
@@ -51,7 +54,8 @@ export const supabaseProfileRepository: ProfileRepository = {
     };
   },
 
-  async save(userId: string, input: UpdateProfileInput): Promise<void> {
+  async saveMine(input: UpdateProfileInput): Promise<void> {
+    const userId = await requireCurrentUserId('プロフィールの保存');
     // updated_at は列単位 UPDATE が許可されていないため含めない（トリガーで自動更新される）
     const { error } = await supabase
       .from('profiles')

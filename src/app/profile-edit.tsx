@@ -1,5 +1,5 @@
 import type { BirthDateVisibility, Gender } from '@/domain/entities/profile';
-import { useProfile, useUpdateProfile } from '@/presentation/queries/profiles';
+import { useMyProfile, useUpdateMyProfile } from '@/presentation/queries/profiles';
 import { profileFormSchema, type ProfileFormData } from '@/presentation/schemas/profile';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
@@ -31,9 +31,8 @@ const GENDER_OPTIONS: { value: Gender; label: string }[] = [
 ];
 
 export default function ProfileEditScreen() {
-  const currentUserId = 'target-user-id'; // 認証実装（#21）後にログイン中のユーザー ID に差し替え
-  const { data: profile, isLoading, isError, isFetching, refetch } = useProfile(currentUserId);
-  const updateMutation = useUpdateProfile();
+  const { data: profile, isLoading, isError, isFetching, refetch } = useMyProfile();
+  const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const {
@@ -65,16 +64,13 @@ export default function ProfileEditScreen() {
     setSaveStatus('idle');
     updateMutation.mutate(
       {
-        userId: currentUserId,
-        input: {
-          displayName: data.displayName,
-          publicId: data.publicId,
-          bio: data.bio.trim() ? data.bio : null,
-          birthDate: data.birthDate,
-          birthDateVisibility: data.birthDateVisibility,
-          gender: data.gender,
-          discoverable: data.discoverable,
-        },
+        displayName: data.displayName,
+        publicId: data.publicId,
+        bio: data.bio.trim() ? data.bio : null,
+        birthDate: data.birthDate,
+        birthDateVisibility: data.birthDateVisibility,
+        gender: data.gender,
+        discoverable: data.discoverable,
       },
       {
         onSuccess: () => {

@@ -1,28 +1,27 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
 import { profileRepository } from '@/container';
 import type { UpdateProfileInput } from '@/domain/entities/profile';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 const profileKeys = {
   all: ['profiles'] as const,
-  detail: (userId: string) => ['profiles', userId] as const,
+  mine: () => ['profiles', 'mine'] as const,
 };
 
-export function useProfile(userId: string) {
+export function useMyProfile() {
   return useQuery({
-    queryKey: profileKeys.detail(userId),
-    queryFn: () => profileRepository.findById(userId),
-    enabled: Boolean(userId),
+    queryKey: profileKeys.mine(),
+    queryFn: () => profileRepository.findMine(),
   });
 }
 
-export function useUpdateProfile() {
+export function useUpdateMyProfile() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ userId, input }: { userId: string; input: UpdateProfileInput }) =>
-      profileRepository.save(userId, input),
-    onSuccess: (_, { userId }) => {
-      queryClient.invalidateQueries({ queryKey: profileKeys.detail(userId) });
+    mutationFn: (input: UpdateProfileInput) => profileRepository.saveMine(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: profileKeys.mine() });
     },
   });
 }
