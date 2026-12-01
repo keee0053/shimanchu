@@ -55,6 +55,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fa0520f6-8d91-41e7-8874-df27476d0381"
+      }
+    },
+    "owner": "yuuuki16s-team"
   }
 }
