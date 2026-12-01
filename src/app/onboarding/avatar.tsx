@@ -73,7 +73,6 @@ export default function OnboardingAvatarScreen() {
 
   return (
     <AvatarEditor
-      title="アバター作成"
       initialConfig={DEFAULT_AVATAR_CONFIG}
       submitLabel="このアバターで決定！"
       submittingLabel="登録中..."

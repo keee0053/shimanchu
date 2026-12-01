@@ -64,7 +64,6 @@ export default function AvatarEditScreen() {
 
   return (
     <AvatarEditor
-      title="アバター編集"
       initialConfig={savedConfig}
       submitLabel="保存する"
       submittingLabel="保存中..."
