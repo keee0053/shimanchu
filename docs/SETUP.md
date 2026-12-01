@@ -566,6 +566,31 @@ GitHub の **Actions** タブで「マイグレーション」の実行を開き
 
 > 失敗の仕方によっては、ホストの DB に途中まで作られたもの（テーブルなど）が残ったり、反映の記録が実際とずれたりすることがある。直したマイグレーションでも同じエラーが続くときは、Yuuuki16 に、ダッシュボードの状態の確認と `supabase migration repair` での記録の修正を頼む。
 
+### 6-6. Google ログインを試す
+
+Google ログインは**ホストの Supabase でだけ**試せる。ローカルの Supabase では Google のプロバイダを有効にしない（クライアントシークレットを各自の手元に配らないため）。ローカルで開発するときのログインは、ローカルの Supabase のテストユーザーを使う。
+
+**準備**
+
+1. Yuuuki16 に、ログインに使う **Google アカウント（Gmail）** を伝え、Google Cloud の OAuth 同意画面の **テストユーザー** に追加してもらう。公開ステータスが「テスト中」の間は、テストユーザーに入っていないアカウントは「アクセスをブロック」と出てログインできない
+2. `.env.local` をホスト向けに書き換える（[6-3](#6-3-envlocal-をホスト向けに書き換える)）
+3. **Development Build** で起動する（4-2・4-3、または EAS で作ったビルド）。Expo Go では、ログインのあとアプリに戻れない（戻り先の `shimanchu://` が Expo Go では使えないため）
+
+**ログインする**
+
+画面の振り分け（#21）ができるまでは、起動するとホームが開く。開発サーバーにつないだ状態で、ログイン画面を URL で開く。
+
+```bash
+# iOS シミュレーター
+xcrun simctl openurl booted shimanchu://login
+# Android（エミュレーター・USB でつないだ実機）
+adb shell am start -a android.intent.action.VIEW -d shimanchu://login
+```
+
+「Google で続ける」を押すと、アプリの中にブラウザが開く。アカウントを選んでログインすると、アプリに戻る。ログイン状態は端末に保存されるので、アプリを再起動してもログインしたまま。
+
+> 仕組み: Supabase の `signInWithOAuth` で Google のログイン画面の URL を作り、`expo-web-browser` で開く。ログインが終わると `shimanchu://` に戻り、受け取ったコードをセッションに替える（PKCE）。Google Cloud と Supabase の設定は #3 で行った。戻り先は Supabase の Auth の Redirect URLs に `shimanchu://**` として登録してある
+
 ## トラブルシューティング
 
 ### `Cannot connect to the Docker daemon` と出る
@@ -669,5 +694,4 @@ Remove-Item -Recurse -Force node_modules; npm install
 
 ## 未整備（決まり次第追記）
 
-- **Google ログイン**: Google Cloud のプロジェクトと OAuth クライアントの作成（#3）と、`supabase/config.toml` への設定がまだ。ローカルでのログインはこれが終わるまで試せない
 - **EAS Build**: クラウドでのビルド・実機配布の設定はまだ。Windows の人が iOS の Development Build を作るにはこれが必要
