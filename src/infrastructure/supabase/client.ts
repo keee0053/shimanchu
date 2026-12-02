@@ -22,6 +22,8 @@ export const supabase = createClient<Database>(supabaseUrl, supabasePublishableK
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
+    // OAuth（Google ログイン）の戻り先の URL にトークンを載せず、1回だけ使えるコードを受け取ってセッションに替える
+    flowType: 'pkce',
   },
 });
 

@@ -8,6 +8,7 @@ import { createSaveRegisteredPlace } from '@/application/save-registered-place';
 import { createUpdateMyLocation } from '@/application/update-my-location';
 import { createUploadProfileImage } from '@/application/upload-profile-image';
 import type { AccountRepository } from '@/domain/repositories/account-repository';
+import type { AuthRepository } from '@/domain/repositories/auth-repository';
 import type { AvatarRepository } from '@/domain/repositories/avatar-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
@@ -22,6 +23,10 @@ import { PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/infrastructure/location/consta
 import { expoLocationRepository } from '@/infrastructure/location/expo-location-repository';
 import { expoProfileImagePickerRepository } from '@/infrastructure/media/expo-profile-image-picker-repository';
 import { supabaseAccountRepository } from '@/infrastructure/supabase/account-repository';
+import {
+  isAuthCallbackUrl,
+  supabaseAuthRepository,
+} from '@/infrastructure/supabase/auth-repository';
 import { supabaseAvatarRepository } from '@/infrastructure/supabase/avatar-repository';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
 import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profile-image-repository';
@@ -62,6 +67,8 @@ export const removeProfileImage = createRemoveProfileImage({
   storageRepository: profileImageStorageRepository,
 });
 
+export const authRepository: AuthRepository = supabaseAuthRepository;
+export { isAuthCallbackUrl };
 export const accountRepository: AccountRepository = supabaseAccountRepository;
 export const avatarRepository: AvatarRepository = supabaseAvatarRepository;
 export const profileRepository: ProfileRepository = supabaseProfileRepository;
