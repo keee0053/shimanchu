@@ -12,6 +12,7 @@ import * as SecureStore from 'expo-secure-store';
  *   暗号文と鍵を消してセッションなしとして扱う（再ログインになる）。平文の保存には戻さない
  * - ログアウトでは Supabase が `removeItem` を呼ぶので、暗号文と鍵を両方消す
  * - 値（トークン・鍵）はログに出さない
+ * - 鍵と暗号文は別々に読み書きするため、同じキーへの操作は1つずつ順番に実行する
  */
 
 // SecureStore のキーに使えるのは英数字と `.` `-` `_` だけ。Supabase のキー（`sb-<ref>-auth-token`）はそのまま使える
@@ -21,7 +22,27 @@ const keyName = (key: string) => `${key}.encryption-key`;
 const toBase64 = (text: string) => btoa(encodeURIComponent(text));
 const fromBase64 = (base64: string) => decodeURIComponent(atob(base64));
 
-async function removeItem(key: string): Promise<void> {
+// キーごとに、実行中・待ち中の最後の操作を持つ
+const queues = new Map<string, Promise<unknown>>();
+
+/**
+ * 同じキーへの操作を1つずつ順番に実行する。
+ * 保存（鍵 → 暗号文の順に書く）の途中で読み込みが割り込むと、新しい鍵と古い暗号文の組を読んで
+ * 復号に失敗し、セッションを消してしまうため
+ */
+function runInOrder<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const previous = queues.get(key) ?? Promise.resolve();
+  // 前の操作が失敗しても、次の操作は実行する
+  const current = previous.then(task, task);
+  const settled = current.catch(() => undefined);
+  queues.set(key, settled);
+  void settled.then(() => {
+    if (queues.get(key) === settled) queues.delete(key);
+  });
+  return current;
+}
+
+async function remove(key: string): Promise<void> {
   await Promise.all([AsyncStorage.removeItem(key), SecureStore.deleteItemAsync(keyName(key))]);
 }
 
@@ -31,7 +52,7 @@ async function decrypt(encrypted: string, encodedKey: string): Promise<string> {
   return fromBase64(await aesDecryptAsync(sealed, encryptionKey, { output: 'base64' }));
 }
 
-async function getItem(key: string): Promise<string | null> {
+async function read(key: string): Promise<string | null> {
   const [encrypted, encodedKey] = await Promise.all([
     AsyncStorage.getItem(key),
     // Android でバックアップから戻した端末などでは鍵を読めずに失敗する。鍵が無いのと同じに扱う
@@ -49,11 +70,11 @@ async function getItem(key: string): Promise<string | null> {
 
   // 片方だけ残っている・復号できない
   console.warn('保存されたログイン情報を読めなかったため削除しました。再ログインが必要です。');
-  await removeItem(key);
+  await remove(key);
   return null;
 }
 
-async function setItem(key: string, value: string): Promise<void> {
+async function write(key: string, value: string): Promise<void> {
   // Supabase の推奨例と同じく、保存のたびに新しい鍵を作る
   const encryptionKey = await AESEncryptionKey.generate();
   const sealed = await aesEncryptAsync(toBase64(value), encryptionKey);
@@ -66,4 +87,8 @@ async function setItem(key: string, value: string): Promise<void> {
   await AsyncStorage.setItem(key, encrypted);
 }
 
-export const encryptedSessionStorage = { getItem, setItem, removeItem };
+export const encryptedSessionStorage = {
+  getItem: (key: string) => runInOrder(key, () => read(key)),
+  setItem: (key: string, value: string) => runInOrder(key, () => write(key, value)),
+  removeItem: (key: string) => runInOrder(key, () => remove(key)),
+};
