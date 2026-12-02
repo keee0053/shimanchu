@@ -9,9 +9,18 @@ import { supabase } from './client';
 // Web でログインの窓からアプリに戻ったとき、その窓を閉じる（iOS・Android では何もしない）
 WebBrowser.maybeCompleteAuthSession();
 
-// ログインが終わったときにブラウザから戻る先。Development Build では `shimanchu://`
+// ログインが終わったときにブラウザから戻る先。Development Build では `shimanchu://auth/callback`
 // Supabase の Auth の Redirect URLs に登録してある必要がある（#3。`shimanchu://**` を登録済み）
-const redirectTo = makeRedirectUri();
+const AUTH_CALLBACK_PATH = 'auth/callback';
+const redirectTo = makeRedirectUri({ path: AUTH_CALLBACK_PATH });
+
+/**
+ * ログインの戻り先の URL か。Android では戻り先が普通のリンクとしても届き、
+ * Expo Router が画面を移してしまうので、`src/app/+native-intent.tsx` で見分けて止める
+ */
+export function isAuthCallbackUrl(url: string): boolean {
+  return url.includes(AUTH_CALLBACK_PATH);
+}
 
 // Google のログイン画面で「キャンセル」したときに戻ってくるエラー
 const ACCESS_DENIED = 'access_denied';

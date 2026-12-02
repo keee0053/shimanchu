@@ -656,7 +656,7 @@ adb shell am start -a android.intent.action.VIEW -d shimanchu://login
 
 > Google アカウントにパスキーを設定していると、シミュレーターでは「QR コードをスキャン」と出る。QR コードの画面を閉じて、Google の画面の「別の方法を試す」からパスワードでログインする（パスキーのある iPhone で QR コードを読み取ってもよい）
 
-> 仕組み: Supabase の `signInWithOAuth` で Google のログイン画面の URL を作り、`expo-web-browser` で開く。ログインが終わると `shimanchu://` に戻り、受け取ったコードをセッションに替える（PKCE）。Google Cloud と Supabase の設定は #3 で行った。戻り先は Supabase の Auth の Redirect URLs に `shimanchu://**` として登録してある
+> 仕組み: Supabase の `signInWithOAuth` で Google のログイン画面の URL を作り、`expo-web-browser` で開く。ログインが終わると `shimanchu://auth/callback` に戻り、受け取ったコードをセッションに替える（PKCE）。Google Cloud と Supabase の設定は #3 で行った。戻り先は Supabase の Auth の Redirect URLs に `shimanchu://**` として登録してある
 
 ## トラブルシューティング
 
