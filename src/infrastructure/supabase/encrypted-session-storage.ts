@@ -43,7 +43,13 @@ function runInOrder<T>(key: string, task: () => Promise<T>): Promise<T> {
 }
 
 async function remove(key: string): Promise<void> {
-  await Promise.all([AsyncStorage.removeItem(key), SecureStore.deleteItemAsync(keyName(key))]);
+  // 片方が失敗しても両方が終わるまで待つ。先に返すと、遅れて終わった削除が次に保存した値を消してしまう
+  const results = await Promise.allSettled([
+    AsyncStorage.removeItem(key),
+    SecureStore.deleteItemAsync(keyName(key)),
+  ]);
+  const failed = results.find((result) => result.status === 'rejected');
+  if (failed) throw failed.reason;
 }
 
 async function decrypt(encrypted: string, encodedKey: string): Promise<string> {
