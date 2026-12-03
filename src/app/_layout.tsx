@@ -50,7 +50,9 @@ function RootNavigator() {
     if (!isChecking) SplashScreen.hide();
   }, [isChecking]);
 
-  if (isChecking) return null;
+  // 起動直後はスプラッシュ画面が出ている。ログインしたあとはスプラッシュ画面がもう閉じているので、読み込み中を出す
+  if (userId === undefined) return null;
+  if (isChecking) return <StateMessage />;
 
   // プロフィールを読み込めないと、初回設定とホームのどちらを出すか決められない
   if (isSignedIn && profile.data === undefined) {
