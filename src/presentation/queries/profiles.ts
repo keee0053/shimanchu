@@ -19,11 +19,13 @@ export function useMyProfile({ enabled = true }: { enabled?: boolean } = {}) {
 
 /**
  * 自分のプロフィールを読み直す関数を返す。
- * アカウント登録のあとに呼ぶと、プロフィールがあることが分かり、画面の振り分けでホームへ移る（#21）
+ * アカウント登録のあとに呼ぶと、プロフィールがあることが分かり、画面の振り分けでホームへ移る（#21）。
+ * 読み直しに失敗したときは reject する
  */
 export function useRefetchMyProfile() {
   const queryClient = useQueryClient();
-  return () => queryClient.refetchQueries({ queryKey: profileKeys.mine() });
+  // 読み直しに失敗したら例外にする（失敗に気づかないと、登録できたのに初回設定に残ってしまう）
+  return () => queryClient.refetchQueries({ queryKey: profileKeys.mine() }, { throwOnError: true });
 }
 
 export function useUpdateMyProfile() {

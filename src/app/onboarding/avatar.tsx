@@ -19,19 +19,36 @@ export default function OnboardingAvatarScreen() {
   const refetchMyProfile = useRefetchMyProfile();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
+  // 登録できたが、プロフィールを読み直せずホームへ移れなかった
+  const [registered, setRegistered] = useState(false);
+  const [homeFailed, setHomeFailed] = useState(false);
 
   // プロフィールを読み直すと、画面の振り分け（src/app/_layout.tsx）がホームへ移す
-  // 入力内容は移ったあとに消す（先に消すと「入力内容がありません」が一瞬出る）
-  const goHome = async () => {
-    await refetchMyProfile();
+  // 入力内容は読み直せたあとに消す（先に消すと「入力内容がありません」が一瞬出る。読み直せなかったときは残す）
+  const goHome = async (): Promise<boolean> => {
+    setHomeFailed(false);
+    try {
+      await refetchMyProfile();
+    } catch {
+      setHomeFailed(true);
+      return false;
+    }
     clearDraft();
+    return true;
   };
 
-  // すでに登録済みのアカウント。今回選んだアバターは保存していないことを伝える
-  if (alreadyRegistered) {
+  // 登録は済んでいる（今回登録した・すでに登録済みだった）。ホームへ移れなかったときはもう一度試してもらう
+  if (alreadyRegistered || registered) {
+    const message = alreadyRegistered
+      ? 'このアカウントはすでに登録されています。今回選んだアバターは保存していません。アバターはマイページの「アバター編集」から変えられます。'
+      : '登録しました。';
     return (
       <StateMessage
-        message="このアカウントはすでに登録されています。今回選んだアバターは保存していません。アバターはマイページの「アバター編集」から変えられます。"
+        message={
+          homeFailed
+            ? `${message}\nホームを開けませんでした。通信状況を確認して、もう一度お試しください。`
+            : message
+        }
         action={{ label: 'ホームへ', onPress: () => void goHome() }}
       />
     );
@@ -72,7 +89,7 @@ export default function OnboardingAvatarScreen() {
       return;
     }
 
-    await goHome();
+    if (!(await goHome())) setRegistered(true);
   };
 
   return (
