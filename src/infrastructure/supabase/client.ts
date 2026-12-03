@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import type { Database } from './database.types';
+import { encryptedSessionStorage } from './encrypted-session-storage';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -15,10 +16,21 @@ if (!supabaseUrl || !supabasePublishableKey) {
   );
 }
 
+/**
+ * 認証セッションの保存先
+ * - iOS・Android: 鍵を SecureStore、暗号化したセッションを AsyncStorage に保存する
+ * - Web: SecureStore が使えず、鍵を同じブラウザに置いても守りにならないため、AsyncStorage（localStorage）に平文で保存する
+ * - Web (SSR): window が無いためストレージを使わない
+ */
+function sessionStorage() {
+  if (Platform.OS !== 'web') return encryptedSessionStorage;
+  if (typeof window !== 'undefined') return AsyncStorage;
+  return undefined;
+}
+
 export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey, {
   auth: {
-    // Web (SSR) では window が無いため AsyncStorage を使わない
-    ...(Platform.OS !== 'web' || typeof window !== 'undefined' ? { storage: AsyncStorage } : {}),
+    storage: sessionStorage(),
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

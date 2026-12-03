@@ -185,7 +185,8 @@ shimanchu/
 │   │   └── repositories/         #   リポジトリのインターフェース
 │   ├── infrastructure/           # [infrastructure] 外部とのやり取りの実装
 │   │   └── supabase/
-│   │       ├── client.ts         # Supabase クライアント（認証セッションを AsyncStorage に保存。DB の型付き）
+│   │       ├── client.ts         # Supabase クライアント（認証セッションの保存先を決める。DB の型付き）
+│   │       ├── encrypted-session-storage.ts # 認証セッションを暗号化して保存する（鍵は SecureStore、暗号文は AsyncStorage）
 │   │       └── database.types.ts # 🚫 DB の型（npm run gen:types で自動生成。手で編集しない。コミットはする）
 │   │   # 今後 location/（expo-location・expo-task-manager の実装）を追加する
 │   ├── container.ts              # 依存の組み立て（infrastructure の実装をつなぐ唯一の場所）

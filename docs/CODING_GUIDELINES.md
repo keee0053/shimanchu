@@ -173,6 +173,12 @@ export function useUpdateMyLocation() {
 
 - サーバーのデータを Zustand にコピーしない（二重管理になり、更新漏れの原因になる）
 - ログイン状態（セッション）は認証用のリポジトリ（`AuthRepository`）経由で扱う。必要なら変化を Zustand に反映する
+- 認証セッション（トークン）の保存先は `src/infrastructure/supabase/client.ts` で決める（#7）
+  - iOS・Android: 暗号鍵を `expo-secure-store`、AES-GCM で暗号化したセッションを `AsyncStorage` に保存する（`encrypted-session-storage.ts`。Supabase の推奨例と同じ構成）。セッション全体を SecureStore に直接入れない（大きさの上限がある）
+  - 鍵が無い・復号できない（以前の平文のセッション、Android でバックアップから戻した端末など）ときは保存した値を消し、再ログインしてもらう。平文の保存には戻さない
+  - ログアウトでは暗号化したセッションと鍵を両方消す
+  - Web: SecureStore が使えず、鍵を同じブラウザに置いて暗号化しても守りにならないため、`AsyncStorage`（localStorage）に平文で保存する。SSR では `window` が無いのでストレージを使わない
+  - トークンや鍵をログに出さない
 - Zustand のストアは `src/presentation/stores/<名前>-store.ts`、フックは `use<名前>Store`。値は selector で必要なものだけ取り出す（`useIslandStore((s) => s.selectedBuildingId)`）
 
 ### Realtime
@@ -269,6 +275,4 @@ describe('calculateAge', () => {
 
 決まったら該当する節を書き換え、この一覧から消すこと。
 
-| 項目                                 | 選択肢                                                                                                                                                                                            | 影響する箇所                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| 認証セッション（トークン）の保存方法 | 今は `AsyncStorage`（暗号化なし）。`expo-secure-store` で暗号鍵を守り、暗号化したセッションを `AsyncStorage` に保存する方式（Supabase の推奨例）に変える。Google ログインを実装する PR で対応する | `src/infrastructure/supabase/client.ts`、認証の実装 |
+今はない。
