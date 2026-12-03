@@ -8,10 +8,12 @@ const profileKeys = {
   mine: () => ['profiles', 'mine'] as const,
 };
 
-export function useMyProfile() {
+/** 自分のプロフィール。`enabled: false` のときは取得しない（ログインしていないときなど） */
+export function useMyProfile({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: profileKeys.mine(),
     queryFn: () => profileRepository.findMine(),
+    enabled,
   });
 }
 

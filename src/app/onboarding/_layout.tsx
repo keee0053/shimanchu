@@ -1,12 +1,19 @@
 import { Stack } from 'expo-router';
 
+import { useAuthStore } from '@/presentation/stores/auth-store';
+
 // 初回設定: 同意 → プロフィール → アバター
+// 利用規約・プライバシーポリシーはログイン画面からも開くので、未ログインでも見られるようにする（#21）
 export default function OnboardingLayout() {
+  const isSignedIn = useAuthStore((s) => s.userId != null);
+
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Screen name="consent" options={{ title: '利用規約への同意' }} />
-      <Stack.Screen name="index" options={{ title: 'プロフィール' }} />
-      <Stack.Screen name="avatar" options={{ title: 'アバター' }} />
+      <Stack.Protected guard={isSignedIn}>
+        <Stack.Screen name="consent" options={{ title: '利用規約への同意' }} />
+        <Stack.Screen name="index" options={{ title: 'プロフィール' }} />
+        <Stack.Screen name="avatar" options={{ title: 'アバター' }} />
+      </Stack.Protected>
     </Stack>
   );
 }
