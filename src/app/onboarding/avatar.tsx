@@ -27,9 +27,13 @@ export default function OnboardingAvatarScreen() {
   // 入力内容は読み直せたあとに消す（先に消すと「入力内容がありません」が一瞬出る。読み直せなかったときは残す）
   const goHome = async (): Promise<boolean> => {
     setHomeFailed(false);
+    let found = false;
     try {
-      await refetchMyProfile();
+      found = await refetchMyProfile();
     } catch {
+      // 下で失敗として扱う
+    }
+    if (!found) {
       setHomeFailed(true);
       return false;
     }
