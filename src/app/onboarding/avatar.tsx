@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { type AvatarConfig, DEFAULT_AVATAR_CONFIG } from '@/domain/entities/avatar';
 import { AvatarEditor } from '@/presentation/components/avatar';
 import { StateMessage } from '@/presentation/components/state-message';
+import { useRefetchMyProfile } from '@/presentation/queries/profiles';
 import { useRegister } from '@/presentation/queries/registration';
 import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
@@ -15,12 +16,15 @@ export default function OnboardingAvatarScreen() {
   const draft = useRegistrationDraftStore((s) => s.draft);
   const clearDraft = useRegistrationDraftStore((s) => s.clearDraft);
   const register = useRegister();
+  const refetchMyProfile = useRefetchMyProfile();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
 
-  const goHome = () => {
+  // プロフィールを読み直すと、画面の振り分け（src/app/_layout.tsx）がホームへ移す
+  // 入力内容は移ったあとに消す（先に消すと「入力内容がありません」が一瞬出る）
+  const goHome = async () => {
+    await refetchMyProfile();
     clearDraft();
-    router.replace('/');
   };
 
   // すでに登録済みのアカウント。今回選んだアバターは保存していないことを伝える
@@ -28,7 +32,7 @@ export default function OnboardingAvatarScreen() {
     return (
       <StateMessage
         message="このアカウントはすでに登録されています。今回選んだアバターは保存していません。アバターはマイページの「アバター編集」から変えられます。"
-        action={{ label: 'ホームへ', onPress: goHome }}
+        action={{ label: 'ホームへ', onPress: () => void goHome() }}
       />
     );
   }
@@ -68,7 +72,7 @@ export default function OnboardingAvatarScreen() {
       return;
     }
 
-    goHome();
+    await goHome();
   };
 
   return (
