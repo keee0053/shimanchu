@@ -14,3 +14,17 @@ export function useSignInWithGoogle() {
     },
   });
 }
+
+/** メールアドレスとパスワードでログインする（開発ビルドで、ローカルの Supabase のテストユーザーに使う） */
+export function useSignInWithPassword() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: { email: string; password: string }) =>
+      authRepository.signInWithPassword(input.email, input.password),
+    onSuccess: () => {
+      // 前にログインしていた人のデータが残らないよう、キャッシュを空にする
+      queryClient.clear();
+    },
+  });
+}

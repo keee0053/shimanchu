@@ -9,6 +9,11 @@ export type SignInResult = { ok: true } | { ok: false; reason: 'cancelled' };
 export type AuthRepository = {
   /** Google アカウントでログインする */
   signInWithGoogle(): Promise<SignInResult>;
+  /**
+   * メールアドレスとパスワードでログインする。開発ビルドで、ローカルの Supabase のテストユーザーに
+   * ログインするためだけに使う（ローカルでは Google ログインを使えないため）。失敗したら例外を投げる
+   */
+  signInWithPassword(email: string, password: string): Promise<void>;
   /** ログアウトする */
   signOut(): Promise<void>;
   /** ログイン中のユーザーの ID。ログインしていなければ null */
