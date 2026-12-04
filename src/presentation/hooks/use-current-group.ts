@@ -1,3 +1,4 @@
+import { selectGroupToOpen } from '@/domain/services/group';
 import { useMyGroups } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import {
@@ -6,8 +7,7 @@ import {
 } from '@/presentation/stores/last-opened-group-store';
 
 /**
- * ホームで開いているグループ。最後に開いたグループを使い、
- * まだ開いたことがない・抜けたなどで一覧にないときは、参加が一番新しいグループにする
+ * ホームで開いているグループ。どのグループを開くかは domain の selectGroupToOpen で決める
  */
 export function useCurrentGroup() {
   const userId = useAuthStore((s) => s.userId);
@@ -19,9 +19,7 @@ export function useCurrentGroup() {
   const setLastOpenedGroup = useLastOpenedGroupStore((s) => s.setLastOpenedGroup);
 
   const group =
-    groups.data && hydrated
-      ? (groups.data.find((g) => g.id === lastOpenedGroupId) ?? groups.data[0] ?? null)
-      : undefined;
+    groups.data && hydrated ? selectGroupToOpen(groups.data, lastOpenedGroupId) : undefined;
 
   return {
     groups,
