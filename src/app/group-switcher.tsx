@@ -23,9 +23,7 @@ export default function GroupSwitcherSheet() {
     <ThemedView style={styles.container}>
       <ThemedText type="subtitle">グループ</ThemedText>
 
-      {groups.isPending ? (
-        <ActivityIndicator style={styles.message} />
-      ) : groups.isError ? (
+      {groups.isError ? (
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary">
             グループを読み込めませんでした。通信状況を確認して、もう一度お試しください。
@@ -38,6 +36,10 @@ export default function GroupSwitcherSheet() {
             <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
           </Pressable>
         </View>
+      ) : groups.isPending || currentGroup === undefined ? (
+        // 一覧と、最後に開いたグループの読み込みが終わるまでは選べないようにする
+        // （先に選ぶと、あとから読み込んだ値で上書きされるため）
+        <ActivityIndicator style={styles.message} />
       ) : groups.data.length === 0 ? (
         <ThemedText themeColor="textSecondary" style={styles.message}>
           まだグループに参加していません。

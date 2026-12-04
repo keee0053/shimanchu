@@ -28,7 +28,8 @@ export function useCurrentGroup() {
     /** 開いているグループ。参加しているグループがなければ null、読み込み中は undefined */
     group,
     openGroup: (groupId: string) => {
-      if (userId) setLastOpenedGroup(userId, groupId);
+      // 最後に開いたグループを端末から読み込み終わるまでは保存しない（あとから読み込んだ値で上書きされるため）
+      if (userId && hydrated) setLastOpenedGroup(userId, groupId);
     },
   };
 }
