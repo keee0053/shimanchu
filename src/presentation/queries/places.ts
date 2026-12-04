@@ -12,6 +12,7 @@ import type {
   RegisteredPlace,
   RegisteredPlaces,
 } from '@/domain/entities/island';
+import { captureCurrentUser } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 import { presenceKeys } from './presence';
@@ -42,18 +43,22 @@ export function useSaveRegisteredPlace() {
       place: RegisteredPlace;
       coords?: Coordinates;
       onPlacesCommitted?: (places: RegisteredPlaces) => void;
-    }) =>
-      saveRegisteredPlace({
+    }) => {
+      const isSameUser = captureCurrentUser();
+      return saveRegisteredPlace({
         type: input.type,
         place: input.place,
         coords: input.coords,
         onPlacesUpdated: (places) => {
-          queryClient.setQueryData(placeKeys.all, places);
+          if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
           input.onPlacesCommitted?.(places);
         },
-      }),
-    onSuccess: ({ evaluation }) => {
-      if (evaluation) {
+      });
+    },
+    onMutate: () => ({ isSameUser: captureCurrentUser() }),
+    onSuccess: ({ evaluation }, _input, started) => {
+      // 保存している間にログイン中の人が替わったら、前の人の判定を反映しない
+      if (evaluation && started?.isSameUser()) {
         usePresenceEvaluationStore.getState().setLatestEvaluation(evaluation);
         if (evaluation.presence) {
           queryClient.setQueryData(presenceKeys.mine(), evaluation.presence);
@@ -73,16 +78,20 @@ export function useRemoveRegisteredPlace() {
     mutationFn: (input: {
       type: PlaceIslandType;
       onPlacesCommitted?: (places: RegisteredPlaces) => void;
-    }) =>
-      removeRegisteredPlace({
+    }) => {
+      const isSameUser = captureCurrentUser();
+      return removeRegisteredPlace({
         type: input.type,
         onPlacesUpdated: (places) => {
-          queryClient.setQueryData(placeKeys.all, places);
+          if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
           input.onPlacesCommitted?.(places);
         },
-      }),
-    onSuccess: ({ evaluation }) => {
-      if (evaluation) {
+      });
+    },
+    onMutate: () => ({ isSameUser: captureCurrentUser() }),
+    onSuccess: ({ evaluation }, _input, started) => {
+      // 削除している間にログイン中の人が替わったら、前の人の判定を反映しない
+      if (evaluation && started?.isSameUser()) {
         usePresenceEvaluationStore.getState().setLatestEvaluation(evaluation);
         if (evaluation.presence) {
           queryClient.setQueryData(presenceKeys.mine(), evaluation.presence);

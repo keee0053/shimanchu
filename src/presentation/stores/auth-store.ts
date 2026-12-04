@@ -14,3 +14,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   userId: undefined,
   setUserId: (userId) => set({ userId }),
 }));
+
+/**
+ * 今ログインしている人を覚えておき、あとで「まだ同じ人がログインしているか」を返す関数を作る。
+ * ログイン中の人が替わる前に始まった処理の結果を、替わったあとの人の状態に反映しないために使う（#94）
+ */
+export function captureCurrentUser(): () => boolean {
+  const userId = useAuthStore.getState().userId;
+  return () => useAuthStore.getState().userId === userId;
+}
