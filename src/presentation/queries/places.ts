@@ -1,4 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { UpdateMyLocationResult } from '@/application/update-my-location';
 
 import {
   locationRepository,
@@ -32,38 +34,52 @@ export function useRegisteredPlaces() {
 }
 
 /**
+ * 登録場所の保存・削除を始める。操作の始めに1回だけ呼び、
+ * 登録場所のキャッシュと島の判定の両方の反映で、同じ「ログイン中の人が替わっていないか」の確認を使う。
+ * 替わっていたら、どちらも反映しない（#94）
+ */
+function startPlacesChange(
+  queryClient: QueryClient,
+  onPlacesCommitted?: (places: RegisteredPlaces) => void,
+) {
+  const isSameUser = captureCurrentUser();
+  return {
+    onPlacesUpdated: (places: RegisteredPlaces) => {
+      if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
+      onPlacesCommitted?.(places);
+    },
+    applyEvaluation: (evaluation: UpdateMyLocationResult | null) => {
+      if (!evaluation || !isSameUser()) return;
+      usePresenceEvaluationStore.getState().setLatestEvaluation(evaluation);
+      if (evaluation.presence) {
+        queryClient.setQueryData(presenceKeys.mine(), evaluation.presence);
+      }
+    },
+  };
+}
+
+/**
  * 家または学校の場所を端末に保存し、現在の島を再判定する
  */
 export function useSaveRegisteredPlace() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: {
+    mutationFn: async (input: {
       type: PlaceIslandType;
       place: RegisteredPlace;
       coords?: Coordinates;
       onPlacesCommitted?: (places: RegisteredPlaces) => void;
     }) => {
-      const isSameUser = captureCurrentUser();
-      return saveRegisteredPlace({
+      const change = startPlacesChange(queryClient, input.onPlacesCommitted);
+      const result = await saveRegisteredPlace({
         type: input.type,
         place: input.place,
         coords: input.coords,
-        onPlacesUpdated: (places) => {
-          if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
-          input.onPlacesCommitted?.(places);
-        },
+        onPlacesUpdated: change.onPlacesUpdated,
       });
-    },
-    onMutate: () => ({ isSameUser: captureCurrentUser() }),
-    onSuccess: ({ evaluation }, _input, started) => {
-      // 保存している間にログイン中の人が替わったら、前の人の判定を反映しない
-      if (evaluation && started?.isSameUser()) {
-        usePresenceEvaluationStore.getState().setLatestEvaluation(evaluation);
-        if (evaluation.presence) {
-          queryClient.setQueryData(presenceKeys.mine(), evaluation.presence);
-        }
-      }
+      change.applyEvaluation(result.evaluation);
+      return result;
     },
   });
 }
@@ -75,28 +91,17 @@ export function useRemoveRegisteredPlace() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: {
+    mutationFn: async (input: {
       type: PlaceIslandType;
       onPlacesCommitted?: (places: RegisteredPlaces) => void;
     }) => {
-      const isSameUser = captureCurrentUser();
-      return removeRegisteredPlace({
+      const change = startPlacesChange(queryClient, input.onPlacesCommitted);
+      const result = await removeRegisteredPlace({
         type: input.type,
-        onPlacesUpdated: (places) => {
-          if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
-          input.onPlacesCommitted?.(places);
-        },
+        onPlacesUpdated: change.onPlacesUpdated,
       });
-    },
-    onMutate: () => ({ isSameUser: captureCurrentUser() }),
-    onSuccess: ({ evaluation }, _input, started) => {
-      // 削除している間にログイン中の人が替わったら、前の人の判定を反映しない
-      if (evaluation && started?.isSameUser()) {
-        usePresenceEvaluationStore.getState().setLatestEvaluation(evaluation);
-        if (evaluation.presence) {
-          queryClient.setQueryData(presenceKeys.mine(), evaluation.presence);
-        }
-      }
+      change.applyEvaluation(result.evaluation);
+      return result;
     },
   });
 }
