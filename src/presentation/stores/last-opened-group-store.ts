@@ -1,14 +1,30 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
 type LastOpenedGroupState = {
   /** ユーザー ID ごとの、最後に開いたグループの ID */
   groupIdByUser: Record<string, string>;
-  /** 端末から読み込み終わったか */
-  hydrated: boolean;
   setLastOpenedGroup: (userId: string, groupId: string) => void;
 };
+
+// 端末から読み込めたあとだけ書き込む。
+// 読み込みに失敗したまま書き込むと、ほかのユーザーの分まで空の内容で上書きしてしまう
+let loadedFromDevice = false;
+const deviceStorage: StateStorage = {
+  getItem: async (name) => {
+    const value = await AsyncStorage.getItem(name);
+    loadedFromDevice = true;
+    return value;
+  },
+  setItem: async (name, value) => {
+    if (loadedFromDevice) await AsyncStorage.setItem(name, value);
+  },
+  removeItem: (name) => AsyncStorage.removeItem(name),
+};
+
+/** 端末からの読み込みが終わったか（失敗したときも終わったとみなす）。保存する値とは別に持つ */
+export const useLastOpenedGroupReadyStore = create<{ ready: boolean }>(() => ({ ready: false }));
 
 /**
  * 最後に開いたグループ。ホームでそのグループの島を出すために、端末に保存する（ARCHITECTURE.md の画面遷移）。
@@ -19,17 +35,16 @@ export const useLastOpenedGroupStore = create<LastOpenedGroupState>()(
   persist(
     (set) => ({
       groupIdByUser: {},
-      hydrated: false,
       setLastOpenedGroup: (userId, groupId) =>
         set((state) => ({ groupIdByUser: { ...state.groupIdByUser, [userId]: groupId } })),
     }),
     {
       name: 'shimanchu:last_opened_group_v1',
       // Web の SSR では window がなくストレージを使えないので、保存しない
-      storage: typeof window === 'undefined' ? undefined : createJSONStorage(() => AsyncStorage),
+      storage: typeof window === 'undefined' ? undefined : createJSONStorage(() => deviceStorage),
       partialize: (state) => ({ groupIdByUser: state.groupIdByUser }),
       onRehydrateStorage: () => () => {
-        useLastOpenedGroupStore.setState({ hydrated: true });
+        useLastOpenedGroupReadyStore.setState({ ready: true });
       },
     },
   ),

@@ -1,6 +1,9 @@
 import { useMyGroups } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
-import { useLastOpenedGroupStore } from '@/presentation/stores/last-opened-group-store';
+import {
+  useLastOpenedGroupReadyStore,
+  useLastOpenedGroupStore,
+} from '@/presentation/stores/last-opened-group-store';
 
 /**
  * ホームで開いているグループ。最後に開いたグループを使い、
@@ -9,7 +12,7 @@ import { useLastOpenedGroupStore } from '@/presentation/stores/last-opened-group
 export function useCurrentGroup() {
   const userId = useAuthStore((s) => s.userId);
   const groups = useMyGroups();
-  const hydrated = useLastOpenedGroupStore((s) => s.hydrated);
+  const hydrated = useLastOpenedGroupReadyStore((s) => s.ready);
   const lastOpenedGroupId = useLastOpenedGroupStore((s) =>
     userId ? s.groupIdByUser[userId] : undefined,
   );
