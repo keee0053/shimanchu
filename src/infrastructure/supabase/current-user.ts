@@ -9,3 +9,10 @@ export async function requireCurrentUserId(action: string): Promise<string> {
   }
   return data.session.user.id;
 }
+
+/** ログイン中のユーザーの ID。ログインしていなければ null */
+export async function findCurrentUserId(): Promise<string | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session?.user.id ?? null;
+}
