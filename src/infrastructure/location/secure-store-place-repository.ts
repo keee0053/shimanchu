@@ -117,11 +117,23 @@ async function readRegisteredPlaces(userId: string): Promise<RegisteredPlaces> {
   return parseRegisteredPlaces(raw);
 }
 
-async function updateRegisteredPlace(
+// 保存・削除は、受け付けた時点でログインしていた人の場所に行う。
+// 順番が来たときに調べると、待っている間に別の人に替わったとき、前の人が指定した座標を次の人の場所に保存してしまう
+function enqueueUpdate(
   type: PlaceIslandType,
   place: RegisteredPlace | null,
 ): Promise<RegisteredPlaces> {
-  const userId = await requireCurrentUserId('場所の登録');
+  const userId = requireCurrentUserId('場所の登録');
+  // 順番が来るまでの間、未処理のエラーとして警告されないようにする（エラーは下の await で返す）
+  userId.catch(() => undefined);
+  return enqueue(async () => updateRegisteredPlace(await userId, type, place));
+}
+
+async function updateRegisteredPlace(
+  userId: string,
+  type: PlaceIslandType,
+  place: RegisteredPlace | null,
+): Promise<RegisteredPlaces> {
   // 読めなかったときに未登録とみなして書き込むと、もう片方の場所を消してしまうので、エラーにして書き込まない
   const current = parseRegisteredPlaces(await storage.getItem(storageKey(userId)));
   const next: RegisteredPlaces = { ...current, [type]: place };
@@ -139,10 +151,10 @@ export const secureStorePlaceRepository: PlaceRepository = {
   },
 
   saveRegisteredPlace(type: PlaceIslandType, place: RegisteredPlace): Promise<RegisteredPlaces> {
-    return enqueue(() => updateRegisteredPlace(type, place));
+    return enqueueUpdate(type, place);
   },
 
   removeRegisteredPlace(type: PlaceIslandType): Promise<RegisteredPlaces> {
-    return enqueue(() => updateRegisteredPlace(type, null));
+    return enqueueUpdate(type, null);
   },
 };
