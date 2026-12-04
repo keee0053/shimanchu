@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateMyLocationInput } from '@/application/update-my-location';
 import { presenceRepository, updateMyLocation } from '@/container';
 import type { UserPresence } from '@/domain/entities/island';
+import { captureCurrentUser } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 export const presenceKeys = {
@@ -28,7 +29,10 @@ export function useUpdateMyLocation() {
 
   return useMutation({
     mutationFn: (input?: UpdateMyLocationInput) => updateMyLocation(input),
-    onSuccess: (result) => {
+    onMutate: () => ({ isSameUser: captureCurrentUser() }),
+    onSuccess: (result, _input, started) => {
+      // 判定している間にログイン中の人が替わったら、前の人の判定を反映しない
+      if (!started?.isSameUser()) return;
       usePresenceEvaluationStore.getState().setLatestEvaluation(result);
       if (result.presence) {
         client.setQueryData(presenceKeys.mine(), result.presence);

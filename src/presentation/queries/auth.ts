@@ -1,30 +1,21 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { authRepository } from '@/container';
 
+// 前にログインしていた人のデータは、ログイン中の人が替わったときに useAuthSubscription がキャッシュから消す。
+// ここでは消さない（ログイン直後に始まったプロフィールの取得までキャッシュから消え、読み込み中のまま止まるため）
+
 /** Google アカウントでログインする */
 export function useSignInWithGoogle() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: () => authRepository.signInWithGoogle(),
-    onSuccess: (result) => {
-      // 前にログインしていた人のデータが残らないよう、キャッシュを空にする
-      if (result.ok) queryClient.clear();
-    },
   });
 }
 
 /** メールアドレスとパスワードでログインする（開発ビルドで、ローカルの Supabase のテストユーザーに使う） */
 export function useSignInWithPassword() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (input: { email: string; password: string }) =>
       authRepository.signInWithPassword(input.email, input.password),
-    onSuccess: () => {
-      // 前にログインしていた人のデータが残らないよう、キャッシュを空にする
-      queryClient.clear();
-    },
   });
 }

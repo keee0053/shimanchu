@@ -208,6 +208,9 @@ export function useUpdateMyLocation() {
   - 島の種類: `home`（家）/ `school`（学校）/ `outside`（外出中: 位置は取れたが登録した場所のどこにもいない）/ `drifting`（漂流: 位置が取れない・権限がない）
   - 表示はユーザーごとの場所に関係なく共通の島にする（誰の学校でも同じ「学校島」）
 - 自宅・学校など、ユーザーが登録した場所の座標は**端末の中だけ**に保存する（サーバーには送らない。機種変更時は登録し直し）
+  - 保存先は iOS・Android は `expo-secure-store`（キーチェーン・Keystore で暗号化される）、Web は SecureStore が使えないので `AsyncStorage`（#94。`src/infrastructure/location/secure-store-place-repository.ts`）
+  - ユーザーごとに別のキーに保存し、別のアカウントでログインしたときに前の人の場所を使わない。ログインしていないときは登録場所なしとして扱う
+  - ログアウト・アカウント切り替えのときは、直前に判定した島（`updateMyLocation.reset()`）と島の判定結果のストアも空にする（`useAuthSubscription`）
 - 端末からの更新が止まった友達（`user_presence.updated_at` から24時間以上）は、表示する側で漂流として扱う。しきい値は domain の定数にする。最終更新は、島でアバターを押したときの簡易プロフィールに「3時間前」のように出す（島の上には出さない: #47）
 - そのため、島が変わらなくても定期的に `user_presence` を upsert する。更新間隔は24時間より十分短い値にし、`src/infrastructure/location/constants.ts` に定数として置く。同じ `island_type` での upsert でも、DB のトリガーで `updated_at` は現在時刻に更新される（移動履歴は島が変わったときだけ記録される）
 - 島の移動履歴（`presence_history`）は DB のトリガーが記録する。アプリから書き込まない

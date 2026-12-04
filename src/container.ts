@@ -18,7 +18,7 @@ import type {
   ProfileImageStorageRepository,
 } from '@/domain/repositories/profile-image-repository';
 import type { ProfileRepository } from '@/domain/repositories/profile-repository';
-import { asyncStoragePlaceRepository } from '@/infrastructure/location/async-storage-place-repository';
+import { secureStorePlaceRepository } from '@/infrastructure/location/secure-store-place-repository';
 import { PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/infrastructure/location/constants';
 import { expoLocationRepository } from '@/infrastructure/location/expo-location-repository';
 import { expoProfileImagePickerRepository } from '@/infrastructure/media/expo-profile-image-picker-repository';
@@ -33,7 +33,7 @@ import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profil
 import { supabaseProfileRepository } from '@/infrastructure/supabase/profile-repository';
 
 export const locationRepository: LocationRepository = expoLocationRepository;
-export const placeRepository: PlaceRepository = asyncStoragePlaceRepository;
+export const placeRepository: PlaceRepository = secureStorePlaceRepository;
 export const presenceRepository: PresenceRepository = supabasePresenceRepository;
 
 export const updateMyLocation = createUpdateMyLocation({

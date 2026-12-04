@@ -22,11 +22,12 @@ export type UpdateMyLocationResult = {
 };
 
 /**
- * 現在地を取得し、登録済みの場所（家・学校）から島を判定して user_presence に保存するユースケース
+ * 現在地を取得し、登録済みの場所（家・学校）から島を判定して user_presence に保存するユースケース。
+ * `reset()` で、直前に判定した島を忘れる（ログアウト・アカウント切り替えのとき）
  */
 export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
   let operationQueue: Promise<unknown> = Promise.resolve();
-  // TODO(#94): ログアウト・アカウント切り替え時に lastResolvedIsland をリセットする
+  // 直前に判定した島。ログアウト・アカウント切り替えのときは reset で消す（前の人の島を引き継がない）
   let lastResolvedIsland: IslandType | null = null;
 
   function enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -38,7 +39,7 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
     return next;
   }
 
-  return (input?: UpdateMyLocationInput): Promise<UpdateMyLocationResult> =>
+  const updateMyLocation = (input?: UpdateMyLocationInput): Promise<UpdateMyLocationResult> =>
     enqueue(async () => {
       let coords: Coordinates | null = null;
       if (input?.coords !== undefined) {
@@ -64,4 +65,12 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
         presence,
       };
     });
+
+  /** 直前に判定した島を忘れる。実行中の判定が終わってから消す */
+  const reset = (): Promise<void> =>
+    enqueue(async () => {
+      lastResolvedIsland = null;
+    });
+
+  return Object.assign(updateMyLocation, { reset });
 }
