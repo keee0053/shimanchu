@@ -1,15 +1,22 @@
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DevLoginForm } from '@/presentation/components/auth/dev-login-form';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
 import { useSignInWithGoogle } from '@/presentation/queries/auth';
 
 export default function LoginScreen() {
-  const router = useRouter();
   const signIn = useSignInWithGoogle();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -18,9 +25,8 @@ export default function LoginScreen() {
     signIn.mutate(undefined, {
       onSuccess: (result) => {
         // 閉じたときはエラーを出さず、もう一度押せるようにするだけ
+        // ログインできたときは、画面の振り分け（src/app/_layout.tsx）が初回設定かホームへ移す
         if (!result.ok) return;
-        // TODO(#21): ログイン状態と初期設定の状態で、初回設定かホームに振り分ける
-        router.replace('/');
       },
       onError: () => {
         setErrorMessage('ログインできませんでした。通信状況を確認して、もう一度お試しください。');
@@ -30,52 +36,60 @@ export default function LoginScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.heading}>
-          <ThemedText type="title">しまんちゅ</ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.centerText}>
-            友達のアバターが、それぞれの島で暮らしています
-          </ThemedText>
-        </View>
-
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: signIn.isPending, busy: signIn.isPending }}
-            disabled={signIn.isPending}
-            onPress={handleSignIn}
-            style={({ pressed }) => [
-              styles.googleButton,
-              signIn.isPending && styles.disabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            {signIn.isPending ? (
-              <ActivityIndicator color="#1F1F1F" />
-            ) : (
-              <ThemedText style={styles.googleButtonText}>Google で続ける</ThemedText>
-            )}
-          </Pressable>
-
-          {errorMessage && (
-            <ThemedText type="small" style={[styles.error, styles.centerText]}>
-              {errorMessage}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.heading}>
+            <ThemedText type="title">しまんちゅ</ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.centerText}>
+              友達のアバターが、それぞれの島で暮らしています
             </ThemedText>
-          )}
+          </View>
 
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-            ご利用の前に、
-            <Link href="/onboarding/terms" style={styles.link}>
-              利用規約
-            </Link>
-            と
-            <Link href="/onboarding/privacy" style={styles.link}>
-              プライバシーポリシー
-            </Link>
-            をご確認ください。同意は、ログインのあとの初回設定で確認します。
-          </ThemedText>
-        </View>
-      </SafeAreaView>
+          <View style={styles.actions}>
+            {/* ローカルの Supabase では Google ログインを使えないので、開発ビルドではテストユーザーでもログインできるようにする */}
+            {__DEV__ && <DevLoginForm />}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: signIn.isPending, busy: signIn.isPending }}
+              disabled={signIn.isPending}
+              onPress={handleSignIn}
+              style={({ pressed }) => [
+                styles.googleButton,
+                signIn.isPending && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              {signIn.isPending ? (
+                <ActivityIndicator color="#1F1F1F" />
+              ) : (
+                <ThemedText style={styles.googleButtonText}>Google で続ける</ThemedText>
+              )}
+            </Pressable>
+
+            {errorMessage && (
+              <ThemedText type="small" style={[styles.error, styles.centerText]}>
+                {errorMessage}
+              </ThemedText>
+            )}
+
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+              ご利用の前に、
+              <Link href="/onboarding/terms" style={styles.link}>
+                利用規約
+              </Link>
+              と
+              <Link href="/onboarding/privacy" style={styles.link}>
+                プライバシーポリシー
+              </Link>
+              をご確認ください。同意は、ログインのあとの初回設定で確認します。
+            </ThemedText>
+          </View>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
     </ThemedView>
   );
 }

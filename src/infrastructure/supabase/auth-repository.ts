@@ -64,6 +64,11 @@ export const supabaseAuthRepository: AuthRepository = {
     return { ok: true };
   },
 
+  async signInWithPassword(email, password) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+  },
+
   async signOut() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;

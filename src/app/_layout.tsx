@@ -1,15 +1,19 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { ForegroundLocationTracker } from '@/presentation/components/location/foreground-location-tracker';
+import { StateMessage } from '@/presentation/components/state-message';
+import { useAuthSubscription } from '@/presentation/hooks/use-auth-subscription';
+import { useMyProfile } from '@/presentation/queries/profiles';
 import { queryClient } from '@/presentation/query-client';
+import { useAuthStore } from '@/presentation/stores/auth-store';
 
-// 画面のつなぎ方は docs/ARCHITECTURE.md の「画面遷移」
-//   Stack で進む画面: ここに並べ、タブより上に重ねる（開いている間はタブバーを出さない）
-//   モーダル: presentation: 'modal'
-//   シート: presentation: 'formSheet'
-// ログイン・初回設定・タブの振り分け（Stack.Protected）は #21 で追加する
+// ログイン状態と初期設定の状態が分かるまで、スプラッシュ画面を出したままにする（ログイン画面が一瞬出ないように）
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
@@ -17,52 +21,100 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ForegroundLocationTracker />
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="login" options={{ headerShown: false }} />
-          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-
-          <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
-          <Stack.Screen name="profile-edit" options={{ title: 'プロフィール編集' }} />
-          <Stack.Screen name="avatar-edit" options={{ title: 'アバター編集' }} />
-          <Stack.Screen name="settings/index" options={{ title: '設定' }} />
-          <Stack.Screen name="settings/presence" options={{ title: '島の公開設定' }} />
-          <Stack.Screen name="settings/places" options={{ title: '家・学校の場所登録' }} />
-          <Stack.Screen name="groups/[groupId]/manage" options={{ title: 'グループ管理' }} />
-
-          <Stack.Screen
-            name="users/[userId]/preview"
-            options={{
-              presentation: 'formSheet',
-              headerShown: false,
-              sheetAllowedDetents: [0.4, 0.8],
-              sheetGrabberVisible: true,
-            }}
-          />
-          <Stack.Screen
-            name="group-switcher"
-            options={{
-              presentation: 'formSheet',
-              headerShown: false,
-              sheetAllowedDetents: [0.5, 1],
-              sheetGrabberVisible: true,
-            }}
-          />
-
-          <Stack.Screen
-            name="group-add"
-            options={{ presentation: 'modal', title: 'グループ追加' }}
-          />
-          <Stack.Screen
-            name="friend-search"
-            options={{ presentation: 'modal', title: '友達を探す' }}
-          />
-          <Stack.Screen
-            name="presence-prompt"
-            options={{ presentation: 'modal', title: '島を見せるか' }}
-          />
-        </Stack>
+        <RootNavigator />
       </ThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+// 画面のつなぎ方は docs/ARCHITECTURE.md の「画面遷移」
+//   Stack で進む画面: ここに並べ、タブより上に重ねる（開いている間はタブバーを出さない）
+//   モーダル: presentation: 'modal'
+//   シート: presentation: 'formSheet'
+// ログイン状態と初期設定（プロフィールがあるか）で、見せる画面を Stack.Protected で振り分ける（#21）
+//   未ログイン: ログイン（と利用規約・プライバシーポリシー）だけ
+//   ログイン済み・プロフィールなし: 初回設定だけ
+//   ログイン済み・プロフィールあり: タブとそこから開く画面
+// 見せられない画面にいるときは、開ける画面のうち先頭のものへ自動で移る
+function RootNavigator() {
+  useAuthSubscription();
+  const userId = useAuthStore((s) => s.userId);
+  const isSignedIn = userId != null;
+  const profile = useMyProfile({ enabled: isSignedIn });
+
+  // ログイン状態を確かめている間・ログイン済みでプロフィールを読み込んでいる間
+  const isChecking = userId === undefined || (isSignedIn && profile.isPending);
+  const hasProfile = isSignedIn && profile.data != null;
+
+  useEffect(() => {
+    if (!isChecking) SplashScreen.hide();
+  }, [isChecking]);
+
+  // 起動直後はスプラッシュ画面が出ている。ログインしたあとはスプラッシュ画面がもう閉じているので、読み込み中を出す
+  if (userId === undefined) return null;
+  if (isChecking) return <StateMessage />;
+
+  // プロフィールを読み込めないと、初回設定とホームのどちらを出すか決められない
+  if (isSignedIn && profile.data === undefined) {
+    return (
+      <StateMessage
+        message="読み込めませんでした。通信状況を確認して、もう一度お試しください。"
+        action={{ label: 'もう一度読み込む', onPress: () => void profile.refetch() }}
+      />
+    );
+  }
+
+  return (
+    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+      <Stack.Protected guard={hasProfile}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+
+        <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
+        <Stack.Screen name="profile-edit" options={{ title: 'プロフィール編集' }} />
+        <Stack.Screen name="avatar-edit" options={{ title: 'アバター編集' }} />
+        <Stack.Screen name="settings/index" options={{ title: '設定' }} />
+        <Stack.Screen name="settings/presence" options={{ title: '島の公開設定' }} />
+        <Stack.Screen name="settings/places" options={{ title: '家・学校の場所登録' }} />
+        <Stack.Screen name="groups/[groupId]/manage" options={{ title: 'グループ管理' }} />
+
+        <Stack.Screen
+          name="users/[userId]/preview"
+          options={{
+            presentation: 'formSheet',
+            headerShown: false,
+            sheetAllowedDetents: [0.4, 0.8],
+            sheetGrabberVisible: true,
+          }}
+        />
+        <Stack.Screen
+          name="group-switcher"
+          options={{
+            presentation: 'formSheet',
+            headerShown: false,
+            sheetAllowedDetents: [0.5, 1],
+            sheetGrabberVisible: true,
+          }}
+        />
+
+        <Stack.Screen name="group-add" options={{ presentation: 'modal', title: 'グループ追加' }} />
+        <Stack.Screen
+          name="friend-search"
+          options={{ presentation: 'modal', title: '友達を探す' }}
+        />
+        <Stack.Screen
+          name="presence-prompt"
+          options={{ presentation: 'modal', title: '島を見せるか' }}
+        />
+      </Stack.Protected>
+
+      <Stack.Protected guard={!isSignedIn}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack.Protected>
+
+      {/* 利用規約・プライバシーポリシーはログイン画面からも開くので、未ログインでも入れる。中の画面は onboarding/_layout.tsx で守る */}
+      <Stack.Protected guard={!hasProfile}>
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }

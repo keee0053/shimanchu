@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { type AvatarConfig, DEFAULT_AVATAR_CONFIG } from '@/domain/entities/avatar';
 import { AvatarEditor } from '@/presentation/components/avatar';
 import { StateMessage } from '@/presentation/components/state-message';
+import { useRefetchMyProfile } from '@/presentation/queries/profiles';
 import { useRegister } from '@/presentation/queries/registration';
 import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
@@ -15,20 +16,44 @@ export default function OnboardingAvatarScreen() {
   const draft = useRegistrationDraftStore((s) => s.draft);
   const clearDraft = useRegistrationDraftStore((s) => s.clearDraft);
   const register = useRegister();
+  const refetchMyProfile = useRefetchMyProfile();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
+  // 登録できたが、プロフィールを読み直せずホームへ移れなかった
+  const [registered, setRegistered] = useState(false);
+  const [homeFailed, setHomeFailed] = useState(false);
 
-  const goHome = () => {
+  // プロフィールを読み直すと、画面の振り分け（src/app/_layout.tsx）がホームへ移す
+  // 入力内容は読み直せたあとに消す（先に消すと「入力内容がありません」が一瞬出る。読み直せなかったときは残す）
+  const goHome = async (): Promise<boolean> => {
+    setHomeFailed(false);
+    let found = false;
+    try {
+      found = await refetchMyProfile();
+    } catch {
+      // 下で失敗として扱う
+    }
+    if (!found) {
+      setHomeFailed(true);
+      return false;
+    }
     clearDraft();
-    router.replace('/');
+    return true;
   };
 
-  // すでに登録済みのアカウント。今回選んだアバターは保存していないことを伝える
-  if (alreadyRegistered) {
+  // 登録は済んでいる（今回登録した・すでに登録済みだった）。ホームへ移れなかったときはもう一度試してもらう
+  if (alreadyRegistered || registered) {
+    const message = alreadyRegistered
+      ? 'このアカウントはすでに登録されています。今回選んだアバターは保存していません。アバターはマイページの「アバター編集」から変えられます。'
+      : '登録しました。';
     return (
       <StateMessage
-        message="このアカウントはすでに登録されています。今回選んだアバターは保存していません。アバターはマイページの「アバター編集」から変えられます。"
-        action={{ label: 'ホームへ', onPress: goHome }}
+        message={
+          homeFailed
+            ? `${message}\nホームを開けませんでした。通信状況を確認して、もう一度お試しください。`
+            : message
+        }
+        action={{ label: 'ホームへ', onPress: () => void goHome() }}
       />
     );
   }
@@ -68,7 +93,7 @@ export default function OnboardingAvatarScreen() {
       return;
     }
 
-    goHome();
+    if (!(await goHome())) setRegistered(true);
   };
 
   return (
