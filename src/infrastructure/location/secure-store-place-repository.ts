@@ -105,6 +105,7 @@ function parseRegisteredPlaces(raw: string | null): RegisteredPlaces {
   }
 }
 
+// 表示のための読み込み
 async function readRegisteredPlaces(userId: string): Promise<RegisteredPlaces> {
   let raw: string | null;
   try {
@@ -121,7 +122,8 @@ async function updateRegisteredPlace(
   place: RegisteredPlace | null,
 ): Promise<RegisteredPlaces> {
   const userId = await requireCurrentUserId('場所の登録');
-  const current = await readRegisteredPlaces(userId);
+  // 読めなかったときに未登録とみなして書き込むと、もう片方の場所を消してしまうので、エラーにして書き込まない
+  const current = parseRegisteredPlaces(await storage.getItem(storageKey(userId)));
   const next: RegisteredPlaces = { ...current, [type]: place };
   await storage.setItem(storageKey(userId), JSON.stringify(next));
   return next;
