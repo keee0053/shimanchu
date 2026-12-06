@@ -33,6 +33,52 @@ export default function GroupSwitcherSheet() {
     </Pressable>
   );
 
+  const renderGroups = () => {
+    // 読み込めなかったときは上のメッセージだけを出す
+    if (groups.isError) return null;
+    // 一覧と、最後に開いたグループの読み込みが終わるまでは選べないようにする
+    // （先に選ぶと、あとから読み込んだ値で上書きされるため）
+    if (groups.isPending || currentGroup === undefined) {
+      return <ActivityIndicator style={styles.message} />;
+    }
+    if (groups.data.length === 0) {
+      return (
+        <ThemedText themeColor="textSecondary" style={styles.message}>
+          まだグループに参加していません。
+        </ThemedText>
+      );
+    }
+    return (
+      <View style={styles.list}>
+        {groups.data.map((group) => {
+          const selected = group.id === currentGroup?.id;
+          return (
+            <Pressable
+              key={group.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${group.name}、${group.memberCount}人${selected ? '、表示中' : ''}`}
+              onPress={() => handleSelect(group)}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <ThemedView
+                type={selected ? 'backgroundSelected' : 'backgroundElement'}
+                style={styles.card}
+              >
+                <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
+                  {group.name}
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {group.memberCount}人
+                </ThemedText>
+              </ThemedView>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  };
+
   return (
     // シート（formSheet）では、ScrollView をシートの中身のいちばん外側に置く
     // （View の中に入れると、シートの左上に貼り付いてほかの要素と重なる）。
@@ -44,7 +90,7 @@ export default function GroupSwitcherSheet() {
       <ThemedText type="subtitle">グループ</ThemedText>
       {addButton}
 
-      {groups.isError ? (
+      {groups.isError && (
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary">
             グループを読み込めませんでした。通信状況を確認して、もう一度お試しください。
@@ -57,43 +103,9 @@ export default function GroupSwitcherSheet() {
             <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
           </Pressable>
         </View>
-      ) : groups.isPending || currentGroup === undefined ? (
-        // 一覧と、最後に開いたグループの読み込みが終わるまでは選べないようにする
-        // （先に選ぶと、あとから読み込んだ値で上書きされるため）
-        <ActivityIndicator style={styles.message} />
-      ) : groups.data.length === 0 ? (
-        <ThemedText themeColor="textSecondary" style={styles.message}>
-          まだグループに参加していません。
-        </ThemedText>
-      ) : (
-        <View style={styles.list}>
-          {groups.data.map((group) => {
-            const selected = group.id === currentGroup?.id;
-            return (
-              <Pressable
-                key={group.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${group.name}、${group.memberCount}人${selected ? '、表示中' : ''}`}
-                onPress={() => handleSelect(group)}
-                style={({ pressed }) => pressed && styles.pressed}
-              >
-                <ThemedView
-                  type={selected ? 'backgroundSelected' : 'backgroundElement'}
-                  style={styles.card}
-                >
-                  <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-                    {group.name}
-                  </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {group.memberCount}人
-                  </ThemedText>
-                </ThemedView>
-              </Pressable>
-            );
-          })}
-        </View>
       )}
+
+      {renderGroups()}
     </ScrollView>
   );
 }
