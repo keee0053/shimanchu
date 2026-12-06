@@ -1,14 +1,41 @@
-import { PlaceholderScreen } from '@/presentation/components/placeholder-screen';
+import { router } from 'expo-router';
 
-// 仮のグループ ID・ユーザー ID（画面を実装するときに実データに置き換える）
-const SAMPLE_GROUP_ID = 'sample-group';
+import { PlaceholderScreen } from '@/presentation/components/placeholder-screen';
+import { StateMessage } from '@/presentation/components/state-message';
+import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
+
+// 仮のユーザー ID（島の画面を実装するときに実データに置き換える）
 const SAMPLE_USER_ID = 'sample-user';
 
 export default function HomeScreen() {
+  const { groups, group } = useCurrentGroup();
+
+  if (groups.isError) {
+    return (
+      <StateMessage
+        message="グループを読み込めませんでした。通信状況を確認して、もう一度お試しください。"
+        action={{ label: 'もう一度読み込む', onPress: () => void groups.refetch() }}
+      />
+    );
+  }
+
+  if (group === undefined) {
+    return <StateMessage />;
+  }
+
+  if (group === null) {
+    return (
+      <StateMessage
+        message="まだグループに参加していません。グループを作るか、届いている招待から参加しましょう。"
+        action={{ label: 'グループを追加', onPress: () => router.push('/group-add') }}
+      />
+    );
+  }
+
   return (
     <PlaceholderScreen
-      title="ホーム"
-      description="最後に開いたグループの島（#32）。グループが0件のときはグループ追加へ案内する（#25）"
+      title={group.name}
+      description="このグループの島（#32）"
       links={[
         { label: 'グループの切り替え（シート）', href: '/group-switcher' },
         {
@@ -17,7 +44,7 @@ export default function HomeScreen() {
         },
         {
           label: 'グループ管理',
-          href: { pathname: '/groups/[groupId]/manage', params: { groupId: SAMPLE_GROUP_ID } },
+          href: { pathname: '/groups/[groupId]/manage', params: { groupId: group.id } },
         },
         { label: '「島を見せるか」の確認（モーダル）', href: '/presence-prompt' },
         { label: '家・学校の場所登録', href: '/settings/places' },
