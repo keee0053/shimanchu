@@ -20,7 +20,9 @@ import { type CreateGroupInput, createGroupSchema } from '@/presentation/schemas
 export default function GroupAddModal() {
   const theme = useTheme();
   const createGroup = useCreateGroup();
-  const { openGroup } = useCurrentGroup();
+  const { ready, openGroup } = useCurrentGroup();
+  // 最後に開いたグループを読み込み終わるまでは作成しない（作成したグループを開いても、あとから読み込んだ値で上書きされるため）
+  const disabled = !ready || createGroup.isPending;
   const {
     control,
     handleSubmit,
@@ -32,8 +34,8 @@ export default function GroupAddModal() {
   });
 
   const onSubmit = (input: CreateGroupInput) => {
-    // キーボードの完了ボタンからも送れるので、作成中は受け付けない（同じグループを2つ作らないように）
-    if (createGroup.isPending) return;
+    // キーボードの完了ボタンからも送れるので、ここでも止める（作成中に送って同じグループを2つ作らないように）
+    if (disabled) return;
     createGroup.mutate(input.name, {
       onSuccess: (groupId) => {
         // 作成したグループの島をホームで開く
@@ -92,12 +94,12 @@ export default function GroupAddModal() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: createGroup.isPending }}
-          disabled={createGroup.isPending}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
           onPress={() => void handleSubmit(onSubmit)()}
           style={({ pressed }) => [
             styles.submitButton,
-            createGroup.isPending && styles.disabled,
+            disabled && styles.disabled,
             pressed && styles.pressed,
           ]}
         >
