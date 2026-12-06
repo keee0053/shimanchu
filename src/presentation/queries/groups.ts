@@ -22,7 +22,13 @@ export function useCreateGroup() {
 
   return useMutation({
     mutationFn: (name: string) => groupRepository.create(name),
-    // 一覧を読み直し終わるまで作成中のままにする（読み直す前にホームへ戻ると、作成したグループがまだ一覧にない）
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: groupKeys.mine() }),
+    onSuccess: (groupId, name) => {
+      // 作成したグループを一覧の先頭（参加が一番新しい）に先に入れる。
+      // 読み直しを待ってから開くと、読み直しに失敗したときに古い一覧のままで、作成したグループを開けないため
+      queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
+        groups ? [{ id: groupId, name, memberCount: 1 }, ...groups] : groups,
+      );
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
   });
 }
