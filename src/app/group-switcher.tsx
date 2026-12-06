@@ -35,7 +35,7 @@ export default function GroupSwitcherSheet() {
 
   const renderGroups = () => {
     // 読み込めなかったときは上のメッセージだけを出す
-    if (groups.isError) return null;
+    if (groups.data === undefined && groups.isError) return null;
     // 一覧と、最後に開いたグループの読み込みが終わるまでは選べないようにする
     // （先に選ぶと、あとから読み込んだ値で上書きされるため）
     if (groups.isPending || currentGroup === undefined) {
@@ -91,9 +91,12 @@ export default function GroupSwitcherSheet() {
       {addButton}
 
       {groups.isError && (
+        // 前に読み込めた一覧があるときは、知らせたうえでその一覧を出す
         <View style={styles.message}>
           <ThemedText themeColor="textSecondary">
-            グループを読み込めませんでした。通信状況を確認して、もう一度お試しください。
+            {groups.data === undefined
+              ? 'グループを読み込めませんでした。通信状況を確認して、もう一度お試しください。'
+              : '最新のグループを読み込めませんでした。通信状況を確認して、もう一度お試しください。'}
           </ThemedText>
           <Pressable
             accessibilityRole="button"
