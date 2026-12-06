@@ -77,7 +77,6 @@ export default function GroupAddModal() {
                 accessibilityLabel="グループ名"
                 placeholder="例: ゼミのみんな"
                 placeholderTextColor={theme.textSecondary}
-                maxLength={GROUP_RULES.NAME_MAX_LENGTH}
                 returnKeyType="done"
                 onSubmitEditing={() => void handleSubmit(onSubmit)()}
                 value={value}
