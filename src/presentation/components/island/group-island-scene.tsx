@@ -1,0 +1,199 @@
+import { useState } from 'react';
+import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import Svg, { Ellipse } from 'react-native-svg';
+
+import type { GroupMember } from '@/domain/entities/group';
+import type { IslandType } from '@/domain/entities/island';
+import { placeMembersOnSlots } from '@/domain/services/group-island';
+import {
+  DRIFTING_SLOTS,
+  ISLAND_SHAPES,
+  ISLAND_SLOTS,
+  SEA_COLOR,
+  SEA_HEIGHT_RATIO,
+} from '@/presentation/constants/group-island';
+import { ISLAND_LABELS } from '@/presentation/constants/island';
+
+import { MemberAvatar, memberAvatarHeight, memberAvatarWidth } from './member-avatar';
+
+type GroupIslandSceneProps = {
+  /** 島ごとのメンバー（groupMembersByIsland の結果） */
+  membersByIsland: Record<IslandType, GroupMember[]>;
+  myUserId: string | null;
+  onPressMember: (member: GroupMember) => void;
+};
+
+const AVATAR_SIZE = 20;
+const LANDS = ['home', 'school', 'outside'] as const;
+
+/**
+ * グループの島（全体）。海の上に家・学校・外出中の島を並べ、メンバーのアバターを今いる島に置く。
+ * 漂流中の人は海に浮かべる（#29）
+ */
+export function GroupIslandScene({
+  membersByIsland,
+  myUserId,
+  onPressMember,
+}: GroupIslandSceneProps) {
+  const [width, setWidth] = useState(0);
+  const height = width * SEA_HEIGHT_RATIO;
+
+  const handleLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
+
+  const avatarWidth = memberAvatarWidth(AVATAR_SIZE);
+  const avatarHeight = memberAvatarHeight(AVATAR_SIZE);
+
+  // 足もとを (x, y) に合わせてアバターを置く
+  const renderMember = (member: GroupMember, x: number, y: number, drifting: boolean) => (
+    <View
+      key={member.userId}
+      style={[
+        styles.absolute,
+        { left: x - avatarWidth / 2, top: y - avatarHeight, width: avatarWidth },
+      ]}
+    >
+      <MemberAvatar
+        member={member}
+        isMe={member.userId === myUserId}
+        drifting={drifting}
+        size={AVATAR_SIZE}
+        onPress={() => onPressMember(member)}
+      />
+    </View>
+  );
+
+  const renderOverflow = (type: IslandType, count: number, x: number, y: number) =>
+    count > 0 && (
+      <View
+        key={`${type}-overflow`}
+        accessibilityLabel={`ほかに${count}人`}
+        style={[styles.absolute, styles.overflow, { left: x - 20, top: y - 12 }]}
+      >
+        <Text style={styles.overflowText}>+{count}</Text>
+      </View>
+    );
+
+  return (
+    <View
+      style={[styles.sea, { height: height || undefined }]}
+      onLayout={handleLayout}
+      accessibilityLabel="グループの島"
+    >
+      {width > 0 && (
+        <>
+          <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+            {LANDS.map((type) => {
+              const shape = ISLAND_SHAPES[type];
+              const cx = shape.center.x * width;
+              const cy = shape.center.y * width;
+              const rx = shape.radius.x * width;
+              const ry = shape.radius.y * width;
+              return [
+                <Ellipse
+                  key={`${type}-sand`}
+                  cx={cx}
+                  cy={cy}
+                  rx={rx}
+                  ry={ry}
+                  fill={shape.sandColor}
+                />,
+                <Ellipse
+                  key={`${type}-grass`}
+                  cx={cx}
+                  cy={cy - ry * 0.08}
+                  rx={rx * 0.86}
+                  ry={ry * 0.8}
+                  fill={shape.grassColor}
+                />,
+              ];
+            })}
+          </Svg>
+
+          {LANDS.map((type) => {
+            const shape = ISLAND_SHAPES[type];
+            const cx = shape.center.x * width;
+            const cy = shape.center.y * width;
+            const rx = shape.radius.x * width;
+            const ry = shape.radius.y * width;
+            const { placed, overflow } = placeMembersOnSlots(
+              membersByIsland[type],
+              myUserId,
+              ISLAND_SLOTS.length,
+            );
+            return [
+              <Text
+                key={`${type}-label`}
+                style={[
+                  styles.absolute,
+                  styles.islandLabel,
+                  { left: cx - rx, top: cy + ry + 2, width: rx * 2 },
+                ]}
+              >
+                {ISLAND_LABELS[type].label}
+              </Text>,
+              ...placed.map(({ member, slot }) =>
+                renderMember(
+                  member,
+                  cx + ISLAND_SLOTS[slot].x * rx,
+                  cy + ISLAND_SLOTS[slot].y * ry,
+                  false,
+                ),
+              ),
+              renderOverflow(type, overflow.length, cx + rx * 0.9, cy - ry * 0.9),
+            ];
+          })}
+
+          {(() => {
+            const { placed, overflow } = placeMembersOnSlots(
+              membersByIsland.drifting,
+              myUserId,
+              DRIFTING_SLOTS.length,
+            );
+            return [
+              ...placed.map(({ member, slot }) =>
+                renderMember(
+                  member,
+                  DRIFTING_SLOTS[slot].x * width,
+                  DRIFTING_SLOTS[slot].y * width,
+                  true,
+                ),
+              ),
+              renderOverflow('drifting', overflow.length, width * 0.9, height * 0.04 + 12),
+            ];
+          })()}
+        </>
+      )}
+    </View>
+  );
+}
+
+// TODO(#14): 初期デザインに合わせて色・文字をテーマにそろえる
+const styles = StyleSheet.create({
+  sea: {
+    width: '100%',
+    backgroundColor: SEA_COLOR,
+    overflow: 'hidden',
+  },
+  absolute: {
+    position: 'absolute',
+  },
+  islandLabel: {
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#0F3D57',
+  },
+  overflow: {
+    width: 40,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(15, 61, 87, 0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  overflowText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 700,
+  },
+});
