@@ -59,7 +59,11 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
       const places = await deps.placeRepository.getRegisteredPlaces(input.userId);
       const islandType = detectIsland(coords, places, lastResolvedIsland);
       const presence = await deps.presenceRepository.saveMyIsland(input.userId, islandType);
-      lastResolvedIsland = islandType;
+      // 保存できたときだけ覚える。保存されなかった（判定の間に別の人に替わっていた）ときに覚えると、
+      // reset のあとに前の人の島が残り、次の人の判定に使われてしまう
+      if (presence) {
+        lastResolvedIsland = islandType;
+      }
 
       return {
         islandType,
