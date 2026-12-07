@@ -7,6 +7,7 @@ import type { Group, GroupMember } from '@/domain/entities/group';
 import type { IslandType } from '@/domain/entities/island';
 import { FocusedIsland } from '@/presentation/components/island/focused-island';
 import { GroupIslandScene } from '@/presentation/components/island/group-island-scene';
+import { MemberList } from '@/presentation/components/island/member-list';
 import { StateMessage } from '@/presentation/components/state-message';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
@@ -48,6 +49,7 @@ function GroupIslandHome({ group }: { group: Group }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
   // 大きく表示している島。null のときは全体を表示する
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
+  const [showsMembers, setShowsMembers] = useState(false);
 
   const openPreview = (member: GroupMember) =>
     router.push({ pathname: '/users/[userId]/preview', params: { userId: member.userId } });
@@ -67,6 +69,21 @@ function GroupIslandHome({ group }: { group: Group }) {
             </ThemedText>
             <ThemedText themeColor="textSecondary">▼</ThemedText>
           </Pressable>
+        </View>
+        {/* 開発ビルドでは右上に開発用メニューのボタンが重なるので、操作は左に寄せる */}
+        <View style={styles.actions}>
+          <HeaderButton
+            label={showsMembers ? 'メンバーを閉じる' : 'メンバー'}
+            selected={showsMembers}
+            onPress={() => setShowsMembers((shows) => !shows)}
+          />
+          <HeaderButton
+            label="招待する"
+            // 招待は、グループ管理（#28）の中で行う（#27）
+            onPress={() =>
+              router.push({ pathname: '/groups/[groupId]/manage', params: { groupId: group.id } })
+            }
+          />
         </View>
 
         <ScrollView
@@ -105,9 +122,39 @@ function GroupIslandHome({ group }: { group: Group }) {
           ) : (
             <ActivityIndicator style={styles.message} />
           )}
+
+          {showsMembers && members.data && (
+            <MemberList members={members.data} myUserId={myUserId} onPressMember={openPreview} />
+          )}
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
+  );
+}
+
+function HeaderButton({
+  label,
+  selected = false,
+  onPress,
+}: {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      <ThemedView
+        type={selected ? 'backgroundSelected' : 'backgroundElement'}
+        style={styles.headerButton}
+      >
+        <ThemedText type="small">{label}</ThemedText>
+      </ThemedView>
+    </Pressable>
   );
 }
 
@@ -131,7 +178,19 @@ const styles = StyleSheet.create({
   groupNameText: {
     flexShrink: 1,
   },
+  actions: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.two,
+  },
+  headerButton: {
+    paddingVertical: Spacing.one + 2,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+  },
   content: {
+    gap: Spacing.four,
     paddingBottom: Spacing.four,
   },
   message: {
