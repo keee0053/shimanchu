@@ -91,6 +91,22 @@ function GroupIslandHome({ group }: { group: Group }) {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
         >
+          {members.isError && members.data && (
+            // 前に読み込めたメンバーで島は出したまま、読み直せなかったことを知らせる
+            <View style={styles.notice}>
+              <ThemedText type="small" themeColor="textSecondary">
+                最新のメンバーを読み込めませんでした。通信状況を確認して、もう一度お試しください。
+              </ThemedText>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void members.refetch()}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+              </Pressable>
+            </View>
+          )}
+
           {membersByIsland && focusedIsland ? (
             <FocusedIsland
               type={focusedIsland}
@@ -196,6 +212,9 @@ const styles = StyleSheet.create({
   message: {
     gap: Spacing.two,
     padding: Spacing.four,
+  },
+  notice: {
+    paddingHorizontal: Spacing.four,
   },
   pressed: {
     opacity: 0.7,
