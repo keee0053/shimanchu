@@ -26,6 +26,7 @@ type SaveRegisteredPlaceInput = {
 export function createSaveRegisteredPlace(deps: PlaceChangeDeps) {
   return (input: SaveRegisteredPlaceInput): Promise<PlaceChangeResult> =>
     applyPlaceChangeAndSync(deps, {
+      userId: input.userId,
       mutatePlaces: () =>
         deps.placeRepository.saveRegisteredPlace(input.userId, input.type, input.place),
       coords: input.coords,

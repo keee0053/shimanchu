@@ -1,4 +1,10 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { UpdateMyLocationResult } from '@/application/update-my-location';
 
@@ -14,22 +20,24 @@ import type {
   RegisteredPlace,
   RegisteredPlaces,
 } from '@/domain/entities/island';
-import { captureSignedInUser } from '@/presentation/stores/auth-store';
+import { captureSignedInUser, useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 import { presenceKeys } from './presence';
 
 const placeKeys = {
   all: ['places'] as const,
+  mine: (userId: string) => ['places', userId] as const,
 };
 
 /**
- * 端末に保存されている家・学校の登録場所を取得する
+ * 端末に保存されている、ログイン中のユーザーの家・学校の登録場所を取得する。ログインしていないときは取得しない
  */
 export function useRegisteredPlaces() {
+  const userId = useAuthStore((s) => s.userId);
   return useQuery<RegisteredPlaces>({
-    queryKey: placeKeys.all,
-    queryFn: () => placeRepository.getRegisteredPlaces(),
+    queryKey: placeKeys.mine(userId ?? ''),
+    queryFn: userId ? () => placeRepository.getRegisteredPlaces(userId) : skipToken,
   });
 }
 
@@ -47,7 +55,7 @@ function startPlacesChange(
   return {
     userId,
     onPlacesUpdated: (places: RegisteredPlaces) => {
-      if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
+      if (isSameUser()) queryClient.setQueryData(placeKeys.mine(userId), places);
       onPlacesCommitted?.(places);
     },
     applyEvaluation: (evaluation: UpdateMyLocationResult | null) => {

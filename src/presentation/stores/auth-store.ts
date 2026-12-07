@@ -29,7 +29,7 @@ export const useAuthStore = create<AuthState>((set) => ({
  * ログイン中の人が替わる前に始まった処理の結果を、替わったあとの状態に反映しないために使う（#94）。
  * ユーザー ID ではなく番号で比べるので、A → B → A と替わったときも替わったとみなす
  */
-export function captureCurrentUser(): () => boolean {
+function captureCurrentUser(): () => boolean {
   const { generation } = useAuthStore.getState();
   return () => useAuthStore.getState().generation === generation;
 }

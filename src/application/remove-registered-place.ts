@@ -19,6 +19,7 @@ type RemoveRegisteredPlaceInput = {
 export function createRemoveRegisteredPlace(deps: PlaceChangeDeps) {
   return (input: RemoveRegisteredPlaceInput): Promise<PlaceChangeResult> =>
     applyPlaceChangeAndSync(deps, {
+      userId: input.userId,
       mutatePlaces: () => deps.placeRepository.removeRegisteredPlace(input.userId, input.type),
       onPlacesUpdated: input.onPlacesUpdated,
     });

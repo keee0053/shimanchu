@@ -11,6 +11,8 @@ type UpdateMyLocationDeps = {
 };
 
 export type UpdateMyLocationInput = {
+  /** 判定を始めた時点のユーザー。この人の登録場所で判定し、この人の島として保存する（#110） */
+  userId: string;
   coords?: Coordinates | null;
   requestPermission?: boolean;
 };
@@ -39,24 +41,24 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
     return next;
   }
 
-  const updateMyLocation = (input?: UpdateMyLocationInput): Promise<UpdateMyLocationResult> =>
+  const updateMyLocation = (input: UpdateMyLocationInput): Promise<UpdateMyLocationResult> =>
     enqueue(async () => {
       let coords: Coordinates | null = null;
-      if (input?.coords !== undefined) {
+      if (input.coords !== undefined) {
         coords = input.coords;
       } else {
         try {
           coords = await deps.locationRepository.getCurrentPosition({
-            requestPermission: input?.requestPermission === true,
+            requestPermission: input.requestPermission === true,
           });
         } catch {
           coords = null;
         }
       }
 
-      const places = await deps.placeRepository.getRegisteredPlaces();
+      const places = await deps.placeRepository.getRegisteredPlaces(input.userId);
       const islandType = detectIsland(coords, places, lastResolvedIsland);
-      const presence = await deps.presenceRepository.saveMyIsland(islandType);
+      const presence = await deps.presenceRepository.saveMyIsland(input.userId, islandType);
       lastResolvedIsland = islandType;
 
       return {

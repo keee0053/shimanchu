@@ -12,8 +12,6 @@ import {
 } from '@/domain/entities/island';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
 
-import { findCurrentUserId } from '../supabase/current-user';
-
 /**
  * 家・学校の登録場所（座標）を端末の中だけに保存する（サーバーには送らない #46）。
  *
@@ -130,12 +128,8 @@ async function updateRegisteredPlace(
 }
 
 export const secureStorePlaceRepository: PlaceRepository = {
-  getRegisteredPlaces(): Promise<RegisteredPlaces> {
-    return enqueue(async () => {
-      // ログインしていないときは、誰の場所も使わない
-      const userId = await findCurrentUserId();
-      return userId ? readRegisteredPlaces(userId) : EMPTY_REGISTERED_PLACES;
-    });
+  getRegisteredPlaces(userId: string): Promise<RegisteredPlaces> {
+    return enqueue(() => readRegisteredPlaces(userId));
   },
 
   // 保存・削除は、呼び出し元が操作を受け付けた時点のユーザーの場所に行う（#110）。

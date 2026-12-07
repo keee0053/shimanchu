@@ -2,6 +2,7 @@ import { ISLAND_TYPES, type IslandType, type UserPresence } from '@/domain/entit
 import type { PresenceRepository } from '@/domain/repositories/presence-repository';
 
 import { supabase } from './client';
+import { findCurrentUserId } from './current-user';
 import type { Tables } from './database.types';
 
 const USER_PRESENCE_COLUMNS = 'user_id, island_type, status_text, updated_at';
@@ -19,20 +20,9 @@ function toUserPresence(row: Tables<'user_presence'>): UserPresence {
   };
 }
 
-async function getCurrentUserId(): Promise<string | null> {
-  const {
-    data: { session },
-    error,
-  } = await supabase.auth.getSession();
-  if (error) {
-    throw error;
-  }
-  return session?.user?.id ?? null;
-}
-
 export const supabasePresenceRepository: PresenceRepository = {
   async findMyPresence(): Promise<UserPresence | null> {
-    const userId = await getCurrentUserId();
+    const userId = await findCurrentUserId();
     if (!userId) {
       return null;
     }
@@ -50,9 +40,10 @@ export const supabasePresenceRepository: PresenceRepository = {
     return data ? toUserPresence(data) : null;
   },
 
-  async saveMyIsland(islandType: IslandType): Promise<UserPresence | null> {
-    const userId = await getCurrentUserId();
-    if (!userId) {
+  async saveMyIsland(userId: string, islandType: IslandType): Promise<UserPresence | null> {
+    // 判定している間に別の人に替わっていたら、前の人の判定を保存しない。
+    // この確認のあとに替わっても、RLS（user_id = auth.uid()）で別の人の行としては保存できない
+    if ((await findCurrentUserId()) !== userId) {
       return null;
     }
 
