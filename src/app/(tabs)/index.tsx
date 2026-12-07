@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Group, GroupMember } from '@/domain/entities/group';
+import type { IslandType } from '@/domain/entities/island';
+import { FocusedIsland } from '@/presentation/components/island/focused-island';
 import { GroupIslandScene } from '@/presentation/components/island/group-island-scene';
 import { StateMessage } from '@/presentation/components/state-message';
 import { ThemedText } from '@/presentation/components/themed-text';
@@ -43,6 +46,8 @@ export default function HomeScreen() {
 /** 開いているグループの島（#32） */
 function GroupIslandHome({ group }: { group: Group }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
+  // 大きく表示している島。null のときは全体を表示する
+  const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
 
   const openPreview = (member: GroupMember) =>
     router.push({ pathname: '/users/[userId]/preview', params: { userId: member.userId } });
@@ -64,12 +69,25 @@ function GroupIslandHome({ group }: { group: Group }) {
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
-          {membersByIsland ? (
+        <ScrollView
+          // タブバーに隠れないよう、下に余白を足す
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+        >
+          {membersByIsland && focusedIsland ? (
+            <FocusedIsland
+              type={focusedIsland}
+              members={membersByIsland[focusedIsland]}
+              myUserId={myUserId}
+              onPressMember={openPreview}
+              onClose={() => setFocusedIsland(null)}
+            />
+          ) : membersByIsland ? (
             <GroupIslandScene
               membersByIsland={membersByIsland}
               myUserId={myUserId}
               onPressMember={openPreview}
+              onPressIsland={setFocusedIsland}
             />
           ) : members.isError ? (
             <View style={styles.message}>

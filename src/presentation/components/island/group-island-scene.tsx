@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Ellipse } from 'react-native-svg';
 
 import type { GroupMember } from '@/domain/entities/group';
@@ -21,6 +21,8 @@ type GroupIslandSceneProps = {
   membersByIsland: Record<IslandType, GroupMember[]>;
   myUserId: string | null;
   onPressMember: (member: GroupMember) => void;
+  /** 島（漂流は海）を押したとき。その島を大きく表示する */
+  onPressIsland: (type: IslandType) => void;
 };
 
 const AVATAR_SIZE = 20;
@@ -34,6 +36,7 @@ export function GroupIslandScene({
   membersByIsland,
   myUserId,
   onPressMember,
+  onPressIsland,
 }: GroupIslandSceneProps) {
   const [width, setWidth] = useState(0);
   const height = width * SEA_HEIGHT_RATIO;
@@ -64,13 +67,21 @@ export function GroupIslandScene({
 
   const renderOverflow = (type: IslandType, count: number, x: number, y: number) =>
     count > 0 && (
-      <View
+      <Pressable
         key={`${type}-overflow`}
-        accessibilityLabel={`ほかに${count}人`}
-        style={[styles.absolute, styles.overflow, { left: x - 20, top: y - 12 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`ほかに${count}人。${ISLAND_LABELS[type].label}を大きく表示する`}
+        onPress={() => onPressIsland(type)}
+        hitSlop={8}
+        style={({ pressed }) => [
+          styles.absolute,
+          styles.overflow,
+          { left: x - 20, top: y - 12 },
+          pressed && styles.pressed,
+        ]}
       >
         <Text style={styles.overflowText}>+{count}</Text>
-      </View>
+      </Pressable>
     );
 
   return (
@@ -121,6 +132,17 @@ export function GroupIslandScene({
               ISLAND_SLOTS.length,
             );
             return [
+              // 島を押せる範囲（アバターより下に置き、アバターを押したときはアバターを優先する）
+              <Pressable
+                key={`${type}-press`}
+                accessibilityRole="button"
+                accessibilityLabel={`${ISLAND_LABELS[type].label}、${membersByIsland[type].length}人。大きく表示する`}
+                onPress={() => onPressIsland(type)}
+                style={[
+                  styles.absolute,
+                  { left: cx - rx, top: cy - ry, width: rx * 2, height: ry * 2 },
+                ]}
+              />,
               <Text
                 key={`${type}-label`}
                 style={[
@@ -190,6 +212,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 61, 87, 0.85)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.7,
   },
   overflowText: {
     color: '#FFFFFF',
