@@ -12,7 +12,7 @@ import {
 } from '@/domain/entities/island';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
 
-import { findCurrentUserId, requireCurrentUserId } from '../supabase/current-user';
+import { findCurrentUserId } from '../supabase/current-user';
 
 /**
  * 家・学校の登録場所（座標）を端末の中だけに保存する（サーバーには送らない #46）。
@@ -117,18 +117,6 @@ async function readRegisteredPlaces(userId: string): Promise<RegisteredPlaces> {
   return parseRegisteredPlaces(raw);
 }
 
-// 保存・削除は、受け付けた時点でログインしていた人の場所に行う。
-// 順番が来たときに調べると、待っている間に別の人に替わったとき、前の人が指定した座標を次の人の場所に保存してしまう
-function enqueueUpdate(
-  type: PlaceIslandType,
-  place: RegisteredPlace | null,
-): Promise<RegisteredPlaces> {
-  const userId = requireCurrentUserId('場所の登録');
-  // 順番が来るまでの間、未処理のエラーとして警告されないようにする（エラーは下の await で返す）
-  userId.catch(() => undefined);
-  return enqueue(async () => updateRegisteredPlace(await userId, type, place));
-}
-
 async function updateRegisteredPlace(
   userId: string,
   type: PlaceIslandType,
@@ -150,11 +138,17 @@ export const secureStorePlaceRepository: PlaceRepository = {
     });
   },
 
-  saveRegisteredPlace(type: PlaceIslandType, place: RegisteredPlace): Promise<RegisteredPlaces> {
-    return enqueueUpdate(type, place);
+  // 保存・削除は、呼び出し元が操作を受け付けた時点のユーザーの場所に行う（#110）。
+  // ここでログイン中の人を調べると、そのときに別の人のログインが進んでいた場合、前の人が指定した座標を次の人の場所に保存してしまう
+  saveRegisteredPlace(
+    userId: string,
+    type: PlaceIslandType,
+    place: RegisteredPlace,
+  ): Promise<RegisteredPlaces> {
+    return enqueue(() => updateRegisteredPlace(userId, type, place));
   },
 
-  removeRegisteredPlace(type: PlaceIslandType): Promise<RegisteredPlaces> {
-    return enqueueUpdate(type, null);
+  removeRegisteredPlace(userId: string, type: PlaceIslandType): Promise<RegisteredPlaces> {
+    return enqueue(() => updateRegisteredPlace(userId, type, null));
   },
 };

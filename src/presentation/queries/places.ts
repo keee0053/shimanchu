@@ -14,7 +14,7 @@ import type {
   RegisteredPlace,
   RegisteredPlaces,
 } from '@/domain/entities/island';
-import { captureCurrentUser } from '@/presentation/stores/auth-store';
+import { captureSignedInUser } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 import { presenceKeys } from './presence';
@@ -34,16 +34,18 @@ export function useRegisteredPlaces() {
 }
 
 /**
- * 登録場所の保存・削除を始める。操作の始めに1回だけ呼び、
- * 登録場所のキャッシュと島の判定の両方の反映で、同じ「ログイン中の人が替わっていないか」の確認を使う。
- * 替わっていたら、どちらも反映しない（#94）
+ * 登録場所の保存・削除を始める。操作の始めに1回だけ呼ぶ。
+ * - 受け付けた時点のユーザーを決め、その人の場所に保存・削除する（#110）
+ * - 登録場所のキャッシュと島の判定の両方の反映で、同じ「ログイン中の人が替わっていないか」の確認を使う。
+ *   替わっていたら、どちらも反映しない（#94）
  */
 function startPlacesChange(
   queryClient: QueryClient,
   onPlacesCommitted?: (places: RegisteredPlaces) => void,
 ) {
-  const isSameUser = captureCurrentUser();
+  const { userId, isSameUser } = captureSignedInUser('場所の登録');
   return {
+    userId,
     onPlacesUpdated: (places: RegisteredPlaces) => {
       if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
       onPlacesCommitted?.(places);
@@ -73,6 +75,7 @@ export function useSaveRegisteredPlace() {
     }) => {
       const change = startPlacesChange(queryClient, input.onPlacesCommitted);
       const result = await saveRegisteredPlace({
+        userId: change.userId,
         type: input.type,
         place: input.place,
         coords: input.coords,
@@ -97,6 +100,7 @@ export function useRemoveRegisteredPlace() {
     }) => {
       const change = startPlacesChange(queryClient, input.onPlacesCommitted);
       const result = await removeRegisteredPlace({
+        userId: change.userId,
         type: input.type,
         onPlacesUpdated: change.onPlacesUpdated,
       });

@@ -33,3 +33,18 @@ export function captureCurrentUser(): () => boolean {
   const { generation } = useAuthStore.getState();
   return () => useAuthStore.getState().generation === generation;
 }
+
+/**
+ * 操作を受け付けた時点でログインしている人を覚えておく。ログインしていなければ、`action` を添えたエラーにする。
+ * 返した `userId` をリポジトリまで渡し、途中でログイン中の人が替わっても、受け付けた人のデータとして扱う（#110）
+ */
+export function captureSignedInUser(action: string): {
+  userId: string;
+  isSameUser: () => boolean;
+} {
+  const { userId } = useAuthStore.getState();
+  if (!userId) {
+    throw new Error(`${action}にはログインが必要です。`);
+  }
+  return { userId, isSameUser: captureCurrentUser() };
+}

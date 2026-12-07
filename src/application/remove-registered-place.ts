@@ -7,6 +7,8 @@ import {
 } from './place-change-sync';
 
 type RemoveRegisteredPlaceInput = {
+  /** 操作を受け付けた時点のユーザー。この人の場所から削除する */
+  userId: string;
   type: PlaceIslandType;
   onPlacesUpdated?: (places: RegisteredPlaces) => void;
 };
@@ -17,7 +19,7 @@ type RemoveRegisteredPlaceInput = {
 export function createRemoveRegisteredPlace(deps: PlaceChangeDeps) {
   return (input: RemoveRegisteredPlaceInput): Promise<PlaceChangeResult> =>
     applyPlaceChangeAndSync(deps, {
-      mutatePlaces: () => deps.placeRepository.removeRegisteredPlace(input.type),
+      mutatePlaces: () => deps.placeRepository.removeRegisteredPlace(input.userId, input.type),
       onPlacesUpdated: input.onPlacesUpdated,
     });
 }
