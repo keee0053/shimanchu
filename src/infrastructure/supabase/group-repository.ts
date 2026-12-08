@@ -1,8 +1,25 @@
-import type { Group } from '@/domain/entities/group';
+import {
+  GROUP_MEMBER_ROLES,
+  type Group,
+  type GroupMember,
+  type GroupMemberRole,
+} from '@/domain/entities/group';
+import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
 import type { GroupRepository } from '@/domain/repositories/group-repository';
+import { normalizeAvatarConfig } from '@/domain/services/avatar';
 
 import { supabase } from './client';
 import { findCurrentUserId } from './current-user';
+
+function toGroupMemberRole(value: string): GroupMemberRole {
+  return (GROUP_MEMBER_ROLES as readonly string[]).includes(value)
+    ? (value as GroupMemberRole)
+    : 'member';
+}
+
+function toIslandType(value: string): IslandType {
+  return (ISLAND_TYPES as readonly string[]).includes(value) ? (value as IslandType) : 'drifting';
+}
 
 export const supabaseGroupRepository: GroupRepository = {
   async findMine(): Promise<Group[]> {
@@ -22,6 +39,33 @@ export const supabaseGroupRepository: GroupRepository = {
       id: group.id,
       name: group.name,
       memberCount: group.members[0]?.count ?? 0,
+    }));
+  },
+
+  async findMembers(groupId: string): Promise<GroupMember[]> {
+    // メンバーのプロフィールは同じグループの人なら読める。今いる島（user_presence）は、
+    // 見てよい相手（本人・島を見せてくれている人）の分だけ返り、それ以外は null になる（RLS）
+    const { data, error } = await supabase
+      .from('group_members')
+      .select(
+        'user_id, role, joined_at, profile:profiles!group_members_user_id_fkey!inner(display_name, avatar_config, presence:user_presence(island_type, updated_at))',
+      )
+      .eq('group_id', groupId)
+      .order('joined_at', { ascending: true });
+    if (error) throw error;
+
+    return data.map(({ user_id, role, profile }) => ({
+      userId: user_id,
+      displayName: profile.display_name,
+      // 一覧にない値が保存されていても画面が壊れないよう、その項目だけ初期値に戻す
+      avatarConfig: normalizeAvatarConfig(profile.avatar_config),
+      role: toGroupMemberRole(role),
+      presence: profile.presence
+        ? {
+            islandType: toIslandType(profile.presence.island_type),
+            updatedAt: profile.presence.updated_at,
+          }
+        : null,
     }));
   },
 
