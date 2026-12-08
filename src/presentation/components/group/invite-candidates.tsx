@@ -173,6 +173,24 @@ function DismissedCandidates({ groupId, onError }: { groupId: string; onError: (
   const restore = useRestoreCandidate(groupId);
   const [open, setOpen] = useState(false);
 
+  // 読み込めなかったときは、非表示にした候補がないのと区別して、戻せる候補があるかもしれないことを知らせる
+  if (dismissed.isError) {
+    return (
+      <View style={styles.section}>
+        <ThemedText type="small" themeColor="textSecondary">
+          非表示にした候補を読み込めませんでした。
+        </ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void dismissed.refetch()}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+        </Pressable>
+      </View>
+    );
+  }
+
   if (!dismissed.data || dismissed.data.length === 0) return null;
 
   return (
