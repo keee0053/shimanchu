@@ -1,23 +1,81 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { GROUP_RULES } from '@/domain/entities/group';
 import { FormErrorText, FormField } from '@/presentation/components/form/form-field';
+import { ReceivedInvitations } from '@/presentation/components/group/received-invitations';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useTheme } from '@/presentation/hooks/use-theme';
+import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { useCreateGroup } from '@/presentation/queries/groups';
 import { type CreateGroupInput, createGroupSchema } from '@/presentation/schemas/group';
 
+type Tab = 'create' | 'invitations';
+
 /**
- * グループ追加（モーダル）。グループを新しく作る。
- * 届いている招待から参加するタブは #27 で足す
+ * グループ追加（モーダル）。「新しく作る」と「届いている招待」をタブで切り替える（#26・#27）
  */
 export default function GroupAddModal() {
+  const theme = useTheme();
+  const [tab, setTab] = useState<Tab>('create');
+  const invitations = useReceivedInvitations();
+  const invitationCount = invitations.data?.length ?? 0;
+
+  const tabs: { value: Tab; label: string }[] = [
+    { value: 'create', label: '新しく作る' },
+    {
+      value: 'invitations',
+      label: invitationCount > 0 ? `届いている招待（${invitationCount}）` : '届いている招待',
+    },
+  ];
+
+  return (
+    <ThemedView style={styles.container}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.content}
+      >
+        <View
+          accessibilityRole="tablist"
+          style={[styles.tabs, { borderColor: theme.textSecondary }]}
+        >
+          {tabs.map(({ value, label }) => {
+            const selected = tab === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                onPress={() => setTab(value)}
+                style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+              >
+                <ThemedView
+                  type={selected ? 'backgroundSelected' : 'background'}
+                  style={styles.tabInner}
+                >
+                  <ThemedText type={selected ? 'smallBold' : 'small'}>{label}</ThemedText>
+                </ThemedView>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {tab === 'create' ? <CreateGroupTab /> : <ReceivedInvitations />}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+/** グループを新しく作る */
+function CreateGroupTab() {
   const theme = useTheme();
   const createGroup = useCreateGroup();
   const { ready, openGroup } = useCurrentGroup();
@@ -52,63 +110,55 @@ export default function GroupAddModal() {
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={styles.content}
+    <View style={styles.form}>
+      <ThemedText type="small" themeColor="textSecondary">
+        作ったあとに、友達をグループに招待できます。
+      </ThemedText>
+
+      <FormField
+        label="グループ名"
+        required
+        hint={`${GROUP_RULES.NAME_MAX_LENGTH}文字以内`}
+        error={errors.name?.message}
       >
-        <ThemedText type="subtitle">新しく作る</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          作ったあとに、友達をグループに招待できます。
+        <Controller
+          control={control}
+          name="name"
+          render={({ field: { value, onChange, onBlur, ref } }) => (
+            <TextInput
+              ref={ref}
+              accessibilityLabel="グループ名"
+              placeholder="例: ゼミのみんな"
+              placeholderTextColor={theme.textSecondary}
+              returnKeyType="done"
+              onSubmitEditing={() => void handleSubmit(onSubmit)()}
+              value={value}
+              onChangeText={onChange}
+              onBlur={onBlur}
+              style={[styles.input, { color: theme.text }, errors.name && styles.inputError]}
+            />
+          )}
+        />
+      </FormField>
+
+      {errors.root?.message && <FormErrorText message={errors.root.message} />}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => void handleSubmit(onSubmit)()}
+        style={({ pressed }) => [
+          styles.submitButton,
+          disabled && styles.disabled,
+          pressed && styles.pressed,
+        ]}
+      >
+        <ThemedText style={styles.submitButtonText}>
+          {createGroup.isPending ? '作成中...' : 'グループを作成'}
         </ThemedText>
-
-        <FormField
-          label="グループ名"
-          required
-          hint={`${GROUP_RULES.NAME_MAX_LENGTH}文字以内`}
-          error={errors.name?.message}
-        >
-          <Controller
-            control={control}
-            name="name"
-            render={({ field: { value, onChange, onBlur, ref } }) => (
-              <TextInput
-                ref={ref}
-                accessibilityLabel="グループ名"
-                placeholder="例: ゼミのみんな"
-                placeholderTextColor={theme.textSecondary}
-                returnKeyType="done"
-                onSubmitEditing={() => void handleSubmit(onSubmit)()}
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                style={[styles.input, { color: theme.text }, errors.name && styles.inputError]}
-              />
-            )}
-          />
-        </FormField>
-
-        {errors.root?.message && <FormErrorText message={errors.root.message} />}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled }}
-          disabled={disabled}
-          onPress={() => void handleSubmit(onSubmit)()}
-          style={({ pressed }) => [
-            styles.submitButton,
-            disabled && styles.disabled,
-            pressed && styles.pressed,
-          ]}
-        >
-          <ThemedText style={styles.submitButtonText}>
-            {createGroup.isPending ? '作成中...' : 'グループを作成'}
-          </ThemedText>
-        </Pressable>
-      </ScrollView>
-    </ThemedView>
+      </Pressable>
+    </View>
   );
 }
 
@@ -120,6 +170,22 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.four,
     gap: Spacing.four,
+  },
+  form: {
+    gap: Spacing.four,
+  },
+  tabs: {
+    flexDirection: 'row',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  tab: {
+    flex: 1,
+  },
+  tabInner: {
+    alignItems: 'center',
+    paddingVertical: Spacing.two + 2,
   },
   input: {
     borderWidth: 1,
