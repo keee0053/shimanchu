@@ -5,7 +5,7 @@ import type { UpdateMyLocationInput, UpdateMyLocationResult } from './update-my-
 
 export type PlaceChangeDeps = {
   placeRepository: PlaceRepository;
-  updateMyLocation: (input?: UpdateMyLocationInput) => Promise<UpdateMyLocationResult>;
+  updateMyLocation: (input: UpdateMyLocationInput) => Promise<UpdateMyLocationResult>;
 };
 
 export type PlaceChangeResult = {
@@ -20,6 +20,8 @@ export type PlaceChangeResult = {
 export async function applyPlaceChangeAndSync(
   deps: Pick<PlaceChangeDeps, 'updateMyLocation'>,
   options: {
+    /** 操作を受け付けた時点のユーザー。この人として島を判定し直す */
+    userId: string;
     mutatePlaces: () => Promise<RegisteredPlaces>;
     coords?: Coordinates;
     onPlacesUpdated?: (places: RegisteredPlaces) => void;
@@ -28,7 +30,10 @@ export async function applyPlaceChangeAndSync(
   const places = await options.mutatePlaces();
   options.onPlacesUpdated?.(places);
   try {
-    const evaluation = await deps.updateMyLocation({ coords: options.coords });
+    const evaluation = await deps.updateMyLocation({
+      userId: options.userId,
+      coords: options.coords,
+    });
     return { places, evaluation, syncFailed: false };
   } catch {
     return { places, evaluation: null, syncFailed: true };
