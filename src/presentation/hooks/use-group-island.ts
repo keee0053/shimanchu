@@ -1,9 +1,15 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { groupMembersByIsland } from '@/domain/services/group-island';
 import { useGroupMembers } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
+
+/**
+ * 漂流（24時間以上更新がない）かを決める現在時刻を、画面を開いている間に進める間隔。
+ * 開いたまま24時間を過ぎた人も、この間隔のうちに漂流に移す
+ */
+const NOW_REFRESH_INTERVAL_MS = 60 * 1000;
 
 /**
  * グループの島に出すメンバー。どの島に置くかは domain の groupMembersByIsland で決める。
@@ -13,6 +19,7 @@ export function useGroupIsland(groupId: string) {
   const myUserId = useAuthStore((s) => s.userId) ?? null;
   const members = useGroupMembers(groupId);
   const latestEvaluation = usePresenceEvaluationStore((s) => s.latestEvaluation);
+  const now = useNow(NOW_REFRESH_INTERVAL_MS);
 
   const membersByIsland = useMemo(() => {
     if (!members.data) return undefined;
@@ -30,8 +37,8 @@ export function useGroupIsland(groupId: string) {
           }
         : member,
     );
-    return groupMembersByIsland(withMyLatest);
-  }, [members.data, myUserId, latestEvaluation]);
+    return groupMembersByIsland(withMyLatest, now);
+  }, [members.data, myUserId, latestEvaluation, now]);
 
   return {
     members,
@@ -43,4 +50,14 @@ export function useGroupIsland(groupId: string) {
 
 function isLater(a: string, b: string) {
   return new Date(a).getTime() > new Date(b).getTime();
+}
+
+/** 現在時刻。intervalMs ごとに進める */
+function useNow(intervalMs: number) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), intervalMs);
+    return () => clearInterval(timer);
+  }, [intervalMs]);
+  return now;
 }
