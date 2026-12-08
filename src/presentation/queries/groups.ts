@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { groupRepository } from '@/container';
 import type { Group, GroupMember } from '@/domain/entities/group';
 
-const groupKeys = {
+export const groupKeys = {
   all: ['groups'] as const,
   mine: () => ['groups', 'mine'] as const,
   members: (groupId: string) => ['groups', groupId, 'members'] as const,
