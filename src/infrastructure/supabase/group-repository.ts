@@ -24,4 +24,11 @@ export const supabaseGroupRepository: GroupRepository = {
       memberCount: group.members[0]?.count ?? 0,
     }));
   },
+
+  async create(name: string): Promise<string> {
+    // グループの作成と、作成者をオーナーとしてメンバーに加えるのを、DB 関数で1回で行う（#59）
+    const { data, error } = await supabase.rpc('create_group', { p_name: name });
+    if (error) throw error;
+    return data;
+  },
 };
