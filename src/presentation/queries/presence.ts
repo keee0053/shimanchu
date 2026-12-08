@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UpdateMyLocationInput } from '@/application/update-my-location';
 import { presenceRepository, updateMyLocation } from '@/container';
 import type { UserPresence } from '@/domain/entities/island';
-import { captureCurrentUser } from '@/presentation/stores/auth-store';
+import { captureSignedInUser } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 export const presenceKeys = {
@@ -22,21 +22,24 @@ export function useMyPresence() {
 }
 
 /**
- * 現在地を取得して島を判定し、user_presence に保存するミューテーション
+ * 現在地を取得して島を判定し、user_presence に保存するミューテーション。
+ * 判定を始めた時点のユーザーとして判定・保存する（#110）。ログインしていなければエラーにする
  */
 export function useUpdateMyLocation() {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (input?: UpdateMyLocationInput) => updateMyLocation(input),
-    onMutate: () => ({ isSameUser: captureCurrentUser() }),
-    onSuccess: (result, _input, started) => {
+    mutationFn: async (input?: Omit<UpdateMyLocationInput, 'userId'>) => {
+      const { userId, isSameUser } = captureSignedInUser('島の判定');
+      const result = await updateMyLocation({ ...input, userId });
       // 判定している間にログイン中の人が替わったら、前の人の判定を反映しない
-      if (!started?.isSameUser()) return;
-      usePresenceEvaluationStore.getState().setLatestEvaluation(result);
-      if (result.presence) {
-        client.setQueryData(presenceKeys.mine(), result.presence);
+      if (isSameUser()) {
+        usePresenceEvaluationStore.getState().setLatestEvaluation(result);
+        if (result.presence) {
+          client.setQueryData(presenceKeys.mine(), result.presence);
+        }
       }
+      return result;
     },
   });
 }

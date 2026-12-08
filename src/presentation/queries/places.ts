@@ -1,4 +1,10 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { UpdateMyLocationResult } from '@/application/update-my-location';
 
@@ -14,38 +20,42 @@ import type {
   RegisteredPlace,
   RegisteredPlaces,
 } from '@/domain/entities/island';
-import { captureCurrentUser } from '@/presentation/stores/auth-store';
+import { captureSignedInUser, useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 import { presenceKeys } from './presence';
 
 const placeKeys = {
   all: ['places'] as const,
+  mine: (userId: string) => ['places', userId] as const,
 };
 
 /**
- * 端末に保存されている家・学校の登録場所を取得する
+ * 端末に保存されている、ログイン中のユーザーの家・学校の登録場所を取得する。ログインしていないときは取得しない
  */
 export function useRegisteredPlaces() {
+  const userId = useAuthStore((s) => s.userId);
   return useQuery<RegisteredPlaces>({
-    queryKey: placeKeys.all,
-    queryFn: () => placeRepository.getRegisteredPlaces(),
+    queryKey: placeKeys.mine(userId ?? ''),
+    queryFn: userId ? () => placeRepository.getRegisteredPlaces(userId) : skipToken,
   });
 }
 
 /**
- * 登録場所の保存・削除を始める。操作の始めに1回だけ呼び、
- * 登録場所のキャッシュと島の判定の両方の反映で、同じ「ログイン中の人が替わっていないか」の確認を使う。
- * 替わっていたら、どちらも反映しない（#94）
+ * 登録場所の保存・削除を始める。操作の始めに1回だけ呼ぶ。
+ * - 受け付けた時点のユーザーを決め、その人の場所に保存・削除する（#110）
+ * - 登録場所のキャッシュと島の判定の両方の反映で、同じ「ログイン中の人が替わっていないか」の確認を使う。
+ *   替わっていたら、どちらも反映しない（#94）
  */
 function startPlacesChange(
   queryClient: QueryClient,
   onPlacesCommitted?: (places: RegisteredPlaces) => void,
 ) {
-  const isSameUser = captureCurrentUser();
+  const { userId, isSameUser } = captureSignedInUser('場所の登録');
   return {
+    userId,
     onPlacesUpdated: (places: RegisteredPlaces) => {
-      if (isSameUser()) queryClient.setQueryData(placeKeys.all, places);
+      if (isSameUser()) queryClient.setQueryData(placeKeys.mine(userId), places);
       onPlacesCommitted?.(places);
     },
     applyEvaluation: (evaluation: UpdateMyLocationResult | null) => {
@@ -73,6 +83,7 @@ export function useSaveRegisteredPlace() {
     }) => {
       const change = startPlacesChange(queryClient, input.onPlacesCommitted);
       const result = await saveRegisteredPlace({
+        userId: change.userId,
         type: input.type,
         place: input.place,
         coords: input.coords,
@@ -97,6 +108,7 @@ export function useRemoveRegisteredPlace() {
     }) => {
       const change = startPlacesChange(queryClient, input.onPlacesCommitted);
       const result = await removeRegisteredPlace({
+        userId: change.userId,
         type: input.type,
         onPlacesUpdated: change.onPlacesUpdated,
       });

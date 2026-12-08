@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { groupRepository } from '@/container';
 import type { Group, GroupMember } from '@/domain/entities/group';
@@ -22,5 +22,22 @@ export function useGroupMembers(groupId: string) {
   return useQuery<GroupMember[]>({
     queryKey: groupKeys.members(groupId),
     queryFn: () => groupRepository.findMembers(groupId),
+  });
+}
+
+/** グループを作成する。成功すると作成したグループの ID を返す */
+export function useCreateGroup() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (name: string) => groupRepository.create(name),
+    onSuccess: (groupId, name) => {
+      // 作成したグループを一覧の先頭（参加が一番新しい）に先に入れる。
+      // 読み直しを待ってから開くと、読み直しに失敗したときに古い一覧のままで、作成したグループを開けないため
+      queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
+        groups ? [{ id: groupId, name, memberCount: 1 }, ...groups] : groups,
+      );
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
   });
 }

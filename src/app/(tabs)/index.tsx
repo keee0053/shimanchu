@@ -18,7 +18,8 @@ import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 export default function HomeScreen() {
   const { groups, group } = useCurrentGroup();
 
-  if (groups.isError) {
+  // 一覧を読み直せなかっただけ（前に読み込めた一覧がある）ときは、その一覧のままグループを出す
+  if (groups.isError && groups.data === undefined) {
     return (
       <StateMessage
         message="グループを読み込めませんでした。通信状況を確認して、もう一度お試しください。"

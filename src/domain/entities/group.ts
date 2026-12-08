@@ -9,6 +9,11 @@ export type Group = {
   memberCount: number;
 };
 
+/** グループのルール。groups.name の CHECK（前後の空白を除いて1〜30文字）と同じにする */
+export const GROUP_RULES = {
+  NAME_MAX_LENGTH: 30,
+} as const;
+
 /** グループのメンバーの役割 */
 export const GROUP_MEMBER_ROLES = ['owner', 'member'] as const;
 export type GroupMemberRole = (typeof GROUP_MEMBER_ROLES)[number];

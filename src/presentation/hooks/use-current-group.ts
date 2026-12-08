@@ -25,6 +25,8 @@ export function useCurrentGroup() {
     groups,
     /** 開いているグループ。参加しているグループがなければ null、読み込み中は undefined */
     group,
+    /** 最後に開いたグループを端末から読み込み終わったか。終わるまでは openGroup で開いたグループを保存できない */
+    ready: hydrated,
     openGroup: (groupId: string) => {
       // 最後に開いたグループを端末から読み込み終わるまでは保存しない（あとから読み込んだ値で上書きされるため）
       if (userId && hydrated) setLastOpenedGroup(userId, groupId);
