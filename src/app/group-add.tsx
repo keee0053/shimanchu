@@ -68,7 +68,15 @@ export default function GroupAddModal() {
           })}
         </View>
 
-        {tab === 'create' ? <CreateGroupTab /> : <ReceivedInvitations />}
+        {/* 両方のタブを出したまま、表示だけを切り替える。
+            隠したタブを外すと、入力中のグループ名が消え、作成・参加の途中で切り替えたときに
+            完了後の処理（グループを開いて閉じる）が動かなくなるため */}
+        <View style={tab !== 'create' && styles.hidden}>
+          <CreateGroupTab />
+        </View>
+        <View style={tab !== 'invitations' && styles.hidden}>
+          <ReceivedInvitations />
+        </View>
       </ScrollView>
     </ThemedView>
   );
@@ -173,6 +181,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: Spacing.four,
+  },
+  hidden: {
+    display: 'none',
   },
   tabs: {
     flexDirection: 'row',
