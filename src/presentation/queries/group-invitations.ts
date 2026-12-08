@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { friendRepository, groupInvitationRepository } from '@/container';
+import type { Group } from '@/domain/entities/group';
+import type { ReceivedGroupInvitation } from '@/domain/entities/group-invitation';
 
 import { groupKeys } from './groups';
 
@@ -98,7 +100,19 @@ export function useRestoreCandidate(groupId: string) {
 export function useAcceptInvitation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (invitationId: string) => groupInvitationRepository.accept(invitationId),
+    mutationFn: (invitation: ReceivedGroupInvitation) =>
+      groupInvitationRepository.accept(invitation.id),
+    onSuccess: (result, invitation) => {
+      if (!result.ok) return;
+      // 参加したグループを一覧の先頭（参加が一番新しい）に先に入れる。
+      // 読み直しを待ってから開くと、読み直しに失敗したときに古い一覧のままで、参加したグループを開けないため。
+      // 人数は招待からは分からないので、招待した人と自分の2人にしておき、読み直せたら正しい人数になる
+      queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
+        groups && !groups.some((group) => group.id === invitation.groupId)
+          ? [{ id: invitation.groupId, name: invitation.groupName, memberCount: 2 }, ...groups]
+          : groups,
+      );
+    },
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: invitationKeys.received() }),

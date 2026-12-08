@@ -35,7 +35,7 @@ export function ReceivedInvitations() {
   const handleAccept = (invitation: ReceivedGroupInvitation) => {
     if (busy) return;
     setFailure(null);
-    accept.mutate(invitation.id, {
+    accept.mutate(invitation, {
       onSuccess: (result) => {
         if (!result.ok) {
           setFailure(GROUP_INVITATION_FAILURE_MESSAGES[result.reason]);
@@ -98,7 +98,7 @@ export function ReceivedInvitations() {
     <View style={styles.list}>
       {failure && <FormErrorText message={failure} />}
       {invitations.data.map((invitation) => {
-        const isAccepting = accept.isPending && accept.variables === invitation.id;
+        const isAccepting = accept.isPending && accept.variables?.id === invitation.id;
         const isDeclining = decline.isPending && decline.variables === invitation.id;
         return (
           <ThemedView key={invitation.id} type="backgroundElement" style={styles.card}>
