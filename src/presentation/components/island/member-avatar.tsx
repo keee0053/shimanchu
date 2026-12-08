@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { GroupMember } from '@/domain/entities/group';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
+import type { Point } from '@/presentation/constants/group-island';
 
 type MemberAvatarProps = {
   member: GroupMember;
@@ -41,9 +42,29 @@ export function memberAvatarHeight(size: number) {
   return Math.round((size * 38) / 20) + NAME_TAG_HEIGHT;
 }
 
-/** 名前の幅。アバターより長い名前も読めるように、アバターより広く取る */
+/** 名前の幅。アバターより長い名前も読めるように、アバターより広く取る（入りきらない名前は省略する） */
 export function memberAvatarWidth(size: number) {
-  return Math.max(size * 2.4, 56);
+  return size * 2.4;
+}
+
+const MIN_AVATAR_SIZE = 12;
+
+/**
+ * どの2つの位置に置いても、アバターと名前が重ならない、いちばん大きいアバターの幅（maxSize まで）。
+ * 置く位置は島の中心からの位置（島の半径を 1 とした大きさ）で、rx・ry は島の横・縦の半径
+ */
+export function fitAvatarSize(slots: Point[], rx: number, ry: number, maxSize: number) {
+  for (let size = maxSize; size > MIN_AVATAR_SIZE; size--) {
+    const width = memberAvatarWidth(size);
+    const height = memberAvatarHeight(size);
+    const overlaps = slots.some((a, i) =>
+      slots
+        .slice(i + 1)
+        .some((b) => Math.abs(a.x - b.x) * rx < width && Math.abs(a.y - b.y) * ry < height),
+    );
+    if (!overlaps) return size;
+  }
+  return MIN_AVATAR_SIZE;
 }
 
 const NAME_TAG_HEIGHT = 18;

@@ -14,7 +14,12 @@ import {
 } from '@/presentation/constants/group-island';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
 
-import { MemberAvatar, memberAvatarHeight, memberAvatarWidth } from './member-avatar';
+import {
+  fitAvatarSize,
+  MemberAvatar,
+  memberAvatarHeight,
+  memberAvatarWidth,
+} from './member-avatar';
 
 type GroupIslandSceneProps = {
   /** 島ごとのメンバー（groupMembersByIsland の結果） */
@@ -25,7 +30,8 @@ type GroupIslandSceneProps = {
   onPressIsland: (type: IslandType) => void;
 };
 
-const AVATAR_SIZE = 20;
+/** アバターの幅の上限。画面が狭いときは、置く位置どうしで重ならない大きさまで小さくする */
+const MAX_AVATAR_SIZE = 20;
 const LANDS = ['home', 'school', 'outside'] as const;
 
 /**
@@ -43,8 +49,15 @@ export function GroupIslandScene({
 
   const handleLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
-  const avatarWidth = memberAvatarWidth(AVATAR_SIZE);
-  const avatarHeight = memberAvatarHeight(AVATAR_SIZE);
+  // 3つの島は同じ大きさなので、どれか1つの大きさで決める
+  const avatarSize = fitAvatarSize(
+    ISLAND_SLOTS,
+    ISLAND_SHAPES.home.radius.x * width,
+    ISLAND_SHAPES.home.radius.y * width,
+    MAX_AVATAR_SIZE,
+  );
+  const avatarWidth = memberAvatarWidth(avatarSize);
+  const avatarHeight = memberAvatarHeight(avatarSize);
 
   // 足もとを (x, y) に合わせてアバターを置く。
   // 画面の幅が狭いとアバターが海からはみ出して切れるので、海の内側に収まるようにずらす
@@ -64,7 +77,7 @@ export function GroupIslandScene({
         member={member}
         isMe={member.userId === myUserId}
         drifting={drifting}
-        size={AVATAR_SIZE}
+        size={avatarSize}
         onPress={() => onPressMember(member)}
       />
     </View>

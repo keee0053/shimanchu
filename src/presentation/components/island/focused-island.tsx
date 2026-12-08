@@ -16,7 +16,12 @@ import {
 import { ISLAND_LABELS } from '@/presentation/constants/island';
 import { Spacing } from '@/presentation/constants/theme';
 
-import { MemberAvatar, memberAvatarHeight, memberAvatarWidth } from './member-avatar';
+import {
+  fitAvatarSize,
+  MemberAvatar,
+  memberAvatarHeight,
+  memberAvatarWidth,
+} from './member-avatar';
 
 type FocusedIslandProps = {
   type: IslandType;
@@ -27,7 +32,8 @@ type FocusedIslandProps = {
   onClose: () => void;
 };
 
-const AVATAR_SIZE = 28;
+/** アバターの幅の上限。画面が狭いときは、置く位置どうしで重ならない大きさまで小さくする */
+const MAX_AVATAR_SIZE = 28;
 
 /**
  * 1つの島を大きく表示する（#29: 島を押すとその島を大きく表示する）。
@@ -45,8 +51,9 @@ export function FocusedIsland({
 
   const rx = FOCUSED_ISLAND_RADIUS.x * width;
   const ry = FOCUSED_ISLAND_RADIUS.y * width;
-  const avatarWidth = memberAvatarWidth(AVATAR_SIZE);
-  const avatarHeight = memberAvatarHeight(AVATAR_SIZE);
+  const avatarSize = fitAvatarSize(FOCUSED_ISLAND_SLOTS, rx, ry, MAX_AVATAR_SIZE);
+  const avatarWidth = memberAvatarWidth(avatarSize);
+  const avatarHeight = memberAvatarHeight(avatarSize);
   // 上の段のアバターが島からはみ出しても切れないよう、島の上に余白を取る
   const cx = width / 2;
   const cy = avatarHeight + ry * 0.4;
@@ -110,7 +117,7 @@ export function FocusedIsland({
                   member={member}
                   isMe={member.userId === myUserId}
                   drifting={drifting}
-                  size={AVATAR_SIZE}
+                  size={avatarSize}
                   onPress={() => onPressMember(member)}
                 />
               </View>

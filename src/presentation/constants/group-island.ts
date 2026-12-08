@@ -5,7 +5,7 @@ import type { IslandType } from '@/domain/entities/island';
 /** 島がない場所（海）の色 */
 export const SEA_COLOR = '#7CC6E8';
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 
 type IslandShape = {
   /** 島の中心（海の幅を 1 とした位置） */
