@@ -120,6 +120,31 @@ export function GroupIslandScene({
             })}
           </Svg>
 
+          {/* 島を押せる範囲。すべての島のアバター・ラベルより先に描く
+              （あとに描いたものが先にタッチを受け取るため、別の島のアバターに重なってもアバターを優先する） */}
+          {LANDS.map((type) => {
+            const shape = ISLAND_SHAPES[type];
+            const rx = shape.radius.x * width;
+            const ry = shape.radius.y * width;
+            return (
+              <Pressable
+                key={`${type}-press`}
+                accessibilityRole="button"
+                accessibilityLabel={`${ISLAND_LABELS[type].label}、${membersByIsland[type].length}人。大きく表示する`}
+                onPress={() => onPressIsland(type)}
+                style={[
+                  styles.absolute,
+                  {
+                    left: shape.center.x * width - rx,
+                    top: shape.center.y * width - ry,
+                    width: rx * 2,
+                    height: ry * 2,
+                  },
+                ]}
+              />
+            );
+          })}
+
           {LANDS.map((type) => {
             const shape = ISLAND_SHAPES[type];
             const cx = shape.center.x * width;
@@ -132,17 +157,6 @@ export function GroupIslandScene({
               ISLAND_SLOTS.length,
             );
             return [
-              // 島を押せる範囲（アバターより下に置き、アバターを押したときはアバターを優先する）
-              <Pressable
-                key={`${type}-press`}
-                accessibilityRole="button"
-                accessibilityLabel={`${ISLAND_LABELS[type].label}、${membersByIsland[type].length}人。大きく表示する`}
-                onPress={() => onPressIsland(type)}
-                style={[
-                  styles.absolute,
-                  { left: cx - rx, top: cy - ry, width: rx * 2, height: ry * 2 },
-                ]}
-              />,
               <Text
                 key={`${type}-label`}
                 style={[
