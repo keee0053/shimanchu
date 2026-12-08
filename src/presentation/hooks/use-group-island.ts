@@ -17,7 +17,10 @@ export function useGroupIsland(groupId: string) {
   const membersByIsland = useMemo(() => {
     if (!members.data) return undefined;
     const withMyLatest = members.data.map((member) =>
-      member.userId === myUserId && latestEvaluation
+      member.userId === myUserId &&
+      latestEvaluation &&
+      // ほかの端末であとから保存した島のほうが新しいときは、サーバーの値を使う
+      (!member.presence || isLater(latestEvaluation.updatedAt, member.presence.updatedAt))
         ? {
             ...member,
             presence: {
@@ -36,4 +39,8 @@ export function useGroupIsland(groupId: string) {
     /** 島ごとのメンバー。読み込み中・読み込めなかったときは undefined */
     membersByIsland,
   };
+}
+
+function isLater(a: string, b: string) {
+  return new Date(a).getTime() > new Date(b).getTime();
 }
