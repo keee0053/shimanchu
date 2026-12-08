@@ -75,7 +75,7 @@ export function FocusedIsland({
           <ThemedText type="linkPrimary">‹ 全体に戻る</ThemedText>
         </Pressable>
         <ThemedText type="smallBold">
-          {ISLAND_LABELS[type].label}（{members.length}人）
+          {ISLAND_LABELS[type].label} {members.length}人
         </ThemedText>
       </View>
 

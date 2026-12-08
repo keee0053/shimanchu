@@ -202,6 +202,25 @@ export function GroupIslandScene({
               renderOverflow('drifting', overflow.length, width * 0.9, height * 0.04 + 12),
             ];
           })()}
+
+          {/* 漂流は島がなく押せる場所がないので、人数によらず大きく表示するボタンを出す */}
+          {membersByIsland.drifting.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。大きく表示する`}
+              onPress={() => onPressIsland('drifting')}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.absolute,
+                styles.driftingButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.driftingButtonText}>
+                漂流中 {membersByIsland.drifting.length}人 ›
+              </Text>
+            </Pressable>
+          )}
         </>
       )}
     </View>
@@ -238,6 +257,19 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  driftingButton: {
+    left: 8,
+    top: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+  },
+  driftingButtonText: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#0F3D57',
   },
   overflowText: {
     color: '#FFFFFF',
