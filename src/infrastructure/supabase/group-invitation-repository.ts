@@ -61,14 +61,20 @@ export const supabaseGroupInvitationRepository: GroupInvitationRepository = {
   async findPending(groupId: string): Promise<PendingGroupInvitation[]> {
     const { data, error } = await supabase
       .from('group_invitations')
-      .select('id, invitee_id, inviter_id, created_at')
+      // 招待した相手のプロフィールは、pending の間だけメンバーが RLS で読める（has_pending_group_invitation_with）。
+      // 相手が候補から外れても（discoverable をオフにしたなど）、送っている招待は名前つきで出して取り消せるようにする
+      .select(
+        'id, invitee_id, inviter_id, created_at, invitee:profiles!group_invitations_invitee_id_fkey(display_name)',
+      )
       .eq('group_id', groupId)
-      .eq('status', 'pending');
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
     if (error) throw error;
 
     return data.map((row) => ({
       id: row.id,
       inviteeId: row.invitee_id,
+      inviteeName: row.invitee?.display_name ?? '',
       inviterId: row.inviter_id,
       invitedAt: row.created_at,
     }));

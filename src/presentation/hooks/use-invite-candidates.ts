@@ -38,6 +38,11 @@ export function useInviteCandidates(groupId: string) {
   return {
     /** 招待できる人。読み込み中・読み込めなかったときは undefined */
     candidates,
+    /**
+     * 送っている招待。候補の一覧とは別に出す
+     * （相手が候補から外れても、招待は残って承認できるので、取り消せるようにする）
+     */
+    pendingInvitations: pending.data,
     /** 共通の友達の名前を出すための、メンバーの一覧 */
     members: members.data,
     myUserId,

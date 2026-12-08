@@ -21,7 +21,13 @@ function fof(
 }
 
 function invitation(inviteeId: string): PendingGroupInvitation {
-  return { id: `inv-${inviteeId}`, inviteeId, inviterId: ME, invitedAt: '2026-12-08T00:00:00Z' };
+  return {
+    id: `inv-${inviteeId}`,
+    inviteeId,
+    inviteeName: inviteeId,
+    inviterId: ME,
+    invitedAt: '2026-12-08T00:00:00Z',
+  };
 }
 
 type Input = Parameters<typeof buildInviteCandidates>[0];

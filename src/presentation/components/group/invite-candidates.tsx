@@ -27,7 +27,8 @@ import {
  * 友達の友達の候補は非表示にでき、非表示はグループのメンバー全員に効く（取り消せる）
  */
 export function InviteCandidates({ groupId }: { groupId: string }) {
-  const { candidates, members, myUserId, isError, refetch } = useInviteCandidates(groupId);
+  const { candidates, pendingInvitations, members, myUserId, isError, refetch } =
+    useInviteCandidates(groupId);
   const send = useSendInvitation(groupId);
   const cancel = useCancelInvitation(groupId);
   const dismiss = useDismissCandidate(groupId);
@@ -76,7 +77,7 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
     );
   }
 
-  if (!candidates) {
+  if (!candidates || !pendingInvitations) {
     return <ActivityIndicator style={styles.message} />;
   }
 
@@ -85,7 +86,6 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
 
   const renderRow = (candidate: InviteCandidate) => {
     const invitation = candidate.pendingInvitation;
-    const sentByMe = invitation?.inviterId === myUserId;
     return (
       <ThemedView key={candidate.userId} type="backgroundElement" style={styles.row}>
         <View style={styles.avatar}>
@@ -99,19 +99,11 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
             </ThemedText>
           )}
         </View>
+        {/* 取り消しは「招待中」の欄でまとめて行う */}
         {invitation ? (
-          sentByMe ? (
-            <RowButton
-              label="取り消す"
-              accessibilityLabel={`${candidate.displayName}への招待を取り消す`}
-              disabled={busy}
-              onPress={() => handleCancel(invitation.id)}
-            />
-          ) : (
-            <ThemedText type="small" themeColor="textSecondary">
-              招待中
-            </ThemedText>
-          )
+          <ThemedText type="small" themeColor="textSecondary">
+            招待中
+          </ThemedText>
         ) : (
           <RowButton
             label="招待する"
@@ -136,6 +128,35 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
   return (
     <View style={styles.container}>
       {message && <FormErrorText message={message} />}
+
+      {pendingInvitations.length > 0 && (
+        <View style={styles.section}>
+          <ThemedText type="smallBold">招待中</ThemedText>
+          {pendingInvitations.map((invitation) => {
+            const name = invitation.inviteeName || '招待した人';
+            const sentByMe = invitation.inviterId === myUserId;
+            return (
+              <ThemedView key={invitation.id} type="backgroundElement" style={styles.row}>
+                <View style={styles.person}>
+                  <ThemedText numberOfLines={1}>{name}</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {sentByMe ? 'あなたが招待' : 'メンバーが招待'}
+                  </ThemedText>
+                </View>
+                {/* 取り消せるのは、自分が送った招待だけ（DB の cancel_group_invitation と同じ） */}
+                {sentByMe && (
+                  <RowButton
+                    label="取り消す"
+                    accessibilityLabel={`${name}への招待を取り消す`}
+                    disabled={busy}
+                    onPress={() => handleCancel(invitation.id)}
+                  />
+                )}
+              </ThemedView>
+            );
+          })}
+        </View>
+      )}
 
       <View style={styles.section}>
         <ThemedText type="smallBold">友達</ThemedText>

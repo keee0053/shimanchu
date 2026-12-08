@@ -13,6 +13,8 @@ export type ReceivedGroupInvitation = {
 export type PendingGroupInvitation = {
   id: string;
   inviteeId: string;
+  /** 招待した相手の表示名。招待が pending の間はメンバーが読める。読めないときは空文字 */
+  inviteeName: string;
   inviterId: string;
   invitedAt: string;
 };
