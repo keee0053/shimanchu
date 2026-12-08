@@ -46,13 +46,18 @@ export function GroupIslandScene({
   const avatarWidth = memberAvatarWidth(AVATAR_SIZE);
   const avatarHeight = memberAvatarHeight(AVATAR_SIZE);
 
-  // 足もとを (x, y) に合わせてアバターを置く
+  // 足もとを (x, y) に合わせてアバターを置く。
+  // 画面の幅が狭いとアバターが海からはみ出して切れるので、海の内側に収まるようにずらす
   const renderMember = (member: GroupMember, x: number, y: number, drifting: boolean) => (
     <View
       key={member.userId}
       style={[
         styles.absolute,
-        { left: x - avatarWidth / 2, top: y - avatarHeight, width: avatarWidth },
+        {
+          left: clamp(x - avatarWidth / 2, 0, width - avatarWidth),
+          top: clamp(y - avatarHeight, 0, height - avatarHeight),
+          width: avatarWidth,
+        },
       ]}
     >
       <MemberAvatar
@@ -201,6 +206,10 @@ export function GroupIslandScene({
       )}
     </View>
   );
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
 }
 
 // TODO(#14): 初期デザインに合わせて色・文字をテーマにそろえる
