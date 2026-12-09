@@ -2,18 +2,22 @@ import { Link, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProfileDetailCards } from '@/presentation/components/profile/profile-detail-view';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { BottomTabInset, Spacing } from '@/presentation/constants/theme';
-import { useSignOut } from '@/presentation/queries/auth';
 import { useRequestAccountDeletion } from '@/presentation/queries/account-deletion';
+import { useSignOut } from '@/presentation/queries/auth';
 import { useMyProfile } from '@/presentation/queries/profiles';
+import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
- * マイページ（下のタブ）。設定の項目を別の画面に分けず、ここに直接並べる（#42）
+ * マイページ（下のタブ）。自分のプロフィールと設定の項目をここに直接並べる（#23 #42）
  */
 export default function MyPageScreen() {
+  const myUserId = useAuthStore((s) => s.userId);
   const profile = useMyProfile();
   const signOut = useSignOut();
   const requestDeletion = useRequestAccountDeletion();
@@ -60,43 +64,50 @@ export default function MyPageScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <ThemedText type="title">マイページ</ThemedText>
+      <SafeAreaView edges={['top']} style={styles.container}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+        >
+          <ThemedText type="title">マイページ</ThemedText>
 
-        <Section title="アカウント">
-          <SettingsLink href="/profile-edit" title="プロフィールを確認・編集" />
-          <SettingsLink href="/avatar-edit" title="アバターを編集" />
-        </Section>
+          {myUserId ? <ProfileDetailCards userId={myUserId} /> : null}
 
-        <Section title="プライバシー">
-          <SettingsLink href="/settings/presence" title="グループごとの位置情報共有" />
-          <View style={styles.readOnlyRow}>
-            <ThemedText>プロフィール公開</ThemedText>
-            <ThemedText themeColor="textSecondary">
-              グループ内全員に公開（変更できません）
-            </ThemedText>
-          </View>
-          <SettingsLink href={'/settings/places' as Href} title="家・学校の場所登録" />
-        </Section>
+          <Section title="アカウント">
+            <SettingsLink href="/profile-edit" title="プロフィールを確認・編集" />
+            <SettingsLink href="/avatar-edit" title="アバターを編集" />
+          </Section>
 
-        <Section title="その他">
-          <SettingsLink href={'/terms' as Href} title="利用規約" />
-          <SettingsLink href={'/privacy' as Href} title="プライバシーポリシー" />
-          <ActionButton
-            title={signOut.isPending ? 'ログアウト中…' : 'ログアウト'}
-            disabled={signOut.isPending || requestDeletion.isPending}
-            onPress={confirmSignOut}
-          />
-          <ActionButton
-            title={requestDeletion.isPending ? '申請中…' : 'アカウント削除'}
-            destructive
-            disabled={signOut.isPending || requestDeletion.isPending || profile.isPending}
-            onPress={confirmDeletion}
-          />
-        </Section>
+          <Section title="プライバシー">
+            <SettingsLink href="/settings/presence" title="グループごとの位置情報共有" />
+            <View style={styles.readOnlyRow}>
+              <ThemedText>プロフィール公開</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                グループ内全員に公開（変更できません）
+              </ThemedText>
+            </View>
+            <SettingsLink href={'/settings/places' as Href} title="家・学校の場所登録" />
+          </Section>
 
-        {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
-      </ScrollView>
+          <Section title="その他">
+            <SettingsLink href={'/terms' as Href} title="利用規約" />
+            <SettingsLink href={'/privacy' as Href} title="プライバシーポリシー" />
+            <ActionButton
+              title={signOut.isPending ? 'ログアウト中…' : 'ログアウト'}
+              disabled={signOut.isPending || requestDeletion.isPending}
+              onPress={confirmSignOut}
+            />
+            <ActionButton
+              title={requestDeletion.isPending ? '申請中…' : 'アカウント削除'}
+              destructive
+              disabled={signOut.isPending || requestDeletion.isPending || profile.isPending}
+              onPress={confirmDeletion}
+            />
+          </Section>
+
+          {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
+        </ScrollView>
+      </SafeAreaView>
     </ThemedView>
   );
 }

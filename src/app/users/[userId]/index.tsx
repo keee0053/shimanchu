@@ -1,14 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { PlaceholderScreen } from '@/presentation/components/placeholder-screen';
+import { ProfileDetailView } from '@/presentation/components/profile/profile-detail-view';
+import { StateMessage } from '@/presentation/components/state-message';
 
+/** 自分・他人共通のプロフィール詳細画面（#23） */
 export default function UserProfileScreen() {
-  const { userId } = useLocalSearchParams<{ userId: string }>();
+  const { userId } = useLocalSearchParams<{ userId?: string }>();
 
-  return (
-    <PlaceholderScreen
-      title="プロフィール詳細"
-      description={`自分・他人共通のプロフィール（#23）。userId: ${userId}`}
-    />
-  );
+  if (!userId) {
+    return <StateMessage message="プロフィールが見つかりませんでした。" />;
+  }
+
+  return <ProfileDetailView userId={userId} />;
 }
