@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { GroupMemberList } from '@/presentation/components/group/group-member-list';
 import { GroupNameForm } from '@/presentation/components/group/group-name-form';
 import { InviteCandidates } from '@/presentation/components/group/invite-candidates';
 import { StateMessage } from '@/presentation/components/state-message';
@@ -11,7 +12,7 @@ import { useGroupMembers, useMyGroups } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
- * グループ管理（#27・#28）。グループ名の変更はオーナーだけに出す（DB でもオーナー以外は拒否される）
+ * グループ管理（#27・#28）。グループ名の変更・メンバーの削除はオーナーだけに出す（DB でもオーナー以外は拒否される）
  */
 export default function GroupManageScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -57,6 +58,16 @@ export default function GroupManageScreen() {
               <ThemedText>{group.name}</ThemedText>
             </>
           )}
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="subtitle">メンバー（{members.data.length}人）</ThemedText>
+          <GroupMemberList
+            groupId={groupId}
+            members={members.data}
+            myUserId={myUserId ?? null}
+            isOwner={isOwner}
+          />
         </View>
 
         <View style={styles.section}>

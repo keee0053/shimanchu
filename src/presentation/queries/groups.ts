@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { groupRepository } from '@/container';
 import type { Group, GroupMember } from '@/domain/entities/group';
@@ -53,6 +53,33 @@ export function useRenameGroup(groupId: string) {
         groups?.map((group) => (group.id === groupId ? { ...group, name } : group)),
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
+  });
+}
+
+/**
+ * 招待の候補（友達の友達）はメンバーから決まるので、メンバーが変わったら読み直す。
+ * キーは queries/group-invitations.ts の invitationKeys と同じ（そちらが groups.ts を import しているので、ここでは書き下す）
+ */
+function invalidateGroupInvitations(queryClient: QueryClient, groupId: string) {
+  void queryClient.invalidateQueries({ queryKey: ['groupInvitations', groupId] });
+}
+
+/** メンバーをグループから削除する（オーナーだけ） */
+export function useRemoveGroupMember(groupId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (userId: string) => groupRepository.removeMember(groupId, userId),
+    onSuccess: (_, userId) => {
+      // 削除した人を先に一覧から除く（島からもすぐに消える。#49）
+      queryClient.setQueryData<GroupMember[]>(groupKeys.members(groupId), (members) =>
+        members?.filter((member) => member.userId !== userId),
+      );
+      void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
+      // メンバーの人数が変わる
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+      invalidateGroupInvitations(queryClient, groupId);
     },
   });
 }
