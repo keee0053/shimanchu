@@ -41,3 +41,18 @@ export function useCreateGroup() {
     },
   });
 }
+
+/** グループ名を変更する（オーナーだけ） */
+export function useRenameGroup(groupId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (name: string) => groupRepository.rename(groupId, name),
+    onSuccess: (_, name) => {
+      queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
+        groups?.map((group) => (group.id === groupId ? { ...group, name } : group)),
+      );
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
+  });
+}
