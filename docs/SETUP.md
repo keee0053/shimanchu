@@ -619,19 +619,39 @@ npx expo start -c
 | 同じ Environment の **Environment secrets**                  | `SUPABASE_ACCESS_TOKEN`・`SUPABASE_DB_PASSWORD`・`SUPABASE_PROJECT_REF`                           |
 | Settings → Secrets and variables → Actions（リポジトリ全体） | 上の3つは**置かない**（置くと、どのブランチのワークフローからも使えてしまう）                     |
 
-`SUPABASE_ACCESS_TOKEN` は、Supabase Dashboard の **Access Tokens** で Yuuuki16 が発行する。権限を絞ったトークンにするときは、マイグレーションの反映に必要な権限に加えて、**Edge Functions の書き込み（`edge_functions_write`）** を付ける（アカウント削除の Edge Function をデプロイするため）。
+`SUPABASE_ACCESS_TOKEN` は、Supabase Dashboard の **Access Tokens** で Yuuuki16 が発行する。権限は **Preset を「No access」にしたうえで、次の項目だけ**を付ける（CI の `supabase link`・`supabase db push`・`supabase functions deploy` に必要な分）。
+
+| セクション           | 項目                                                    | 権限           |
+| -------------------- | ------------------------------------------------------- | -------------- |
+| スコープ             | **Organization**（ホストのプロジェクトがある組織）      | —              |
+| Project              | Project settings                                        | Read           |
+| Database             | Database・Database config・Connection pooling           | Read           |
+| Database             | Migrations                                              | Read and write |
+| Application services | API keys・**API key secrets**（`supabase link` が読む） | Read           |
+| Application services | Edge Functions                                          | Read and write |
+
+ほかの項目（Backups・Network restrictions・Auth・Storage・Edge function secrets など）は No access のままにする。足りないと「ホストのプロジェクトにつなぐ」などで止まるので、下の「失敗したとき」を見る。
+
+トークンを GitHub に登録するときは、**普段のターミナル**で次を実行し、`? Paste your secret` と聞かれてからトークンを貼る（値は画面にもログにも出ない）。`pbpaste | gh secret set ...` は使わない（コマンドをコピーした時点でクリップボードがコマンドに置き換わり、トークンの代わりにコマンドの文字列が登録される）。
+
+```bash
+gh secret set SUPABASE_ACCESS_TOKEN --env supabase-host --repo keee0053/shimanchu
+```
 
 #### 失敗したとき
 
 GitHub の **Actions** タブで「マイグレーション」の実行を開き、赤くなっているステップのログを見る。
 
-| 失敗したステップ・ログ                                                                    | 原因と対応                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 「Secrets の確認」で `Secrets に 〜 が登録されていません`                                 | Environment「`supabase-host`」に Secrets が未登録。Yuuuki16 に登録を頼む                                                                                                                                                                       |
-| 「ホストのプロジェクトにつなぐ」で `Unauthorized` / 権限のエラー                          | アクセストークンの期限切れか権限不足。Yuuuki16 にトークンを発行し直してもらう                                                                                                                                                                  |
-| 「ホストのプロジェクトにつなぐ」で接続できない・タイムアウト                              | プロジェクトが一時停止（Paused）していないかダッシュボードで確認する。再開したら、Actions の画面から「Re-run jobs」で再実行する                                                                                                                |
-| 「Edge Function をホストに反映」で `Missing required permission(s): edge_functions_write` | アクセストークンに Edge Functions の書き込み権限がない。Yuuuki16 に権限を付けたトークンを発行し直してもらい、Secrets を差し替えて「Re-run jobs」で再実行する（マイグレーションは前のステップで反映済みなので、再実行しても二重には当たらない） |
-| 「ホストに反映」で SQL のエラー（`ERROR: relation ... already exists` など）              | マイグレーションの中身の誤り。下の「反映に失敗したマイグレーションを直す」の手順で直す                                                                                                                                                         |
+| 失敗したステップ・ログ                                                                                           | 原因と対応                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 「Secrets の確認」で `Secrets に 〜 が登録されていません`                                                        | Environment「`supabase-host`」に Secrets が未登録。Yuuuki16 に登録を頼む                                                                                                                                                                       |
+| 「ホストのプロジェクトにつなぐ」で `Unauthorized` / 権限のエラー                                                 | アクセストークンの期限切れか権限不足。Yuuuki16 にトークンを発行し直してもらう                                                                                                                                                                  |
+| 「ホストのプロジェクトにつなぐ」で接続できない・タイムアウト                                                     | プロジェクトが一時停止（Paused）していないかダッシュボードで確認する。再開したら、Actions の画面から「Re-run jobs」で再実行する                                                                                                                |
+| 「ホストのプロジェクトにつなぐ」で `Invalid access token format`                                                 | 登録した値がトークンになっていない（コマンドの文字列や前後の空白が入った）。上の `gh secret set` で、聞かれてからトークンを貼り直す                                                                                                            |
+| 「ホストのプロジェクトにつなぐ」で `Missing required permission(s): api_gateway_keys_read`                       | トークンに API keys の読み取り権限がない。上の表の権限でトークンを発行し直す                                                                                                                                                                   |
+| 「ホストのプロジェクトにつなぐ」で `Your account does not have the necessary privileges to access this endpoint` | 足りない権限の名前が出ないが、API key secrets の読み取り権限がないときにこうなる。上の表の権限でトークンを発行し直す                                                                                                                           |
+| 「Edge Function をホストに反映」で `Missing required permission(s): edge_functions_write`                        | アクセストークンに Edge Functions の書き込み権限がない。Yuuuki16 に権限を付けたトークンを発行し直してもらい、Secrets を差し替えて「Re-run jobs」で再実行する（マイグレーションは前のステップで反映済みなので、再実行しても二重には当たらない） |
+| 「ホストに反映」で SQL のエラー（`ERROR: relation ... already exists` など）                                     | マイグレーションの中身の誤り。下の「反映に失敗したマイグレーションを直す」の手順で直す                                                                                                                                                         |
 
 #### 反映に失敗したマイグレーションを直す
 
