@@ -75,4 +75,38 @@ export const supabaseGroupRepository: GroupRepository = {
     if (error) throw error;
     return data;
   },
+
+  async rename(groupId: string, name: string): Promise<void> {
+    // オーナーでないときは RLS で更新されず、エラーにもならないので、更新した行が返ったかで確かめる
+    const { data, error } = await supabase
+      .from('groups')
+      .update({ name })
+      .eq('id', groupId)
+      .select('id');
+    if (error) throw error;
+    if (data.length === 0) throw new Error('only the owner can rename the group');
+  },
+
+  async transferOwnership(groupId: string, newOwnerId: string): Promise<void> {
+    const { error } = await supabase.rpc('transfer_group_ownership', {
+      p_group_id: groupId,
+      p_new_owner_id: newOwnerId,
+    });
+    if (error) throw error;
+  },
+
+  async removeMember(groupId: string, userId: string): Promise<void> {
+    // 行が消えると、ほかのメンバーの島からも消える（#49）
+    const { error } = await supabase.rpc('remove_group_member', {
+      p_group_id: groupId,
+      p_user_id: userId,
+    });
+    if (error) throw error;
+  },
+
+  async leave(groupId: string): Promise<void> {
+    // オーナーの自動譲渡・最後の1人が抜けたときのグループの削除は DB のトリガーで行う（#59）
+    const { error } = await supabase.rpc('leave_group', { p_group_id: groupId });
+    if (error) throw error;
+  },
 };

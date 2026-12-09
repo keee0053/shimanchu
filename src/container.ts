@@ -11,6 +11,8 @@ import type { AccountRepository } from '@/domain/repositories/account-repository
 import type { AccountDeletionRepository } from '@/domain/repositories/account-deletion-repository';
 import type { AuthRepository } from '@/domain/repositories/auth-repository';
 import type { AvatarRepository } from '@/domain/repositories/avatar-repository';
+import type { FriendRepository } from '@/domain/repositories/friend-repository';
+import type { GroupInvitationRepository } from '@/domain/repositories/group-invitation-repository';
 import type { GroupRepository } from '@/domain/repositories/group-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
@@ -31,6 +33,8 @@ import {
   supabaseAuthRepository,
 } from '@/infrastructure/supabase/auth-repository';
 import { supabaseAvatarRepository } from '@/infrastructure/supabase/avatar-repository';
+import { supabaseFriendRepository } from '@/infrastructure/supabase/friend-repository';
+import { supabaseGroupInvitationRepository } from '@/infrastructure/supabase/group-invitation-repository';
 import { supabaseGroupRepository } from '@/infrastructure/supabase/group-repository';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
 import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profile-image-repository';
@@ -79,3 +83,6 @@ export const accountDeletionRepository: AccountDeletionRepository =
 export const avatarRepository: AvatarRepository = supabaseAvatarRepository;
 export const profileRepository: ProfileRepository = supabaseProfileRepository;
 export const groupRepository: GroupRepository = supabaseGroupRepository;
+export const friendRepository: FriendRepository = supabaseFriendRepository;
+export const groupInvitationRepository: GroupInvitationRepository =
+  supabaseGroupInvitationRepository;

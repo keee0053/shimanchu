@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 import { GROUP_RULES } from '@/domain/entities/group';
 
-/** グループ作成の入力 */
-export const createGroupSchema = z.object({
+/** グループ名の入力（作成・変更で共通） */
+export const groupNameSchema = z.object({
   name: z
     .string()
     .trim()
@@ -15,4 +15,4 @@ export const createGroupSchema = z.object({
     ),
 });
 
-export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+export type GroupNameInput = z.infer<typeof groupNameSchema>;

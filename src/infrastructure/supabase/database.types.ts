@@ -403,6 +403,11 @@ isOneToOne: true
 "cancel_account_deletion":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"group_dismissed_candidates":
+{ Args: { "p_group_id": string }; Returns: {
+              "avatar_config": Json,"dismissed_at": string,"display_name": string,"public_id": string,"user_id": string
+            }[]
+                           },
 "group_fof_candidates":
 { Args: { "p_group_id": string }; Returns: {
               "avatar_config": Json,"display_name": string,"invited": boolean,"mutual_friend_ids": (string)[],"public_id": string,"user_id": string
