@@ -73,7 +73,6 @@ function RootNavigator() {
         <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
         <Stack.Screen name="profile-edit" options={{ title: 'プロフィール' }} />
         <Stack.Screen name="avatar-edit" options={{ title: 'アバター編集' }} />
-        <Stack.Screen name="settings/index" options={{ title: '設定' }} />
         <Stack.Screen name="settings/presence" options={{ title: '島の公開設定' }} />
         <Stack.Screen name="settings/places" options={{ title: '家・学校の場所登録' }} />
         <Stack.Screen name="groups/[groupId]/manage" options={{ title: 'グループ管理' }} />
