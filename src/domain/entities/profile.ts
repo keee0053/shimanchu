@@ -18,6 +18,7 @@ export type Profile = {
   birthDateVisibility: BirthDateVisibility;
   gender: Gender;
   discoverable: boolean;
+  deletionRequestedAt: string | null;
 };
 
 export type UpdateProfileInput = {

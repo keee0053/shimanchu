@@ -584,7 +584,7 @@ npx expo start -c
 
 ### 6-4. 使ってはいけないもの
 
-- ⚠️ **`service_role` キー（Secret キー、`sb_secret_...`）は使わない。** RLS を無視して全データを読み書きできるキーで、アプリにもコードにも `.env.local` にも書かない。必要な作業があれば Yuuuki16 に頼む
+- ⚠️ **`service_role` キー（Secret キー、`sb_secret_...`）はアプリでは使わない。** RLS を無視して全データを読み書きできるキーなので、アプリ・`.env.local`・Git には書かない。サーバー側で必要な設定は Yuuuki16 が管理する
 - ⚠️ **DB のパスワードは Yuuuki16 だけが管理する。** ほかのメンバーは使わない
 - URL・キー・パスワードの値を、リポジトリ・Issue・PR・チャットに書かない（公開キーも、ここに書く必要はない）
 
@@ -644,6 +644,19 @@ GitHub の **Actions** タブで「マイグレーション」の実行を開き
 ### 6-6. Google ログインを試す
 
 Google ログインは**ホストの Supabase でだけ**試せる。ローカルの Supabase では Google のプロバイダを有効にしない（クライアントシークレットを各自の手元に配らないため）。ローカルで開発するときのログインは、ローカルの Supabase のテストユーザーを使う（[3-4](#3-4-テストユーザーを作る)）。
+
+### 6-7. アカウント削除の定期実行
+
+アカウント削除の Edge Function は、`develop` に反映されると GitHub Actions がホストへデプロイする。実行は `pg_cron` が毎日 03:00 UTC に開始する。マイグレーションを `develop` に反映する前に、Yuuuki16 がホストの Supabase Dashboard の **Database → Vault** で次の2つを登録する（値はチャットや Git に書かない）。Vault がまだ有効でなければ **Database → Extensions** で `supabase_vault` を有効にする。
+
+| 名前               | 値                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `project_url`      | Project URL（`https://<プロジェクトID>.supabase.co`）                                         |
+| `service_role_key` | Supabase Dashboard の **Edge Functions の `SUPABASE_SECRET_KEYS.default` と同じ Secret キー** |
+
+このキーは Edge Function と Vault だけで使い、アプリ・`.env.local`・GitHub Actions のログには置かない。`SUPABASE_SECRET_KEYS` から読み込んだキーと Vault の値が一致していることを確認する。キーをローテーションしたら Vault の `service_role_key` も更新する。
+
+Edge Function の実行ログは Supabase Dashboard の **Edge Functions → Logs** で確認する。Cron の job `delete-expired-accounts` は毎日、期限を過ぎた申請のプロフィール画像を消してから Auth ユーザーを削除する。
 
 **準備**
 
