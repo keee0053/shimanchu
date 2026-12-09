@@ -48,9 +48,6 @@ export default function LoginScreen() {
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.heading}>
               <ThemedText type="subtitle">しまんちゅ</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-                友達のアバターが、それぞれの島で暮らしています
-              </ThemedText>
             </View>
 
             <View style={styles.actions}>

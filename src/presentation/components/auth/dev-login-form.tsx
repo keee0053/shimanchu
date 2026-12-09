@@ -42,10 +42,6 @@ export function DevLoginForm() {
 
   return (
     <View style={styles.container}>
-      <ThemedText type="small" themeColor="textSecondary">
-        開発用: テストユーザーでログイン
-      </ThemedText>
-
       <FormField label="メールアドレス" error={errors.email?.message}>
         <Controller
           control={control}
