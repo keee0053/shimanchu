@@ -8,6 +8,7 @@ import { createSaveRegisteredPlace } from '@/application/save-registered-place';
 import { createUpdateMyLocation } from '@/application/update-my-location';
 import { createUploadProfileImage } from '@/application/upload-profile-image';
 import type { AccountRepository } from '@/domain/repositories/account-repository';
+import type { AccountDeletionRepository } from '@/domain/repositories/account-deletion-repository';
 import type { AuthRepository } from '@/domain/repositories/auth-repository';
 import type { AvatarRepository } from '@/domain/repositories/avatar-repository';
 import type { FriendRepository } from '@/domain/repositories/friend-repository';
@@ -26,6 +27,7 @@ import { PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/infrastructure/location/consta
 import { expoLocationRepository } from '@/infrastructure/location/expo-location-repository';
 import { expoProfileImagePickerRepository } from '@/infrastructure/media/expo-profile-image-picker-repository';
 import { supabaseAccountRepository } from '@/infrastructure/supabase/account-repository';
+import { supabaseAccountDeletionRepository } from '@/infrastructure/supabase/account-deletion-repository';
 import {
   isAuthCallbackUrl,
   supabaseAuthRepository,
@@ -76,6 +78,8 @@ export const removeProfileImage = createRemoveProfileImage({
 export const authRepository: AuthRepository = supabaseAuthRepository;
 export { isAuthCallbackUrl };
 export const accountRepository: AccountRepository = supabaseAccountRepository;
+export const accountDeletionRepository: AccountDeletionRepository =
+  supabaseAccountDeletionRepository;
 export const avatarRepository: AvatarRepository = supabaseAvatarRepository;
 export const profileRepository: ProfileRepository = supabaseProfileRepository;
 export const groupRepository: GroupRepository = supabaseGroupRepository;

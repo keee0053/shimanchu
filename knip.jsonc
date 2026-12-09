@@ -5,6 +5,8 @@
   "entry": [
     // Git フック（.githooks/）や CI から node で直接実行されるスクリプト
     "scripts/**/*.js",
+    // Supabase CLI が Deno で実行するサーバー関数
+    "supabase/functions/**/*.ts",
     // 【一時的】プロフィール画像の部品。プロフィール編集画面（#85）で使う予定。
     // ここに入れておくと、これらが使っている container の export や expo-image も「使用中」として扱われる
     "src/presentation/components/profile/*.tsx",
@@ -15,6 +17,8 @@
   // Supabase CLI は npm ではなく別途インストールする（docs/SETUP.md）
   "ignoreBinaries": ["supabase"],
   "ignoreDependencies": [
+    // Deno の npm: 形式インポートは package.json の依存関係ではない
+    "npm",
     // Expo の設定から自動で必要と判定されるが、このプロジェクトでは使っていない（誤検知）
     "expo-updates",
   ],

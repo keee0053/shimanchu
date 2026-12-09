@@ -1,7 +1,7 @@
 # マイグレーションをホストの Supabase に反映する（#69）
 # - develop 向けの PR: マイグレーションの追加のしかたを検査する（ホストの DB には触らない）
-# - develop にマージされたとき: まだ反映していないマイグレーションをホストに当てる
-# マイグレーションに変更がない push / PR では動かない
+# - develop にマージされたとき: マイグレーションを反映し、Edge Function をデプロイする
+# 対象ファイルに変更がない push / PR では動かない
 name: マイグレーション
 
 on:
@@ -9,6 +9,8 @@ on:
     branches: [develop]
     paths:
       - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
       # このファイルを変えたときも動かす（導入時の初回実行で、マージ済みのマイグレーションをまとめて当てるため）
       - '.github/workflows/migrations.yml'
   pull_request:
@@ -17,6 +19,8 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
       - '.github/workflows/migrations.yml'
   # 失敗したときなどに Actions の画面から手動で再実行できるようにする
   workflow_dispatch:
@@ -129,3 +133,7 @@ jobs:
       # そのときも止まらないよう --include-all を付ける（付けないと「Found local migration files to be inserted before the last migration」で失敗する）
       - name: ホストに反映
         run: supabase db push --linked --include-all --yes
+
+      - name: Edge Function をホストに反映
+        if: github.event_name == 'push'
+        run: supabase functions deploy delete-expired-accounts --project-ref "$SUPABASE_PROJECT_REF"

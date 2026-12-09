@@ -33,10 +33,12 @@ const storage =
     ? {
         getItem: (key: string) => AsyncStorage.getItem(key),
         setItem: (key: string, value: string) => AsyncStorage.setItem(key, value),
+        removeItem: (key: string) => AsyncStorage.removeItem(key),
       }
     : {
         getItem: (key: string) => SecureStore.getItemAsync(key),
         setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+        removeItem: (key: string) => SecureStore.deleteItemAsync(key),
       };
 
 // 起動して最初の操作の前に、以前の平文のデータを消す
@@ -144,5 +146,9 @@ export const secureStorePlaceRepository: PlaceRepository = {
 
   removeRegisteredPlace(userId: string, type: PlaceIslandType): Promise<RegisteredPlaces> {
     return enqueue(() => updateRegisteredPlace(userId, type, null));
+  },
+
+  clearRegisteredPlaces(userId: string): Promise<void> {
+    return enqueue(() => storage.removeItem(storageKey(userId)));
   },
 };
