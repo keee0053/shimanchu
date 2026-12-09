@@ -77,7 +77,12 @@ export function useRemoveGroupMember(groupId: string) {
         members?.filter((member) => member.userId !== userId),
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
-      // メンバーの人数が変わる
+      // メンバーの人数も先に減らす（読み直しに失敗しても、削除した結果を出せるように）
+      queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
+        groups?.map((group) =>
+          group.id === groupId ? { ...group, memberCount: group.memberCount - 1 } : group,
+        ),
+      );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
       invalidateGroupInvitations(queryClient, groupId);
     },
