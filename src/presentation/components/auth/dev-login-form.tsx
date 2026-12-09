@@ -38,11 +38,13 @@ export function DevLoginForm() {
     });
   };
 
-  const inputStyle = [styles.input, { color: theme.text }];
+  const inputStyle = [styles.input, { backgroundColor: theme.field, color: theme.text }];
 
   return (
     <View style={styles.container}>
-      <ThemedText type="smallBold">開発用: テストユーザーでログイン</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        開発用: テストユーザーでログイン
+      </ThemedText>
 
       <FormField label="メールアドレス" error={errors.email?.message}>
         <Controller
@@ -96,33 +98,32 @@ export function DevLoginForm() {
         onPress={() => void handleSubmit(onSubmit)()}
         style={({ pressed }) => [
           styles.button,
+          { backgroundColor: theme.accent },
           signIn.isPending && styles.disabled,
           pressed && styles.pressed,
         ]}
       >
         {signIn.isPending ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={theme.onPrimary} />
         ) : (
-          <ThemedText style={styles.buttonText}>ログイン</ThemedText>
+          <ThemedText themeColor="onPrimary" style={styles.buttonText}>
+            ログイン
+          </ThemedText>
         )}
       </Pressable>
     </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
+// TODO(#14): エラーの色もテーマの整備にあわせて共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.three,
-    padding: Spacing.three,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#94A3B8',
-    borderRadius: 12,
   },
   input: {
+    // エラーのときだけ枠線の色を付ける
     borderWidth: 1,
-    borderColor: '#94A3B8',
+    borderColor: 'transparent',
     borderRadius: 10,
     paddingVertical: Spacing.two + 2,
     paddingHorizontal: Spacing.three,
@@ -131,15 +132,18 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: '#DC2626',
   },
+  // デザインどおり、ログインボタンは中央に小さめに置く
   button: {
-    minHeight: 48,
+    alignSelf: 'center',
+    minWidth: 160,
+    minHeight: 44,
+    paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: '#475569',
+    borderRadius: 10,
+    marginTop: Spacing.two,
   },
   buttonText: {
-    color: '#FFFFFF',
     fontWeight: 700,
   },
   disabled: {
