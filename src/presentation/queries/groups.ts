@@ -94,3 +94,19 @@ export function useTransferGroupOwnership(groupId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) }),
   });
 }
+
+/** グループから退出する */
+export function useLeaveGroup(groupId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => groupRepository.leave(groupId),
+    onSuccess: () => {
+      // 抜けたグループを先に一覧から除く。ホームは残りのグループから開き直す（selectGroupToOpen）
+      queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
+        groups?.filter((group) => group.id !== groupId),
+      );
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
+  });
+}

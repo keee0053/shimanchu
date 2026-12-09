@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { GroupMemberList } from '@/presentation/components/group/group-member-list';
 import { GroupNameForm } from '@/presentation/components/group/group-name-form';
 import { InviteCandidates } from '@/presentation/components/group/invite-candidates';
+import { LeaveGroupButton } from '@/presentation/components/group/leave-group-button';
 import { StateMessage } from '@/presentation/components/state-message';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
@@ -74,6 +75,13 @@ export default function GroupManageScreen() {
           <ThemedText type="subtitle">招待</ThemedText>
           <InviteCandidates groupId={groupId} />
         </View>
+
+        <LeaveGroupButton
+          groupId={groupId}
+          groupName={group.name}
+          isOwner={isOwner}
+          memberCount={members.data.length}
+        />
       </ScrollView>
     </ThemedView>
   );
