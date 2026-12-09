@@ -1,12 +1,5 @@
-import type { BirthDateVisibility, Gender } from '../entities/profile';
+import type { BirthDateVisibility } from '../entities/profile';
 import { type DateParts, parseIsoDate } from './registration-birth-date';
-
-export const GENDER_LABELS: Record<Gender, string> = {
-  male: '男性',
-  female: '女性',
-  other: 'その他',
-  unspecified: '未設定',
-};
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;

@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   formatBirthDateJa,
   formatRelativeUpdatedAt,
-  GENDER_LABELS,
   resolveVisibleBirthDateAndAge,
 } from '@/domain/services/profile-display';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
@@ -14,14 +13,13 @@ import { StateMessage } from '@/presentation/components/state-message';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
+import { GENDER_LABELS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useJstToday } from '@/presentation/hooks/use-jst-today';
 import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-display';
 
 type ProfileDetailViewProps = {
   userId: string;
-  showSettingsButton?: boolean;
-  includeTopInset?: boolean;
 };
 
 /**
@@ -30,11 +28,7 @@ type ProfileDetailViewProps = {
  * - 生年月日と年齢は本人が選んだ公開範囲どおりに表示する
  * - 自分のときだけ「プロフィールを編集」「アバターを編集」ボタンを出す
  */
-export function ProfileDetailView({
-  userId,
-  showSettingsButton = false,
-  includeTopInset = false,
-}: ProfileDetailViewProps) {
+export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
   const { query, isMe, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
   const { today } = useJstToday();
 
@@ -72,10 +66,7 @@ export function ProfileDetailView({
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView
-        edges={includeTopInset ? ['top', 'bottom'] : ['bottom']}
-        style={styles.container}
-      >
+      <SafeAreaView edges={['bottom']} style={styles.container}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
@@ -122,18 +113,6 @@ export function ProfileDetailView({
                     <ThemedText type="smallBold">アバターを編集</ThemedText>
                   </ThemedView>
                 </Pressable>
-
-                {showSettingsButton && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push('/settings')}
-                    style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                  >
-                    <ThemedView type="backgroundSelected" style={styles.secondaryButtonInner}>
-                      <ThemedText type="smallBold">設定</ThemedText>
-                    </ThemedView>
-                  </Pressable>
-                )}
               </View>
             )}
           </ThemedView>
@@ -154,7 +133,9 @@ export function ProfileDetailView({
 
           <ThemedView type="backgroundElement" style={styles.card}>
             <DetailRow label="自己紹介" value={profile.bio || '未設定'} />
-            <DetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
+            {profile.gender !== 'unspecified' && (
+              <DetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
+            )}
             {birthDateAndAgeText && (
               <DetailRow label="生年月日・年齢" value={birthDateAndAgeText} />
             )}

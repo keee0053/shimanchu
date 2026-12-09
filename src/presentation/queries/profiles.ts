@@ -3,7 +3,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { profileRepository } from '@/container';
 import type { Profile, UpdateProfileInput } from '@/domain/entities/profile';
 
-const profileKeys = {
+export const profileKeys = {
   all: ['profiles'] as const,
   mine: () => ['profiles', 'mine'] as const,
   byUserId: (userId: string) => ['profiles', 'detail', userId] as const,
