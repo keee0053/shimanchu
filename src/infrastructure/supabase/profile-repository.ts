@@ -1,3 +1,4 @@
+import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
 import {
   BIRTH_DATE_VISIBILITIES,
   GENDERS,
@@ -5,8 +6,10 @@ import {
   type Gender,
   type Profile,
   type UpdateProfileInput,
+  type UserProfileView,
 } from '@/domain/entities/profile';
 import type { ProfileRepository, SaveProfileResult } from '@/domain/repositories/profile-repository';
+import { normalizeAvatarConfig } from '@/domain/services/avatar';
 
 import { supabase } from './client';
 import { requireCurrentUserId } from './current-user';
@@ -26,6 +29,10 @@ function parseGender(value: string): Gender {
     return value as Gender;
   }
   return 'unspecified';
+}
+
+function toIslandType(value: string): IslandType {
+  return (ISLAND_TYPES as readonly string[]).includes(value) ? (value as IslandType) : 'drifting';
 }
 
 export const supabaseProfileRepository: ProfileRepository = {
@@ -81,5 +88,47 @@ export const supabaseProfileRepository: ProfileRepository = {
     if (error) throw error;
 
     return { ok: true };
+  },
+
+  async findByUserId(userId: string): Promise<UserProfileView | null> {
+    const [profileRes, birthdayRes, presenceRes] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select(
+          'id, public_id, display_name, bio, avatar_config, image_path, birth_date_visibility, gender',
+        )
+        .eq('id', userId)
+        .maybeSingle(),
+      supabase.from('profile_birthdays').select('birth_date, age').eq('id', userId).maybeSingle(),
+      supabase
+        .from('user_presence')
+        .select('island_type, updated_at')
+        .eq('user_id', userId)
+        .maybeSingle(),
+    ]);
+
+    if (profileRes.error) throw profileRes.error;
+    if (birthdayRes.error) throw birthdayRes.error;
+    if (presenceRes.error) throw presenceRes.error;
+    if (!profileRes.data) return null;
+
+    return {
+      id: profileRes.data.id,
+      publicId: profileRes.data.public_id,
+      displayName: profileRes.data.display_name,
+      bio: profileRes.data.bio,
+      avatarConfig: normalizeAvatarConfig(profileRes.data.avatar_config),
+      imagePath: profileRes.data.image_path,
+      birthDate: birthdayRes.data?.birth_date ?? null,
+      age: birthdayRes.data?.age ?? null,
+      birthDateVisibility: parseBirthDateVisibility(profileRes.data.birth_date_visibility),
+      gender: parseGender(profileRes.data.gender),
+      presence: presenceRes.data
+        ? {
+            islandType: toIslandType(presenceRes.data.island_type),
+            updatedAt: presenceRes.data.updated_at,
+          }
+        : null,
+    };
   },
 };

@@ -1,3 +1,6 @@
+import type { AvatarConfig } from './avatar';
+import type { IslandType } from './island';
+
 export const BIRTH_DATE_VISIBILITIES = ['full', 'age', 'hidden'] as const;
 export type BirthDateVisibility = (typeof BIRTH_DATE_VISIBILITIES)[number];
 
@@ -28,4 +31,23 @@ export type UpdateProfileInput = {
   birthDateVisibility: BirthDateVisibility;
   gender: Gender;
   discoverable: boolean;
+};
+
+/** 自分・他人共通のプロフィール表示用データ（#23） */
+export type UserProfileView = {
+  id: string;
+  publicId: string;
+  displayName: string;
+  bio: string | null;
+  avatarConfig: AvatarConfig;
+  imagePath: string | null;
+  birthDate: string | null;
+  age: number | null;
+  birthDateVisibility: BirthDateVisibility;
+  gender: Gender;
+  /** 島を見せてもらえていない相手、または未保存のときは null（画面で欄を出さない #63） */
+  presence: {
+    islandType: IslandType;
+    updatedAt: string;
+  } | null;
 };

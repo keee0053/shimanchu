@@ -1,15 +1,14 @@
-import { PlaceholderScreen } from '@/presentation/components/placeholder-screen';
+import { ProfileDetailView } from '@/presentation/components/profile/profile-detail-view';
+import { StateMessage } from '@/presentation/components/state-message';
+import { useAuthStore } from '@/presentation/stores/auth-store';
 
+/** マイページ（自分のプロフィール詳細と設定への導線 #23） */
 export default function MyPageScreen() {
-  return (
-    <PlaceholderScreen
-      title="マイページ"
-      description="自分のプロフィール（#23）"
-      links={[
-        { label: 'プロフィール編集', href: '/profile-edit' },
-        { label: 'アバター編集', href: '/avatar-edit' },
-        { label: '設定', href: '/settings' },
-      ]}
-    />
-  );
+  const myUserId = useAuthStore((s) => s.userId);
+
+  if (!myUserId) {
+    return <StateMessage />;
+  }
+
+  return <ProfileDetailView userId={myUserId} showSettingsButton includeTopInset />;
 }
