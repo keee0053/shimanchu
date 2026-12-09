@@ -7,6 +7,7 @@ import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import type { AvatarCustomizeTab } from '@/presentation/constants/avatar-customize-tabs';
 import { Spacing } from '@/presentation/constants/theme';
+import { useTheme } from '@/presentation/hooks/use-theme';
 
 import { AvatarPreviewSection } from './avatar-preview-section';
 import { PartsSelector } from './parts-selector';
@@ -32,6 +33,7 @@ export function AvatarEditor({
   errorMessage,
   onSubmit,
 }: AvatarEditorProps) {
+  const theme = useTheme();
   const [config, setConfig] = useState<AvatarConfig>(initialConfig);
   const [previewMode, setPreviewMode] = useState<AvatarPreviewMode>('standing');
   const [activeTab, setActiveTab] = useState<AvatarCustomizeTab>('hair');
@@ -42,7 +44,7 @@ export function AvatarEditor({
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { backgroundColor: theme.surface }]}>
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         {/* スクロールコンテンツ */}
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
@@ -65,7 +67,7 @@ export function AvatarEditor({
         </ScrollView>
 
         {/* フッター固定: 決定ボタン */}
-        <View style={styles.footer}>
+        <View style={[styles.footer, { backgroundColor: theme.surface }]}>
           {errorMessage && (
             <ThemedText type="small" accessibilityRole="alert" style={styles.errorText}>
               {errorMessage}
@@ -77,12 +79,13 @@ export function AvatarEditor({
             disabled={isSubmitting}
             style={({ pressed }) => [
               styles.submitButton,
+              { backgroundColor: theme.primary, shadowColor: theme.primary },
               isSubmitting && styles.disabled,
               pressed && styles.pressed,
             ]}
             onPress={() => onSubmit(config)}
           >
-            <ThemedText style={styles.submitButtonText}>
+            <ThemedText themeColor="onPrimary" style={styles.submitButtonText}>
               {isSubmitting ? submittingLabel : submitLabel}
             </ThemedText>
           </Pressable>
@@ -95,7 +98,6 @@ export function AvatarEditor({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   safeArea: {
     flex: 1,
@@ -113,7 +115,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(0, 0, 0, 0.08)',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
   // TODO(#14): テーマカラーの整備にあわせてエラー色を共通テーマに統一する
   errorText: {
@@ -121,12 +122,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   submitButton: {
-    backgroundColor: '#00B4D8',
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#00B4D8',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -135,7 +134,6 @@ const styles = StyleSheet.create({
   submitButtonText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   disabled: {

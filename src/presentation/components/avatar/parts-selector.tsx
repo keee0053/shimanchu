@@ -22,6 +22,7 @@ import {
   SKIN_TONE_OPTIONS,
 } from '@/presentation/constants/avatar-parts';
 import { Spacing } from '@/presentation/constants/theme';
+import { useTheme } from '@/presentation/hooks/use-theme';
 
 import { AvatarPixelCanvas } from './avatar-pixel-canvas';
 
@@ -36,6 +37,11 @@ interface PartsSelectorProps {
  * アバターの各カテゴリ（髪型・髪色・目・肌色・服）を選択するUIコンポーネント
  */
 export function PartsSelector({ config, activeTab, onTabChange, onChange }: PartsSelectorProps) {
+  const theme = useTheme();
+  // 選択肢のカードの背景と、選んでいるときの見た目（テーマの色）
+  const card = { backgroundColor: theme.field };
+  const selectedCard = { backgroundColor: theme.accentSoft, borderColor: theme.accent };
+
   return (
     <View style={styles.container}>
       {/* 仕様通りのカテゴリ別タブバー */}
@@ -52,10 +58,13 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
               accessibilityRole="tab"
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: isActive }}
-              style={[styles.tabItem, isActive && styles.tabItemActive]}
+              style={[styles.tabItem, { backgroundColor: isActive ? theme.accent : theme.field }]}
               onPress={() => onTabChange(tab.id)}
             >
-              <ThemedText style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
+              <ThemedText
+                themeColor={isActive ? 'onPrimary' : 'textSecondary'}
+                style={styles.tabLabel}
+              >
                 {tab.label}
               </ThemedText>
             </Pressable>
@@ -68,7 +77,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
         {/* 1. 髪型・髪色 */}
         {activeTab === 'hair' && (
           <View>
-            <ThemedText style={styles.sectionTitle}>髪色を選ぶ</ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
+              髪色を選ぶ
+            </ThemedText>
             <View style={styles.paletteRow}>
               {HAIR_COLORS.map((colorId) => {
                 const c = HAIR_COLOR_OPTIONS[colorId];
@@ -82,7 +93,7 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     style={[
                       styles.colorCircle,
                       { backgroundColor: c.hex },
-                      isSelected && styles.colorCircleSelected,
+                      isSelected && [styles.colorCircleSelected, { borderColor: theme.accent }],
                     ]}
                     onPress={() => onChange('hairColor', colorId)}
                   >
@@ -92,7 +103,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
               })}
             </View>
 
-            <ThemedText style={[styles.sectionTitle, { marginTop: 16 }]}>髪型を選ぶ</ThemedText>
+            <ThemedText themeColor="textSecondary" style={[styles.sectionTitle, { marginTop: 16 }]}>
+              髪型を選ぶ
+            </ThemedText>
             <View style={styles.grid}>
               {HAIR_STYLES.map((styleId) => {
                 const name = HAIR_STYLE_LABELS[styleId];
@@ -103,7 +116,7 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     accessibilityRole="button"
                     accessibilityLabel={`髪型: ${name}`}
                     accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
+                    style={[styles.gridCard, card, isSelected && selectedCard]}
                     onPress={() => onChange('hairStyle', styleId)}
                   >
                     <AvatarPixelCanvas config={{ ...config, hairStyle: styleId }} size={40} />
@@ -126,7 +139,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
         {/* 2. 目・表情 */}
         {activeTab === 'face' && (
           <View>
-            <ThemedText style={styles.sectionTitle}>目・表情を選ぶ</ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
+              目・表情を選ぶ
+            </ThemedText>
             <View style={styles.grid}>
               {EYE_TYPES.map((eyeId) => {
                 const name = EYE_TYPE_LABELS[eyeId];
@@ -137,7 +152,7 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     accessibilityRole="button"
                     accessibilityLabel={`目・表情: ${name}`}
                     accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
+                    style={[styles.gridCard, card, isSelected && selectedCard]}
                     onPress={() => onChange('eyeType', eyeId)}
                   >
                     <AvatarPixelCanvas config={{ ...config, eyeType: eyeId }} size={40} />
@@ -160,7 +175,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
         {/* 3. 肌色 */}
         {activeTab === 'skin' && (
           <View>
-            <ThemedText style={styles.sectionTitle}>肌色パレット（4〜5段階）</ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
+              肌色パレット（4〜5段階）
+            </ThemedText>
             <View style={styles.skinList}>
               {SKIN_TONES.map((toneId) => {
                 const s = SKIN_TONE_OPTIONS[toneId];
@@ -171,7 +188,7 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     accessibilityRole="button"
                     accessibilityLabel={`肌色: ${s.name}`}
                     accessibilityState={{ selected: isSelected }}
-                    style={[styles.skinCard, isSelected && styles.skinCardSelected]}
+                    style={[styles.skinCard, card, isSelected && selectedCard]}
                     onPress={() => onChange('skinTone', toneId)}
                   >
                     <View style={[styles.skinColorPreview, { backgroundColor: s.hex }]} />
@@ -186,7 +203,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
         {/* 4. 服（胴体） */}
         {activeTab === 'outfit' && (
           <View>
-            <ThemedText style={styles.sectionTitle}>服（胴体）を選ぶ</ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
+              服（胴体）を選ぶ
+            </ThemedText>
             <View style={styles.grid}>
               {OUTFIT_TYPES.map((outfitId) => {
                 const o = OUTFIT_OPTIONS[outfitId];
@@ -197,7 +216,7 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     accessibilityRole="button"
                     accessibilityLabel={`服: ${o.name}`}
                     accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
+                    style={[styles.gridCard, card, isSelected && selectedCard]}
                     onPress={() => onChange('outfit', outfitId)}
                   >
                     <AvatarPixelCanvas config={{ ...config, outfit: outfitId }} size={40} />
@@ -210,7 +229,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     >
                       {o.name}
                     </ThemedText>
-                    <ThemedText style={styles.cardDesc}>{o.description}</ThemedText>
+                    <ThemedText themeColor="textSecondary" style={styles.cardDesc}>
+                      {o.description}
+                    </ThemedText>
                   </Pressable>
                 );
               })}
@@ -235,18 +256,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: 'rgba(0, 0, 0, 0.04)',
-  },
-  tabItemActive: {
-    backgroundColor: '#263238',
   },
   tabLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#607D8B',
-  },
-  tabLabelActive: {
-    color: '#FFFFFF',
   },
   contentContainer: {
     paddingHorizontal: Spacing.three,
@@ -255,7 +268,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#546E7A',
     marginBottom: 10,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -275,7 +287,6 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 0, 0, 0.12)',
   },
   colorCircleSelected: {
-    borderColor: '#00B4D8',
     borderWidth: 3,
     transform: [{ scale: 1.1 }],
   },
@@ -296,29 +307,21 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: 'rgba(0, 0, 0, 0.03)',
     borderWidth: 1.5,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  gridCardSelected: {
-    borderColor: '#00B4D8',
-    backgroundColor: 'rgba(0, 180, 216, 0.08)',
-  },
   cardTitle: {
     fontSize: 13,
     fontWeight: '600',
     textAlign: 'center',
-    color: '#37474F',
   },
   cardTitleSelected: {
-    color: '#0077B6',
     fontWeight: '700',
   },
   cardDesc: {
     fontSize: 11,
-    color: '#78909C',
     textAlign: 'center',
     marginTop: 4,
   },
@@ -334,14 +337,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 10,
     borderRadius: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.03)',
     borderWidth: 1.5,
     borderColor: 'transparent',
     gap: 10,
-  },
-  skinCardSelected: {
-    borderColor: '#00B4D8',
-    backgroundColor: 'rgba(0, 180, 216, 0.08)',
   },
   skinColorPreview: {
     width: 28,
@@ -353,6 +351,5 @@ const styles = StyleSheet.create({
   skinName: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#37474F',
   },
 });
