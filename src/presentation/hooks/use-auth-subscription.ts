@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { authRepository, placeRepository, updateMyLocation } from '@/container';
+import { authRepository, updateMyLocation } from '@/container';
 import { useAuthStore } from '@/presentation/stores/auth-store';
-import { useLastOpenedGroupStore } from '@/presentation/stores/last-opened-group-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
@@ -23,10 +22,9 @@ export function useAuthSubscription() {
           queryClient.clear();
           usePresenceEvaluationStore.getState().clearLatestEvaluation();
           useRegistrationDraftStore.getState().clearDraft();
-          if (previous) {
-            useLastOpenedGroupStore.getState().clearUser(previous);
-            void placeRepository.clearRegisteredPlaces(previous).catch(() => undefined);
-          }
+          // 登録場所と最後に開いたグループはユーザーごとに分けて保存しているので、次の人には見えない。
+          // ここで消すと、通信できないままセッションが切れたときなど、本人が望まないログアウトでも
+          // 端末にしかない座標が消えてしまうため、消すのは本人の操作（ログアウト・アカウント削除）のときだけにする
           void updateMyLocation.reset();
         }
         setUserId(userId);
