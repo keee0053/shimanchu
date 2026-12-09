@@ -70,7 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
         <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
-        <Stack.Screen name="profile-edit" options={{ title: 'プロフィール編集' }} />
+        <Stack.Screen name="profile-edit" options={{ title: 'プロフィール' }} />
         <Stack.Screen name="avatar-edit" options={{ title: 'アバター編集' }} />
         <Stack.Screen name="settings/index" options={{ title: '設定' }} />
         <Stack.Screen name="settings/presence" options={{ title: '島の公開設定' }} />
