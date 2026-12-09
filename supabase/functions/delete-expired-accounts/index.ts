@@ -59,9 +59,13 @@ Deno.serve(async (request) => {
           .from(BUCKET)
           .list(profile.id, { limit: PAGE_SIZE, offset: 0 });
         if (listError) throw listError;
-        if (!files.length) break;
 
-        const paths = files.map((file) => `${profile.id}/${file.name}`);
+        // フォルダ（id が null）は remove で消えず、同じものが返り続けて止まらなくなるので、ファイルだけを消す
+        const paths = files
+          .filter((file) => file.id !== null)
+          .map((file) => `${profile.id}/${file.name}`);
+        if (!paths.length) break;
+
         const { error: removeError } = await supabase.storage.from(BUCKET).remove(paths);
         if (removeError) throw removeError;
       }
