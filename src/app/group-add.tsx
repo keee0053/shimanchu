@@ -14,7 +14,7 @@ import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { useCreateGroup } from '@/presentation/queries/groups';
-import { type CreateGroupInput, createGroupSchema } from '@/presentation/schemas/group';
+import { type GroupNameInput, groupNameSchema } from '@/presentation/schemas/group';
 
 type Tab = 'create' | 'invitations';
 
@@ -94,12 +94,12 @@ function CreateGroupTab() {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm<CreateGroupInput>({
-    resolver: zodResolver(createGroupSchema),
+  } = useForm<GroupNameInput>({
+    resolver: zodResolver(groupNameSchema),
     defaultValues: { name: '' },
   });
 
-  const onSubmit = (input: CreateGroupInput) => {
+  const onSubmit = (input: GroupNameInput) => {
     // キーボードの完了ボタンからも送れるので、ここでも止める（作成中に送って同じグループを2つ作らないように）
     if (disabled) return;
     createGroup.mutate(input.name, {
