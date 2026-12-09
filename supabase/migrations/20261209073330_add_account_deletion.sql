@@ -198,6 +198,114 @@ as $$
   order by r.created_at desc;
 $$;
 
+-- 非表示にした友達の友達の候補。申請中の人は出さない。
+create or replace function public.group_dismissed_candidates(p_group_id uuid)
+returns table (
+  user_id uuid,
+  public_id text,
+  display_name text,
+  avatar_config jsonb,
+  dismissed_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_group_member(p_group_id) then
+    raise exception 'not a member of the group';
+  end if;
+
+  return query
+  select p.id, p.public_id, p.display_name, p.avatar_config, d.created_at
+  from public.group_candidate_dismissals d
+  join public.profiles p on p.id = d.candidate_user_id
+  where d.group_id = p_group_id
+    and p.discoverable
+    and p.deletion_requested_at is null
+    and exists (
+      select 1
+      from public.group_members m
+      join public.friendships f on f.user_id = m.user_id
+      where m.group_id = p_group_id
+        and f.friend_id = p.id
+    )
+    and not exists (
+      select 1 from public.group_members gm
+      where gm.group_id = p_group_id and gm.user_id = p.id
+    )
+  order by d.created_at desc, p.id;
+end;
+$$;
+
+-- グループへの招待。申請中の人には送れない（一覧に出ないので、送れても招待した側から見えなくなる）。
+create or replace function public.send_group_invitation(p_group_id uuid, p_invitee_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_invitation_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'not authenticated';
+  end if;
+
+  -- 同じグループへの招待の送信・承認と、メンバーの脱退を1つずつ順番に実行させる
+  -- （同時に送ると、両方が pending なしと判断して片方が一意制約違反になるため）
+  -- ロックを取ってから、メンバーか・招待済みかを確かめる
+  perform private.lock_group(p_group_id);
+
+  if not public.is_group_member(p_group_id) then
+    raise exception 'not a member of the group';
+  end if;
+  if exists (
+    select 1 from public.group_members
+    where group_id = p_group_id and user_id = p_invitee_id
+  ) then
+    raise exception 'already a member';
+  end if;
+
+  -- 送れるのは、自分の友達か、メンバーの誰かの友達で discoverable な人だけ。削除を申請中の人には送れない
+  if not private.is_profile_active(p_invitee_id) or not (
+    exists (
+      select 1 from public.friendships
+      where user_id = v_user_id and friend_id = p_invitee_id
+    )
+    or exists (
+      select 1
+      from public.friendships f
+      join public.group_members m on m.user_id = f.user_id
+      join public.profiles p on p.id = f.friend_id
+      where m.group_id = p_group_id
+        and f.friend_id = p_invitee_id
+        and p.discoverable
+    )
+  ) then
+    raise exception 'cannot invite this user';
+  end if;
+
+  select id into v_invitation_id
+  from public.group_invitations
+  where group_id = p_group_id
+    and invitee_id = p_invitee_id
+    and status = 'pending';
+
+  if v_invitation_id is not null then
+    return v_invitation_id;
+  end if;
+
+  insert into public.group_invitations (group_id, inviter_id, invitee_id)
+  values (p_group_id, v_user_id, p_invitee_id)
+  returning id into v_invitation_id;
+
+  return v_invitation_id;
+end;
+$$;
+
 -- 現在地のプロフィールが申請中なら島も非表示にする。
 create or replace function private.can_view_presence_of(p_user_id uuid)
 returns boolean
