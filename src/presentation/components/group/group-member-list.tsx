@@ -7,7 +7,7 @@ import { FormErrorText } from '@/presentation/components/form/form-field';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
-import { useRemoveGroupMember } from '@/presentation/queries/groups';
+import { useRemoveGroupMember, useTransferGroupOwnership } from '@/presentation/queries/groups';
 
 type GroupMemberListProps = {
   groupId: string;
@@ -18,12 +18,36 @@ type GroupMemberListProps = {
   isOwner: boolean;
 };
 
-/** グループのメンバー一覧（#28）。オーナーはメンバーを削除できる */
+/** グループのメンバー一覧（#28）。オーナーはメンバーの削除と、オーナーの譲渡ができる */
 export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMemberListProps) {
   const remove = useRemoveGroupMember(groupId);
+  const transfer = useTransferGroupOwnership(groupId);
   const [message, setMessage] = useState<string | null>(null);
 
-  const busy = remove.isPending;
+  const busy = remove.isPending || transfer.isPending;
+
+  const handleTransfer = (member: GroupMember) => {
+    if (busy) return;
+    Alert.alert(
+      `${member.displayName}をオーナーにしますか？`,
+      'あなたはメンバーになり、グループ名の変更やメンバーの削除ができなくなります。',
+      [
+        { text: 'キャンセル', style: 'cancel' },
+        {
+          text: 'オーナーにする',
+          onPress: () => {
+            setMessage(null);
+            transfer.mutate(member.userId, {
+              onError: () =>
+                setMessage(
+                  'オーナーを譲れませんでした。通信状況を確認して、もう一度お試しください。',
+                ),
+            });
+          },
+        },
+      ],
+    );
+  };
 
   const handleRemove = (member: GroupMember) => {
     if (busy) return;
@@ -71,6 +95,14 @@ export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMe
                 </ThemedText>
               )}
             </View>
+            {isOwner && !isMe && (
+              <RowButton
+                label="オーナーにする"
+                accessibilityLabel={`${member.displayName}をオーナーにする`}
+                disabled={busy}
+                onPress={() => handleTransfer(member)}
+              />
+            )}
             {isOwner && !isMe && (
               <RowButton
                 label="削除"

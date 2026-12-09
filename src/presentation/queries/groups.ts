@@ -83,3 +83,14 @@ export function useRemoveGroupMember(groupId: string) {
     },
   });
 }
+
+/** オーナーをほかのメンバーに譲る（オーナーだけ） */
+export function useTransferGroupOwnership(groupId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (newOwnerId: string) => groupRepository.transferOwnership(groupId, newOwnerId),
+    // 失敗しても、ほかの人がオーナーになっていることがあるので、読み直して今の役割を出す
+    onSettled: () => queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) }),
+  });
+}

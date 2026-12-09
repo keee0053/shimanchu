@@ -12,7 +12,7 @@ import { useGroupMembers, useMyGroups } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
- * グループ管理（#27・#28）。グループ名の変更・メンバーの削除はオーナーだけに出す（DB でもオーナー以外は拒否される）
+ * グループ管理（#27・#28）。グループ名の変更・メンバーの削除・オーナーの譲渡はオーナーだけに出す（DB でもオーナー以外は拒否される）
  */
 export default function GroupManageScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
