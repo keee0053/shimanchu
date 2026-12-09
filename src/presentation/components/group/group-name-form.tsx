@@ -62,6 +62,8 @@ export function GroupNameForm({ groupId, name }: { groupId: string; name: string
             <TextInput
               ref={ref}
               accessibilityLabel="グループ名"
+              // 変更中に書き換えると、成功したときに送った名前へ戻って消えてしまうので、編集させない
+              editable={!rename.isPending}
               returnKeyType="done"
               onSubmitEditing={() => void handleSubmit(onSubmit)()}
               value={value}
