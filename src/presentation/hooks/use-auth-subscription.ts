@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { authRepository, updateMyLocation } from '@/container';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
+import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
 /**
  * ログイン状態の変化を購読し、`useAuthStore` に入れる。ルートのレイアウトで1回だけ呼ぶ。
@@ -20,6 +21,10 @@ export function useAuthSubscription() {
         if (previous !== undefined && previous !== userId) {
           queryClient.clear();
           usePresenceEvaluationStore.getState().clearLatestEvaluation();
+          useRegistrationDraftStore.getState().clearDraft();
+          // 登録場所と最後に開いたグループはユーザーごとに分けて保存しているので、次の人には見えない。
+          // ここで消すと、通信できないままセッションが切れたときなど、本人が望まないログアウトでも
+          // 端末にしかない座標が消えてしまうため、消すのは本人の操作（ログアウト・アカウント削除）のときだけにする
           void updateMyLocation.reset();
         }
         setUserId(userId);

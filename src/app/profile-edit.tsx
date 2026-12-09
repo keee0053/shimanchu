@@ -1,10 +1,6 @@
-import type { BirthDateVisibility, Gender } from '@/domain/entities/profile';
-import { BirthDateField } from '@/presentation/components/form/birth-date-field';
-import { useMyProfile, useUpdateMyProfile } from '@/presentation/queries/profiles';
-import { profileFormSchema, type ProfileFormData } from '@/presentation/schemas/profile';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, Stack } from 'expo-router';
+import { type ReactNode, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
@@ -12,11 +8,20 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
+
+import { PROFILE_RULES, type BirthDateVisibility, type Gender } from '@/domain/entities/profile';
+import { REGISTRATION_RULES } from '@/domain/entities/registration';
+import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
+import { BirthDateField } from '@/presentation/components/form/birth-date-field';
+import { ThemedText } from '@/presentation/components/themed-text';
+import { Spacing } from '@/presentation/constants/theme';
+import { useTheme } from '@/presentation/hooks/use-theme';
+import { useMyAvatarConfig } from '@/presentation/queries/avatar';
+import { useMyProfile, useUpdateMyProfile } from '@/presentation/queries/profiles';
+import { profileFormSchema, type ProfileFormData } from '@/presentation/schemas/profile';
 
 const BIRTH_DATE_VISIBILITY_OPTIONS: { value: BirthDateVisibility; label: string }[] = [
   { value: 'full', label: '生年月日と年齢' },
@@ -31,8 +36,12 @@ const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: 'unspecified', label: '回答しない' },
 ];
 
+const { PUBLIC_ID_MIN_LENGTH, PUBLIC_ID_MAX_LENGTH } = REGISTRATION_RULES;
+
 export default function ProfileEditScreen() {
+  const theme = useTheme();
   const { data: profile, isLoading, isError, isFetching, refetch } = useMyProfile();
+  const avatarConfig = useMyAvatarConfig();
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
@@ -93,9 +102,22 @@ export default function ProfileEditScreen() {
     );
   };
 
+  // ヘッダーも画面の背景と同じ色にする（デザインどおり、境界線を出さない）
+  const header = (
+    <Stack.Screen
+      options={{
+        headerStyle: { backgroundColor: theme.surface },
+        headerShadowVisible: false,
+      }}
+    />
+  );
+
+  const inputStyle = [styles.input, { backgroundColor: theme.field, color: theme.text }];
+
   if (isLoading) {
     return (
-      <View style={styles.center}>
+      <View style={[styles.center, { backgroundColor: theme.surface }]}>
+        {header}
         <ActivityIndicator size="large" />
       </View>
     );
@@ -103,85 +125,78 @@ export default function ProfileEditScreen() {
 
   if (isError) {
     return (
-      <View style={styles.stateContainer}>
-        <Text style={styles.stateMessage}>
+      <View style={[styles.stateContainer, { backgroundColor: theme.surface }]}>
+        {header}
+        <ThemedText style={styles.stateMessage}>
           プロフィールの取得に失敗しました。通信状況を確認して再読み込みしてください。
-        </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.saveButton, isFetching && styles.buttonDisabled]}
+        </ThemedText>
+        <PrimaryButton
+          label="再読み込み"
+          loading={isFetching}
           onPress={() => {
             void refetch();
           }}
-          disabled={isFetching}
-        >
-          {isFetching ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text style={styles.saveButtonText}>再読み込み</Text>
-          )}
-        </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.secondaryButton}
-          onPress={handleBack}
-        >
-          <Text style={styles.secondaryButtonText}>前の画面に戻る</Text>
-        </TouchableOpacity>
+        />
+        <SecondaryButton label="前の画面に戻る" onPress={handleBack} />
       </View>
     );
   }
 
   if (!profile) {
     return (
-      <View style={styles.stateContainer}>
-        <Text style={styles.stateMessage}>
+      <View style={[styles.stateContainer, { backgroundColor: theme.surface }]}>
+        {header}
+        <ThemedText style={styles.stateMessage}>
           プロフィールがまだ作成されていません。初回設定を完了してから編集してください。
-        </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.secondaryButton}
-          onPress={handleBack}
-        >
-          <Text style={styles.secondaryButtonText}>前の画面に戻る</Text>
-        </TouchableOpacity>
+        </ThemedText>
+        <SecondaryButton label="前の画面に戻る" onPress={handleBack} />
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.heading}>プロフィール編集</Text>
+    <ScrollView
+      style={{ backgroundColor: theme.surface }}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+    >
+      {header}
 
-      {/* 表示名 */}
-      <View style={styles.field}>
-        <Text style={styles.label}>表示名（必須）</Text>
-        <Controller
-          control={control}
-          name="displayName"
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              style={[styles.input, errors.displayName && styles.inputError]}
-              placeholder="例: たろう"
-              onBlur={onBlur}
-              onChangeText={onChange}
-              value={value}
-            />
-          )}
-        />
-        {errors.displayName && <Text style={styles.errorText}>{errors.displayName.message}</Text>}
+      {/* アバター */}
+      <View style={styles.avatarSection}>
+        <View style={[styles.avatarFrame, { backgroundColor: theme.placeholder }]}>
+          {avatarConfig.data && <AvatarPixelCanvas config={avatarConfig.data} size={120} />}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/avatar-edit')}
+          style={({ pressed }) => [
+            styles.avatarEditButton,
+            { backgroundColor: theme.accentSoft },
+            pressed && styles.pressed,
+          ]}
+        >
+          <ThemedText type="small">✎ アバターを編集</ThemedText>
+        </Pressable>
       </View>
 
-      {/* 公開 ID */}
-      <View style={styles.field}>
-        <Text style={styles.label}>公開 ID（必須・半角英小文字と数字 4〜20 文字）</Text>
+      {/* ユーザーネーム（公開 ID） */}
+      <Field
+        label="ユーザーネーム"
+        hint={`半角英小文字と数字 ${PUBLIC_ID_MIN_LENGTH}〜${PUBLIC_ID_MAX_LENGTH} 文字。友達があなたを探すときに使います`}
+        error={errors.publicId?.message}
+      >
         <Controller
           control={control}
           name="publicId"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              style={[styles.input, errors.publicId && styles.inputError]}
+              accessibilityLabel="ユーザーネーム"
+              style={[inputStyle, errors.publicId && styles.inputError]}
               placeholder="例: taro1234"
+              placeholderTextColor={theme.textSecondary}
               autoCapitalize="none"
               autoCorrect={false}
               onBlur={onBlur}
@@ -190,33 +205,29 @@ export default function ProfileEditScreen() {
             />
           )}
         />
-        {errors.publicId && <Text style={styles.errorText}>{errors.publicId.message}</Text>}
-      </View>
+      </Field>
 
-      {/* 自己紹介 */}
-      <View style={styles.field}>
-        <Text style={styles.label}>自己紹介（100文字以内）</Text>
+      {/* 名前（表示名） */}
+      <Field label="名前" error={errors.displayName?.message}>
         <Controller
           control={control}
-          name="bio"
+          name="displayName"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              style={[styles.input, styles.textArea, errors.bio && styles.inputError]}
-              placeholder="自己紹介を入力してください"
-              multiline
-              numberOfLines={4}
+              accessibilityLabel="名前"
+              style={[inputStyle, errors.displayName && styles.inputError]}
+              placeholder="例: たろう"
+              placeholderTextColor={theme.textSecondary}
               onBlur={onBlur}
               onChangeText={onChange}
               value={value}
             />
           )}
         />
-        {errors.bio && <Text style={styles.errorText}>{errors.bio.message}</Text>}
-      </View>
+      </Field>
 
-      {/* 生年月日 */}
-      <View style={styles.field}>
-        <Text style={styles.label}>生年月日（必須）</Text>
+      {/* 生年月日と、その公開範囲 */}
+      <Field label="生年月日" error={errors.birthDate?.message}>
         <Controller
           control={control}
           name="birthDate"
@@ -226,73 +237,66 @@ export default function ProfileEditScreen() {
               onChange={onChange}
               onBlur={onBlur}
               hasError={Boolean(errors.birthDate)}
+              style={[styles.input, styles.birthDateInput, { backgroundColor: theme.field }]}
             />
           )}
         />
-        {errors.birthDate && <Text style={styles.errorText}>{errors.birthDate.message}</Text>}
-      </View>
-
-      {/* 生年月日の公開範囲 */}
-      <View style={styles.field}>
-        <Text style={styles.label}>生年月日の公開範囲</Text>
+        <ThemedText type="small" themeColor="textSecondary">
+          ほかの人に見せる範囲
+        </ThemedText>
         <Controller
           control={control}
           name="birthDateVisibility"
           render={({ field: { onChange, value } }) => (
-            <View style={styles.chipRow}>
-              {BIRTH_DATE_VISIBILITY_OPTIONS.map((option) => {
-                const selected = value === option.value;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => onChange(option.value)}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <RadioGroup
+              label="生年月日の公開範囲"
+              options={BIRTH_DATE_VISIBILITY_OPTIONS}
+              value={value}
+              onChange={onChange}
+            />
           )}
         />
-      </View>
+      </Field>
 
       {/* 性別 */}
-      <View style={styles.field}>
-        <Text style={styles.label}>性別</Text>
+      <Field label="性別">
         <Controller
           control={control}
           name="gender"
           render={({ field: { onChange, value } }) => (
-            <View style={styles.chipRow}>
-              {GENDER_OPTIONS.map((option) => {
-                const selected = value === option.value;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => onChange(option.value)}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <RadioGroup label="性別" options={GENDER_OPTIONS} value={value} onChange={onChange} />
           )}
         />
-      </View>
+      </Field>
+
+      {/* ひとこと（自己紹介） */}
+      <Field
+        label="ひとこと"
+        hint={`${PROFILE_RULES.BIO_MAX_LENGTH}文字以内`}
+        error={errors.bio?.message}
+      >
+        <Controller
+          control={control}
+          name="bio"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextInput
+              accessibilityLabel="ひとこと"
+              style={[inputStyle, styles.textArea, errors.bio && styles.inputError]}
+              multiline
+              numberOfLines={4}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+            />
+          )}
+        />
+      </Field>
 
       {/* グループ候補に表示する */}
       <View style={styles.switchField}>
-        <Text style={styles.switchLabel}>友達の友達としてグループ候補に表示する</Text>
+        <ThemedText type="smallBold" style={styles.switchLabel}>
+          友達の友達としてグループ候補に表示する
+        </ThemedText>
         <Controller
           control={control}
           name="discoverable"
@@ -301,6 +305,7 @@ export default function ProfileEditScreen() {
               accessibilityLabel="友達の友達としてグループ候補に表示する"
               value={value}
               onValueChange={onChange}
+              trackColor={{ true: theme.accent }}
             />
           )}
         />
@@ -312,14 +317,18 @@ export default function ProfileEditScreen() {
           accessibilityLiveRegion="polite"
           style={[styles.statusBanner, styles.successBanner]}
         >
-          <Text style={styles.successBannerText}>プロフィールを更新しました</Text>
-          <TouchableOpacity
+          <ThemedText type="smallBold" style={[styles.bannerText, styles.successText]}>
+            プロフィールを更新しました
+          </ThemedText>
+          <Pressable
             accessibilityRole="button"
             style={styles.bannerActionButton}
             onPress={handleBack}
           >
-            <Text style={styles.successActionText}>前の画面に戻る</Text>
-          </TouchableOpacity>
+            <ThemedText type="smallBold" style={[styles.bannerAction, styles.successText]}>
+              前の画面に戻る
+            </ThemedText>
+          </Pressable>
         </View>
       )}
 
@@ -329,10 +338,10 @@ export default function ProfileEditScreen() {
           accessibilityLiveRegion="assertive"
           style={[styles.statusBanner, styles.errorBanner]}
         >
-          <Text style={styles.errorBannerText}>
+          <ThemedText type="smallBold" style={[styles.bannerText, styles.errorText]}>
             保存に失敗しました。時間をおいて再試行してください。
-          </Text>
-          <TouchableOpacity
+          </ThemedText>
+          <Pressable
             accessibilityRole="button"
             style={styles.bannerActionButton}
             onPress={() => {
@@ -340,38 +349,149 @@ export default function ProfileEditScreen() {
             }}
             disabled={updateMutation.isPending}
           >
-            <Text style={styles.errorActionText}>再試行</Text>
-          </TouchableOpacity>
+            <ThemedText type="smallBold" style={[styles.bannerAction, styles.errorText]}>
+              再試行
+            </ThemedText>
+          </Pressable>
         </View>
       )}
 
-      {/* 保存ボタン */}
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.saveButton, updateMutation.isPending && styles.buttonDisabled]}
+      <PrimaryButton
+        label="変更を保存"
+        loading={updateMutation.isPending}
         onPress={() => {
           void handleSubmit(onSubmit)();
         }}
-        disabled={updateMutation.isPending}
-      >
-        {updateMutation.isPending ? (
-          <ActivityIndicator color="#ffffff" />
-        ) : (
-          <Text style={styles.saveButtonText}>保存する</Text>
-        )}
-      </TouchableOpacity>
+      />
     </ScrollView>
   );
 }
 
+/** 項目の見出し・補足・エラーと入力欄 */
+function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <View style={styles.field}>
+      <ThemedText style={styles.label}>{label}</ThemedText>
+      {children}
+      {hint && (
+        <ThemedText type="small" themeColor="textSecondary">
+          {hint}
+        </ThemedText>
+      )}
+      {error && (
+        <ThemedText type="small" style={styles.errorText}>
+          {error}
+        </ThemedText>
+      )}
+    </View>
+  );
+}
+
+/** 丸いラジオボタンを横に並べる（折り返す） */
+function RadioGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.radioRow}>
+      {options.map((option) => {
+        const selected = value === option.value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            hitSlop={Spacing.one}
+            onPress={() => onChange(option.value)}
+            style={({ pressed }) => [styles.radio, pressed && styles.pressed]}
+          >
+            <View
+              style={[styles.radioDot, { backgroundColor: selected ? theme.accent : theme.field }]}
+            />
+            <ThemedText>{option.label}</ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function PrimaryButton({
+  label,
+  loading,
+  onPress,
+}: {
+  label: string;
+  loading: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: loading }}
+      disabled={loading}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.primaryButton,
+        { backgroundColor: theme.primary },
+        loading && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={theme.onPrimary} />
+      ) : (
+        <ThemedText themeColor="onPrimary" style={styles.primaryButtonText}>
+          {label}
+        </ThemedText>
+      )}
+    </Pressable>
+  );
+}
+
+function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.secondaryButton,
+        { backgroundColor: theme.field },
+        pressed && styles.pressed,
+      ]}
+    >
+      <ThemedText>{label}</ThemedText>
+    </Pressable>
+  );
+}
+
+// TODO(#14): 保存結果のバナー・エラーの色も、テーマの整備にあわせて共通テーマに移す
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f8f9fa',
-  },
   content: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.six,
+    gap: Spacing.four,
   },
   center: {
     flex: 1,
@@ -381,39 +501,93 @@ const styles = StyleSheet.create({
   stateContainer: {
     flex: 1,
     justifyContent: 'center',
-    padding: 24,
-    backgroundColor: '#f8f9fa',
-    gap: 12,
+    padding: Spacing.four,
+    gap: Spacing.three,
   },
   stateMessage: {
-    fontSize: 15,
-    lineHeight: 22,
     textAlign: 'center',
-    color: '#495057',
-    marginBottom: 8,
+    marginBottom: Spacing.two,
   },
-  secondaryButton: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#ced4da',
-    borderRadius: 8,
-    paddingVertical: 12,
+  avatarSection: {
     alignItems: 'center',
+    // 「アバターを編集」が枠の下にはみ出す分
+    marginBottom: Spacing.three,
   },
-  secondaryButtonText: {
-    color: '#495057',
-    fontSize: 15,
-    fontWeight: '600',
+  avatarFrame: {
+    width: '85%',
+    aspectRatio: 354 / 252,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  statusBanner: {
-    borderRadius: 8,
+  avatarEditButton: {
+    position: 'absolute',
+    bottom: -Spacing.three,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+  },
+  field: {
+    gap: Spacing.two,
+  },
+  label: {
+    fontWeight: 600,
+  },
+  input: {
+    borderRadius: 10,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
+    fontSize: 16,
+  },
+  // BirthDateField の枠線を消す（エラーのときの枠線は BirthDateField が付ける）
+  birthDateInput: {
+    borderWidth: 0,
+  },
+  inputError: {
     borderWidth: 1,
-    padding: 12,
-    marginBottom: 8,
+    borderColor: '#DC2626',
+  },
+  textArea: {
+    minHeight: 90,
+    textAlignVertical: 'top',
+  },
+  errorText: {
+    color: '#DC2626',
+  },
+  radioRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: Spacing.four,
+    rowGap: Spacing.two,
+  },
+  radio: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  radioDot: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+  },
+  switchField: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: Spacing.three,
+  },
+  switchLabel: {
+    flex: 1,
+  },
+  statusBanner: {
+    borderRadius: 10,
+    borderWidth: 1,
+    padding: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
   },
   successBanner: {
     backgroundColor: '#ebfbee',
@@ -423,122 +597,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff5f5',
     borderColor: '#ffa8a8',
   },
-  successBannerText: {
+  bannerText: {
     flex: 1,
-    color: '#2b8a3e',
-    fontSize: 14,
-    fontWeight: '600',
   },
-  errorBannerText: {
-    flex: 1,
-    color: '#c92a2a',
-    fontSize: 14,
-    fontWeight: '600',
+  successText: {
+    color: '#2b8a3e',
   },
   bannerActionButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
   },
-  successActionText: {
-    color: '#2b8a3e',
-    fontSize: 14,
-    fontWeight: 'bold',
+  bannerAction: {
     textDecorationLine: 'underline',
   },
-  errorActionText: {
-    color: '#c92a2a',
-    fontSize: 14,
-    fontWeight: 'bold',
-    textDecorationLine: 'underline',
-  },
-  heading: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: '#212529',
-  },
-  field: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 6,
-    color: '#495057',
-  },
-  input: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#ced4da',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: '#212529',
-  },
-  inputError: {
-    borderColor: '#fa5252',
-  },
-  textArea: {
-    minHeight: 90,
-    textAlignVertical: 'top',
-  },
-  errorText: {
-    color: '#fa5252',
-    fontSize: 12,
-    marginTop: 4,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#ced4da',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  chipSelected: {
-    backgroundColor: '#228be6',
-    borderColor: '#228be6',
-  },
-  chipText: {
-    fontSize: 14,
-    color: '#495057',
-  },
-  chipTextSelected: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  switchField: {
-    flexDirection: 'row',
+  primaryButton: {
+    alignSelf: 'center',
+    width: '70%',
+    paddingVertical: Spacing.three,
+    borderRadius: 999,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-    gap: 12,
+    marginTop: Spacing.three,
   },
-  switchLabel: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#495057',
+  primaryButtonText: {
+    fontWeight: 700,
   },
-  saveButton: {
-    backgroundColor: '#228be6',
-    borderRadius: 8,
-    paddingVertical: 14,
+  secondaryButton: {
+    borderRadius: 999,
+    paddingVertical: Spacing.three,
     alignItems: 'center',
-    marginTop: 12,
   },
-  buttonDisabled: {
+  disabled: {
     opacity: 0.6,
   },
-  saveButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: 'bold',
+  pressed: {
+    opacity: 0.75,
   },
 });

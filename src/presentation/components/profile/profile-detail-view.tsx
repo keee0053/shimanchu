@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import type { IslandType } from '@/domain/entities/island';
+import type { UserProfileView } from '@/domain/entities/profile';
 import {
   formatBirthDateJa,
   formatRelativeUpdatedAt,
@@ -23,14 +25,11 @@ type ProfileDetailViewProps = {
 };
 
 /**
- * 自分・他人共通のプロフィール表示ビュー（#23）。
- * - 島を公開していない相手（presence === null）は「今いる島」欄を出さない（#63）
- * - 生年月日と年齢は本人が選んだ公開範囲どおりに表示する
- * - 自分のときだけ「プロフィールを編集」「アバターを編集」ボタンを出す
+ * 自分・他人共通のプロフィール表示画面用ビュー（#23）。
+ * 画面全体の読み込み・エラー表示とスクロールを担当する
  */
 export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
   const { query, isMe, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
-  const { today } = useJstToday();
 
   if (query.isError && query.data === undefined) {
     return (
@@ -49,7 +48,87 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
     return <StateMessage message="プロフィールが見つかりませんでした。" />;
   }
 
-  const profile = query.data;
+  return (
+    <ThemedView style={styles.container}>
+      <SafeAreaView edges={['bottom']} style={styles.container}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.scrollContent}
+        >
+          <ProfileDetailBody
+            profile={query.data}
+            isMe={isMe}
+            effectivePresence={effectivePresence}
+            displayedIsland={displayedIsland}
+          />
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+/**
+ * マイページなど既存の ScrollView の中に埋め込むためのプロフィールカード群（#23）。
+ * 読み込み中やエラー時も親画面の設定・ログアウト欄を隠さず、カード枠内で案内する
+ */
+export function ProfileDetailCards({ userId }: ProfileDetailViewProps) {
+  const { query, isMe, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
+
+  if (query.isError && query.data === undefined) {
+    return (
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <ThemedText themeColor="textSecondary">
+          プロフィールを読み込めませんでした。通信状況を確認して、もう一度お試しください。
+        </ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void query.refetch()}
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+        </Pressable>
+      </ThemedView>
+    );
+  }
+
+  if (query.isPending || query.data === undefined) {
+    return (
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <ActivityIndicator />
+      </ThemedView>
+    );
+  }
+
+  if (query.data === null) {
+    return (
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <ThemedText themeColor="textSecondary">プロフィールが見つかりませんでした。</ThemedText>
+      </ThemedView>
+    );
+  }
+
+  return (
+    <ProfileDetailBody
+      profile={query.data}
+      isMe={isMe}
+      effectivePresence={effectivePresence}
+      displayedIsland={displayedIsland}
+    />
+  );
+}
+
+function ProfileDetailBody({
+  profile,
+  isMe,
+  effectivePresence,
+  displayedIsland,
+}: {
+  profile: UserProfileView;
+  isMe: boolean;
+  effectivePresence: UserProfileView['presence'];
+  displayedIsland: IslandType | null;
+}) {
+  const { today } = useJstToday();
   const { birthDate, age } = resolveVisibleBirthDateAndAge({
     birthDate: profile.birthDate,
     age: profile.age,
@@ -65,84 +144,75 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
         : null;
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['bottom']} style={styles.container}>
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={styles.content}
-        >
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <View style={styles.headerRow}>
-              <ProfileImage imagePath={profile.imagePath} size={84} />
-              <AvatarPixelCanvas
-                config={profile.avatarConfig}
-                mode={displayedIsland === 'drifting' ? 'drifting' : 'standing'}
-                size={40}
-              />
-            </View>
+    <View style={styles.cards}>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <View style={styles.headerRow}>
+          <ProfileImage imagePath={profile.imagePath} size={84} />
+          <AvatarPixelCanvas
+            config={profile.avatarConfig}
+            mode={displayedIsland === 'drifting' ? 'drifting' : 'standing'}
+            size={40}
+          />
+        </View>
 
-            <View style={styles.identity}>
-              <ThemedText type="subtitle">{profile.displayName}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                @{profile.publicId}
+        <View style={styles.identity}>
+          <ThemedText type="subtitle">{profile.displayName}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            @{profile.publicId}
+          </ThemedText>
+        </View>
+
+        {isMe && (
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/profile-edit')}
+              style={({ pressed }) => [
+                styles.actionButton,
+                styles.primaryButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <ThemedText type="smallBold" style={styles.primaryButtonText}>
+                プロフィールを編集
               </ThemedText>
-            </View>
+            </Pressable>
 
-            {isMe && (
-              <View style={styles.actions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/profile-edit')}
-                  style={({ pressed }) => [
-                    styles.actionButton,
-                    styles.primaryButton,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <ThemedText type="smallBold" style={styles.primaryButtonText}>
-                    プロフィールを編集
-                  </ThemedText>
-                </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/avatar-edit')}
+              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
+            >
+              <ThemedView type="backgroundSelected" style={styles.secondaryButtonInner}>
+                <ThemedText type="smallBold">アバターを編集</ThemedText>
+              </ThemedView>
+            </Pressable>
+          </View>
+        )}
+      </ThemedView>
 
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/avatar-edit')}
-                  style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-                >
-                  <ThemedView type="backgroundSelected" style={styles.secondaryButtonInner}>
-                    <ThemedText type="smallBold">アバターを編集</ThemedText>
-                  </ThemedView>
-                </Pressable>
-              </View>
-            )}
-          </ThemedView>
+      {displayedIsland && effectivePresence && (
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <ThemedText type="small" themeColor="textSecondary">
+            今いる島
+          </ThemedText>
+          <View style={styles.islandRow}>
+            <ThemedText type="smallBold">{ISLAND_LABELS[displayedIsland].label}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {formatRelativeUpdatedAt(effectivePresence.updatedAt)}
+            </ThemedText>
+          </View>
+        </ThemedView>
+      )}
 
-          {displayedIsland && effectivePresence && (
-            <ThemedView type="backgroundElement" style={styles.card}>
-              <ThemedText type="small" themeColor="textSecondary">
-                今いる島
-              </ThemedText>
-              <View style={styles.islandRow}>
-                <ThemedText type="smallBold">{ISLAND_LABELS[displayedIsland].label}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {formatRelativeUpdatedAt(effectivePresence.updatedAt)}
-                </ThemedText>
-              </View>
-            </ThemedView>
-          )}
-
-          <ThemedView type="backgroundElement" style={styles.card}>
-            <DetailRow label="自己紹介" value={profile.bio || '未設定'} />
-            {profile.gender !== 'unspecified' && (
-              <DetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
-            )}
-            {birthDateAndAgeText && (
-              <DetailRow label="生年月日・年齢" value={birthDateAndAgeText} />
-            )}
-          </ThemedView>
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <DetailRow label="自己紹介" value={profile.bio || '未設定'} />
+        {profile.gender !== 'unspecified' && (
+          <DetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
+        )}
+        {birthDateAndAgeText && <DetailRow label="生年月日・年齢" value={birthDateAndAgeText} />}
+      </ThemedView>
+    </View>
   );
 }
 
@@ -162,8 +232,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
+  scrollContent: {
     padding: Spacing.four,
+  },
+  cards: {
     gap: Spacing.three,
   },
   card: {

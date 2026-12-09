@@ -42,7 +42,7 @@ export const supabaseProfileRepository: ProfileRepository = {
     const [profileRes, birthdayRes] = await Promise.all([
       supabase
         .from('profiles')
-        .select('id, public_id, display_name, bio, birth_date_visibility, gender, discoverable')
+        .select('id, public_id, display_name, bio, birth_date_visibility, gender, discoverable, deletion_requested_at')
         .eq('id', userId)
         .maybeSingle(),
       supabase.from('profile_birthdays').select('birth_date').eq('id', userId).maybeSingle(),
@@ -61,6 +61,7 @@ export const supabaseProfileRepository: ProfileRepository = {
       birthDateVisibility: parseBirthDateVisibility(profileRes.data.birth_date_visibility),
       gender: parseGender(profileRes.data.gender),
       discoverable: profileRes.data.discoverable,
+      deletionRequestedAt: profileRes.data.deletion_requested_at,
     };
   },
 

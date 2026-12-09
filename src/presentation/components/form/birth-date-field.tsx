@@ -1,6 +1,15 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
 import {
   type DateParts,
@@ -20,6 +29,8 @@ type BirthDateFieldProps = {
   onChange: (value: string) => void;
   onBlur?: () => void;
   hasError?: boolean;
+  /** 入力欄の見た目を画面に合わせて上書きする（エラーの枠線より前に当てる） */
+  style?: StyleProp<ViewStyle>;
 };
 
 // ピッカーとは端末のタイムゾーンの Date でやりとりし、年月日だけを取り出す
@@ -44,7 +55,13 @@ function formatLabel(value: string): string | null {
  * 生年月日の入力（日付ピッカー。範囲は120年前〜18年前の今日）
  * iOS は下から出るシートでホイール、Android はダイアログ、Web は YYYY-MM-DD の文字入力
  */
-export function BirthDateField({ value, onChange, onBlur, hasError = false }: BirthDateFieldProps) {
+export function BirthDateField({
+  value,
+  onChange,
+  onBlur,
+  hasError = false,
+  style,
+}: BirthDateFieldProps) {
   const theme = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   // 日付が変わったら選べる範囲も変える（送信時のスキーマの判定とそろえる）
@@ -65,7 +82,7 @@ export function BirthDateField({ value, onChange, onBlur, hasError = false }: Bi
         value={value}
         onChangeText={onChange}
         onBlur={onBlur}
-        style={[styles.field, { color: theme.text }, hasError && styles.fieldError]}
+        style={[styles.field, { color: theme.text }, style, hasError && styles.fieldError]}
       />
     );
   }
@@ -90,6 +107,7 @@ export function BirthDateField({ value, onChange, onBlur, hasError = false }: Bi
         }}
         style={({ pressed }) => [
           styles.field,
+          style,
           hasError && styles.fieldError,
           pressed && styles.pressed,
         ]}

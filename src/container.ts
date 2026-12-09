@@ -8,6 +8,7 @@ import { createSaveRegisteredPlace } from '@/application/save-registered-place';
 import { createUpdateMyLocation } from '@/application/update-my-location';
 import { createUploadProfileImage } from '@/application/upload-profile-image';
 import type { AccountRepository } from '@/domain/repositories/account-repository';
+import type { AccountDeletionRepository } from '@/domain/repositories/account-deletion-repository';
 import type { AuthRepository } from '@/domain/repositories/auth-repository';
 import type { AvatarRepository } from '@/domain/repositories/avatar-repository';
 import type { FriendRepository } from '@/domain/repositories/friend-repository';
@@ -16,6 +17,7 @@ import type { GroupRepository } from '@/domain/repositories/group-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
 import type { PresenceRepository } from '@/domain/repositories/presence-repository';
+import type { PresenceSettingsRepository } from '@/domain/repositories/presence-settings-repository';
 import type {
   ProfileImagePickerRepository,
   ProfileImageStorageRepository,
@@ -26,6 +28,7 @@ import { PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/infrastructure/location/consta
 import { expoLocationRepository } from '@/infrastructure/location/expo-location-repository';
 import { expoProfileImagePickerRepository } from '@/infrastructure/media/expo-profile-image-picker-repository';
 import { supabaseAccountRepository } from '@/infrastructure/supabase/account-repository';
+import { supabaseAccountDeletionRepository } from '@/infrastructure/supabase/account-deletion-repository';
 import {
   isAuthCallbackUrl,
   supabaseAuthRepository,
@@ -35,12 +38,15 @@ import { supabaseFriendRepository } from '@/infrastructure/supabase/friend-repos
 import { supabaseGroupInvitationRepository } from '@/infrastructure/supabase/group-invitation-repository';
 import { supabaseGroupRepository } from '@/infrastructure/supabase/group-repository';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
+import { supabasePresenceSettingsRepository } from '@/infrastructure/supabase/presence-settings-repository';
 import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profile-image-repository';
 import { supabaseProfileRepository } from '@/infrastructure/supabase/profile-repository';
 
 export const locationRepository: LocationRepository = expoLocationRepository;
 export const placeRepository: PlaceRepository = secureStorePlaceRepository;
 export const presenceRepository: PresenceRepository = supabasePresenceRepository;
+export const presenceSettingsRepository: PresenceSettingsRepository =
+  supabasePresenceSettingsRepository;
 
 export const updateMyLocation = createUpdateMyLocation({
   locationRepository,
@@ -76,6 +82,8 @@ export const removeProfileImage = createRemoveProfileImage({
 export const authRepository: AuthRepository = supabaseAuthRepository;
 export { isAuthCallbackUrl };
 export const accountRepository: AccountRepository = supabaseAccountRepository;
+export const accountDeletionRepository: AccountDeletionRepository =
+  supabaseAccountDeletionRepository;
 export const avatarRepository: AvatarRepository = supabaseAvatarRepository;
 export const profileRepository: ProfileRepository = supabaseProfileRepository;
 export const groupRepository: GroupRepository = supabaseGroupRepository;
