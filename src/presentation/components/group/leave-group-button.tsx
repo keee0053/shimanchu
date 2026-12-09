@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { confirmAction } from '@/presentation/components/confirm-dialog';
 import { FormErrorText } from '@/presentation/components/form/form-field';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Spacing } from '@/presentation/constants/theme';
@@ -34,24 +35,23 @@ export function LeaveGroupButton({
         : isOwner
           ? 'オーナーは、一番古くから参加しているメンバーに自動で譲られます。もう一度参加するには、メンバーから招待してもらう必要があります。'
           : 'もう一度参加するには、メンバーから招待してもらう必要があります。';
-    Alert.alert(`「${groupName}」から退出しますか？`, detail, [
-      { text: 'キャンセル', style: 'cancel' },
-      {
-        text: '退出する',
-        style: 'destructive',
-        onPress: () => {
-          setMessage(null);
-          leave.mutate(undefined, {
-            // ホームに戻る。ホームでは残りのグループが開く
-            onSuccess: () => router.back(),
-            onError: () =>
-              setMessage(
-                'グループから退出できませんでした。通信状況を確認して、もう一度お試しください。',
-              ),
-          });
-        },
+    confirmAction({
+      title: `「${groupName}」から退出しますか？`,
+      message: detail,
+      confirmLabel: '退出する',
+      destructive: true,
+      onConfirm: () => {
+        setMessage(null);
+        leave.mutate(undefined, {
+          // ホームに戻る。ホームでは残りのグループが開く
+          onSuccess: () => router.back(),
+          onError: () =>
+            setMessage(
+              'グループから退出できませんでした。通信状況を確認して、もう一度お試しください。',
+            ),
+        });
       },
-    ]);
+    });
   };
 
   return (

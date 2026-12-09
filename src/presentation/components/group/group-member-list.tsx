@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { GroupMember } from '@/domain/entities/group';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
+import { confirmAction } from '@/presentation/components/confirm-dialog';
 import { FormErrorText } from '@/presentation/components/form/form-field';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
@@ -28,50 +29,38 @@ export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMe
 
   const handleTransfer = (member: GroupMember) => {
     if (busy) return;
-    Alert.alert(
-      `${member.displayName}をオーナーにしますか？`,
-      'あなたはメンバーになり、グループ名の変更やメンバーの削除ができなくなります。',
-      [
-        { text: 'キャンセル', style: 'cancel' },
-        {
-          text: 'オーナーにする',
-          onPress: () => {
-            setMessage(null);
-            transfer.mutate(member.userId, {
-              onError: () =>
-                setMessage(
-                  'オーナーを譲れませんでした。通信状況を確認して、もう一度お試しください。',
-                ),
-            });
-          },
-        },
-      ],
-    );
+    confirmAction({
+      title: `${member.displayName}をオーナーにしますか？`,
+      message: 'あなたはメンバーになり、グループ名の変更やメンバーの削除ができなくなります。',
+      confirmLabel: 'オーナーにする',
+      onConfirm: () => {
+        setMessage(null);
+        transfer.mutate(member.userId, {
+          onError: () =>
+            setMessage('オーナーを譲れませんでした。通信状況を確認して、もう一度お試しください。'),
+        });
+      },
+    });
   };
 
   const handleRemove = (member: GroupMember) => {
     if (busy) return;
     // 誤操作を防ぐため、確認してから削除する（#66）
-    Alert.alert(
-      `${member.displayName}をグループから削除しますか？`,
-      '削除した人は、メンバーの誰でもあとからもう一度招待できます。',
-      [
-        { text: 'キャンセル', style: 'cancel' },
-        {
-          text: '削除する',
-          style: 'destructive',
-          onPress: () => {
-            setMessage(null);
-            remove.mutate(member.userId, {
-              onError: () =>
-                setMessage(
-                  'メンバーを削除できませんでした。通信状況を確認して、もう一度お試しください。',
-                ),
-            });
-          },
-        },
-      ],
-    );
+    confirmAction({
+      title: `${member.displayName}をグループから削除しますか？`,
+      message: '削除した人は、メンバーの誰でもあとからもう一度招待できます。',
+      confirmLabel: '削除する',
+      destructive: true,
+      onConfirm: () => {
+        setMessage(null);
+        remove.mutate(member.userId, {
+          onError: () =>
+            setMessage(
+              'メンバーを削除できませんでした。通信状況を確認して、もう一度お試しください。',
+            ),
+        });
+      },
+    });
   };
 
   return (
