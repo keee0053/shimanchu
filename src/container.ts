@@ -17,6 +17,7 @@ import type { GroupRepository } from '@/domain/repositories/group-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
 import type { PresenceRepository } from '@/domain/repositories/presence-repository';
+import type { PresenceSettingsRepository } from '@/domain/repositories/presence-settings-repository';
 import type {
   ProfileImagePickerRepository,
   ProfileImageStorageRepository,
@@ -37,12 +38,15 @@ import { supabaseFriendRepository } from '@/infrastructure/supabase/friend-repos
 import { supabaseGroupInvitationRepository } from '@/infrastructure/supabase/group-invitation-repository';
 import { supabaseGroupRepository } from '@/infrastructure/supabase/group-repository';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
+import { supabasePresenceSettingsRepository } from '@/infrastructure/supabase/presence-settings-repository';
 import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profile-image-repository';
 import { supabaseProfileRepository } from '@/infrastructure/supabase/profile-repository';
 
 export const locationRepository: LocationRepository = expoLocationRepository;
 export const placeRepository: PlaceRepository = secureStorePlaceRepository;
 export const presenceRepository: PresenceRepository = supabasePresenceRepository;
+export const presenceSettingsRepository: PresenceSettingsRepository =
+  supabasePresenceSettingsRepository;
 
 export const updateMyLocation = createUpdateMyLocation({
   locationRepository,
