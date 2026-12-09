@@ -57,21 +57,17 @@ export default function PresenceSettingsScreen() {
 
   const { friends, shareWithNonFriends, nonFriendMembers } = settings.data;
 
-  const handleToggleFriend = (friendId: string, sharePresence: boolean) => {
+  const handleToggleFriend = async (friendId: string, sharePresence: boolean) => {
     if (pendingFriendIds.includes(friendId)) return;
     setErrorMessage(null);
     setPendingFriendIds((ids) => [...ids, friendId]);
-    updateFriendSharePresence.mutate(
-      { friendId, sharePresence },
-      {
-        onError: () => {
-          setErrorMessage('友達への公開設定を更新できませんでした。もう一度お試しください。');
-        },
-        onSettled: () => {
-          setPendingFriendIds((ids) => ids.filter((id) => id !== friendId));
-        },
-      },
-    );
+    try {
+      await updateFriendSharePresence.mutateAsync({ friendId, sharePresence });
+    } catch {
+      setErrorMessage('友達への公開設定を更新できませんでした。もう一度お試しください。');
+    } finally {
+      setPendingFriendIds((ids) => ids.filter((id) => id !== friendId));
+    }
   };
 
   const handleSelectGlobalNonFriend = (value: boolean) => {
@@ -84,21 +80,17 @@ export default function PresenceSettingsScreen() {
     });
   };
 
-  const handleSelectMemberOverride = (targetUserId: string, visible: boolean | null) => {
+  const handleSelectMemberOverride = async (targetUserId: string, visible: boolean | null) => {
     if (pendingMemberIds.includes(targetUserId)) return;
     setErrorMessage(null);
     setPendingMemberIds((ids) => [...ids, targetUserId]);
-    updateNonFriendOverride.mutate(
-      { targetUserId, visible },
-      {
-        onError: () => {
-          setErrorMessage('個別の設定を更新できませんでした。もう一度お試しください。');
-        },
-        onSettled: () => {
-          setPendingMemberIds((ids) => ids.filter((id) => id !== targetUserId));
-        },
-      },
-    );
+    try {
+      await updateNonFriendOverride.mutateAsync({ targetUserId, visible });
+    } catch {
+      setErrorMessage('個別の設定を更新できませんでした。もう一度お試しください。');
+    } finally {
+      setPendingMemberIds((ids) => ids.filter((id) => id !== targetUserId));
+    }
   };
 
   const globalStatusText =

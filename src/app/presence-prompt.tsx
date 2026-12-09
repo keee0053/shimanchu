@@ -20,7 +20,11 @@ export default function PresencePromptModal() {
     setErrorMessage(null);
     updateShareWithNonFriends.mutate(shareWithNonFriends, {
       onSuccess: () => {
-        router.back();
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace('/');
+        }
       },
       onError: () => {
         setErrorMessage('設定を保存できませんでした。通信状況を確認して、もう一度お試しください。');

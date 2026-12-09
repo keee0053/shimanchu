@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -54,6 +54,7 @@ export default function HomeScreen() {
 /** 開いているグループの島（#32） */
 function GroupIslandHome({ group }: { group: Group }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
+  const isFocused = useIsFocused();
   const authGeneration = useAuthStore((s) => s.generation);
   const presenceSettings = usePresenceSettings();
   // 大きく表示している島。null のときは全体を表示する
@@ -62,6 +63,7 @@ function GroupIslandHome({ group }: { group: Group }) {
 
   useEffect(() => {
     if (
+      !isFocused ||
       !myUserId ||
       !members.data ||
       !presenceSettings.data ||
@@ -81,7 +83,7 @@ function GroupIslandHome({ group }: { group: Group }) {
       promptedAuthGenerations.add(authGeneration);
       router.push('/presence-prompt');
     }
-  }, [authGeneration, members.data, myUserId, presenceSettings.data]);
+  }, [authGeneration, isFocused, members.data, myUserId, presenceSettings.data]);
 
   const openPreview = (member: GroupMember) =>
     router.push({ pathname: '/users/[userId]/preview', params: { userId: member.userId } });

@@ -10,6 +10,12 @@ import { buildNonFriendPresenceMembers } from '@/domain/services/presence-settin
 import { supabase } from './client';
 import { findCurrentUserId } from './current-user';
 
+async function assertCurrentUser(userId: string): Promise<void> {
+  if ((await findCurrentUserId()) !== userId) {
+    throw new Error('ログイン状態が変わったため保存できませんでした。');
+  }
+}
+
 export const supabasePresenceSettingsRepository: PresenceSettingsRepository = {
   async findSettings(): Promise<PresenceSettings> {
     const userId = await findCurrentUserId();
@@ -93,9 +99,7 @@ export const supabasePresenceSettingsRepository: PresenceSettingsRepository = {
     friendId: string,
     sharePresence: boolean,
   ): Promise<void> {
-    if ((await findCurrentUserId()) !== userId) {
-      return;
-    }
+    await assertCurrentUser(userId);
 
     const { error } = await supabase
       .from('friendships')
@@ -107,9 +111,7 @@ export const supabasePresenceSettingsRepository: PresenceSettingsRepository = {
   },
 
   async updateShareWithNonFriends(userId: string, shareWithNonFriends: boolean): Promise<void> {
-    if ((await findCurrentUserId()) !== userId) {
-      return;
-    }
+    await assertCurrentUser(userId);
 
     const { error } = await supabase
       .from('group_presence_settings')
@@ -129,9 +131,7 @@ export const supabasePresenceSettingsRepository: PresenceSettingsRepository = {
     targetUserId: string,
     visible: boolean | null,
   ): Promise<void> {
-    if ((await findCurrentUserId()) !== userId) {
-      return;
-    }
+    await assertCurrentUser(userId);
 
     // 削除ポリシーがないため、全体の設定に戻すときも visible = null で upsert する（#67）
     const { error } = await supabase
