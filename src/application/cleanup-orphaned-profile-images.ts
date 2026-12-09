@@ -4,7 +4,7 @@ import { findOrphanedProfileImagePaths } from '@/domain/services/profile-image';
 type CleanupOrphanedProfileImagesDeps = {
   storageRepository: Pick<
     ProfileImageStorageRepository,
-    'findMyActiveProfileImagePath' | 'listMyProfileImagePaths' | 'deleteProfileImages'
+    'findMyActiveProfileImagePath' | 'listMyProfileImages' | 'deleteProfileImages'
   >;
 };
 
@@ -20,9 +20,9 @@ export function createCleanupOrphanedProfileImages(deps: CleanupOrphanedProfileI
       return { deletedPaths: [] };
     }
 
-    const storedPaths = await deps.storageRepository.listMyProfileImagePaths(active.userId);
+    const storedImages = await deps.storageRepository.listMyProfileImages(active.userId);
     const orphanedPaths = findOrphanedProfileImagePaths(
-      storedPaths,
+      storedImages,
       active.imagePath,
       active.userId,
     );

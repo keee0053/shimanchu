@@ -62,3 +62,11 @@ export type PreparedProfileImage = {
   width: number;
   height: number;
 };
+
+/**
+ * Storage バケット上のプロフィール画像メタ情報
+ */
+export type StoredProfileImage = {
+  path: string;
+  createdAt: string | null;
+};

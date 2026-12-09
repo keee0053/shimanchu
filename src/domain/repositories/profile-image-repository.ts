@@ -3,6 +3,7 @@ import type {
   PreparedProfileImage,
   ProfileImageCropRect,
   ProfileImageMimeType,
+  StoredProfileImage,
 } from '../entities/profile-image';
 
 export type UploadProfileImageInput = {
@@ -31,6 +32,6 @@ export type ProfileImageStorageRepository = {
   findMyActiveProfileImagePath(): Promise<
     { exists: true; userId: string; imagePath: string | null } | { exists: false }
   >;
-  listMyProfileImagePaths(userId: string): Promise<string[]>;
+  listMyProfileImages(userId: string): Promise<StoredProfileImage[]>;
   deleteProfileImages(imagePaths: string[]): Promise<void>;
 };

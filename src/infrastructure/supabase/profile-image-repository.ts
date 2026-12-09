@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import type { StoredProfileImage } from '@/domain/entities/profile-image';
 import type {
   ProfileImageStorageRepository,
   UploadProfileImageInput,
@@ -139,12 +140,12 @@ export const supabaseProfileImageRepository: ProfileImageStorageRepository = {
     return { exists: true, userId, imagePath: data.image_path };
   },
 
-  async listMyProfileImagePaths(userId: string): Promise<string[]> {
+  async listMyProfileImages(userId: string): Promise<StoredProfileImage[]> {
     if ((await requireCurrentUserId()) !== userId) {
       return [];
     }
 
-    const paths: string[] = [];
+    const images: StoredProfileImage[] = [];
     for (let offset = 0; ; offset += STORAGE_PAGE_LIMIT) {
       const { data, error } = await supabase.storage
         .from(PROFILE_IMAGE_BUCKET)
@@ -159,7 +160,10 @@ export const supabaseProfileImageRepository: ProfileImageStorageRepository = {
 
       for (const item of data) {
         if (item.id !== null && item.name) {
-          paths.push(`${userId}/${item.name}`);
+          images.push({
+            path: `${userId}/${item.name}`,
+            createdAt: item.created_at ?? null,
+          });
         }
       }
 
@@ -168,7 +172,7 @@ export const supabaseProfileImageRepository: ProfileImageStorageRepository = {
       }
     }
 
-    return paths;
+    return images;
   },
 
   async deleteProfileImages(imagePaths: string[]): Promise<void> {
