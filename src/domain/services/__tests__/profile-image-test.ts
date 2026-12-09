@@ -10,6 +10,7 @@ import {
   calculateProfileImageResize,
   convertSquareCropBoxToImageRect,
   createInitialSquareCropBox,
+  findOrphanedProfileImagePaths,
   isAllowedProfileImageMimeType,
   isValidProfileImagePath,
   isValidProfileImageSize,
@@ -245,4 +246,47 @@ describe('切り抜き枠の計算（calculateFittedImageSize / createInitialSqu
       ).toEqual(expected);
     },
   );
+});
+
+describe('findOrphanedProfileImagePaths', () => {
+  it.each<{
+    name: string;
+    storedPaths: string[];
+    activeImagePath: string | null;
+    expected: string[];
+  }>([
+    {
+      name: '参照中の画像だけを除外して孤立ファイルを返す',
+      storedPaths: ['user-1/active.jpg', 'user-1/orphan-1.png', 'user-1/orphan-2.webp'],
+      activeImagePath: 'user-1/active.jpg',
+      expected: ['user-1/orphan-1.png', 'user-1/orphan-2.webp'],
+    },
+    {
+      name: 'activeImagePath が null のときは自分の有効なファイルをすべて返す',
+      storedPaths: ['user-1/orphan-1.jpg', 'user-1/orphan-2.png'],
+      activeImagePath: null,
+      expected: ['user-1/orphan-1.jpg', 'user-1/orphan-2.png'],
+    },
+    {
+      name: '別ユーザーや不正パスを除外し、重複をまとめる',
+      storedPaths: [
+        'user-1/orphan-1.jpg',
+        'user-1/orphan-1.jpg',
+        'user-2/other.jpg',
+        'user-1/../secret.jpg',
+        'user-1/nested/file.jpg',
+        'user-1/active.jpg',
+      ],
+      activeImagePath: 'user-1/active.jpg',
+      expected: ['user-1/orphan-1.jpg'],
+    },
+    {
+      name: '空配列のときは空配列を返す',
+      storedPaths: [],
+      activeImagePath: 'user-1/active.jpg',
+      expected: [],
+    },
+  ])('$name', ({ storedPaths, activeImagePath, expected }) => {
+    expect(findOrphanedProfileImagePaths(storedPaths, activeImagePath, 'user-1')).toEqual(expected);
+  });
 });

@@ -253,3 +253,26 @@ export function convertSquareCropBoxToImageRect(params: {
     height: side,
   };
 }
+
+/**
+ * 自分のフォルダ内にあるファイル一覧から、現在 DB で参照中の画像以外の孤立ファイルパスを抽出する（#93）。
+ * 別ユーザーや不正な形式のパスは安全のため削除対象に含めない。
+ */
+export function findOrphanedProfileImagePaths(
+  storedPaths: readonly string[],
+  activeImagePath: string | null,
+  userId: string,
+): string[] {
+  const seen = new Set<string>();
+  const orphaned: string[] = [];
+
+  for (const path of storedPaths) {
+    if (path === activeImagePath || !isValidProfileImagePath(path, userId) || seen.has(path)) {
+      continue;
+    }
+    seen.add(path);
+    orphaned.push(path);
+  }
+
+  return orphaned;
+}
