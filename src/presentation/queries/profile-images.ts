@@ -4,6 +4,8 @@ import type { RemoveProfileImageUseCaseInput } from '@/application/remove-profil
 import type { UploadProfileImageUseCaseInput } from '@/application/upload-profile-image';
 import { profileImageStorageRepository, removeProfileImage, uploadProfileImage } from '@/container';
 
+import { profileKeys } from './profiles';
+
 const SIGNED_URL_STALE_TIME_MS = 50 * 60 * 1000;
 const SIGNED_URL_GC_TIME_MS = 55 * 60 * 1000;
 
@@ -49,6 +51,9 @@ export function useUploadProfileImage() {
           exact: true,
         });
       }
+      if (variables.updateProfileRecord) {
+        void queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      }
     },
   });
 }
@@ -70,6 +75,9 @@ export function useRemoveProfileImage() {
           queryKey: profileImageKeys.signedUrl(deletedPath),
           exact: true,
         });
+      }
+      if (variables.updateProfileRecord) {
+        void queryClient.invalidateQueries({ queryKey: profileKeys.all });
       }
     },
   });

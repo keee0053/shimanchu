@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { avatarRepository } from '@/container';
 import type { AvatarConfig } from '@/domain/entities/avatar';
 
+import { profileKeys } from './profiles';
+
 export const avatarKeys = {
   all: ['avatar'] as const,
   mine: () => ['avatar', 'mine'] as const,
@@ -24,6 +26,7 @@ export function useUpdateMyAvatarConfig() {
     mutationFn: (config: AvatarConfig) => avatarRepository.updateMine(config),
     onSuccess: (_result, config) => {
       queryClient.setQueryData(avatarKeys.mine(), config);
+      void queryClient.invalidateQueries({ queryKey: profileKeys.all });
     },
   });
 }

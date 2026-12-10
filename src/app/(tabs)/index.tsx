@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useIsFocused } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Group, GroupMember } from '@/domain/entities/group';
 import type { IslandType } from '@/domain/entities/island';
+import { shouldPromptNonFriendPresence } from '@/domain/services/presence-settings';
 import { FocusedIsland } from '@/presentation/components/island/focused-island';
 import { GroupIslandScene } from '@/presentation/components/island/group-island-scene';
 import { MemberList } from '@/presentation/components/island/member-list';
@@ -14,6 +15,11 @@ import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
+import { usePresenceSettings } from '@/presentation/queries/presence-settings';
+import { useAuthStore } from '@/presentation/stores/auth-store';
+
+// スワイプなどで未選択のまま閉じても同じログインセッション中は繰り返し出さない
+const promptedAuthGenerations = new Set<number>();
 
 export default function HomeScreen() {
   const { groups, group } = useCurrentGroup();
@@ -48,9 +54,36 @@ export default function HomeScreen() {
 /** 開いているグループの島（#32） */
 function GroupIslandHome({ group }: { group: Group }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
+  const isFocused = useIsFocused();
+  const authGeneration = useAuthStore((s) => s.generation);
+  const presenceSettings = usePresenceSettings();
   // 大きく表示している島。null のときは全体を表示する
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
   const [showsMembers, setShowsMembers] = useState(false);
+
+  useEffect(() => {
+    if (
+      !isFocused ||
+      !myUserId ||
+      !members.data ||
+      !presenceSettings.data ||
+      promptedAuthGenerations.has(authGeneration)
+    ) {
+      return;
+    }
+
+    if (
+      shouldPromptNonFriendPresence({
+        myUserId,
+        shareWithNonFriends: presenceSettings.data.shareWithNonFriends,
+        groupMemberIds: members.data.map((member) => member.userId),
+        friendIds: presenceSettings.data.friends.map((friend) => friend.userId),
+      })
+    ) {
+      promptedAuthGenerations.add(authGeneration);
+      router.push('/presence-prompt');
+    }
+  }, [authGeneration, isFocused, members.data, myUserId, presenceSettings.data]);
 
   const openPreview = (member: GroupMember) =>
     router.push({ pathname: '/users/[userId]/preview', params: { userId: member.userId } });

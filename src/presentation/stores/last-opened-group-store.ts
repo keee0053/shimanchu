@@ -6,6 +6,7 @@ type LastOpenedGroupState = {
   /** ユーザー ID ごとの、最後に開いたグループの ID */
   groupIdByUser: Record<string, string>;
   setLastOpenedGroup: (userId: string, groupId: string) => void;
+  clearUser: (userId: string) => void;
 };
 
 // 端末から読み込めたあとだけ書き込む。
@@ -37,6 +38,12 @@ export const useLastOpenedGroupStore = create<LastOpenedGroupState>()(
       groupIdByUser: {},
       setLastOpenedGroup: (userId, groupId) =>
         set((state) => ({ groupIdByUser: { ...state.groupIdByUser, [userId]: groupId } })),
+      clearUser: (userId) =>
+        set((state) => {
+          const groupIdByUser = { ...state.groupIdByUser };
+          delete groupIdByUser[userId];
+          return { groupIdByUser };
+        }),
     }),
     {
       name: 'shimanchu:last_opened_group_v1',

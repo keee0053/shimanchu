@@ -45,6 +45,7 @@ function RootNavigator() {
   // ログイン状態を確かめている間・ログイン済みでプロフィールを読み込んでいる間
   const isChecking = userId === undefined || (isSignedIn && profile.isPending);
   const hasProfile = isSignedIn && profile.data != null;
+  const hasPendingDeletion = isSignedIn && profile.data?.deletionRequestedAt != null;
 
   useEffect(() => {
     if (!isChecking) SplashScreen.hide();
@@ -66,13 +67,12 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Protected guard={hasProfile}>
+      <Stack.Protected guard={hasProfile && !hasPendingDeletion}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
         <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
         <Stack.Screen name="profile-edit" options={{ title: 'プロフィール' }} />
         <Stack.Screen name="avatar-edit" options={{ title: 'アバター編集' }} />
-        <Stack.Screen name="settings/index" options={{ title: '設定' }} />
         <Stack.Screen name="settings/presence" options={{ title: '島の公開設定' }} />
         <Stack.Screen name="settings/places" options={{ title: '家・学校の場所登録' }} />
         <Stack.Screen name="groups/[groupId]/manage" options={{ title: 'グループ管理' }} />
@@ -106,6 +106,13 @@ function RootNavigator() {
           options={{ presentation: 'modal', title: '島を見せるか' }}
         />
       </Stack.Protected>
+
+      <Stack.Protected guard={hasPendingDeletion}>
+        <Stack.Screen name="account-deletion" options={{ headerShown: false }} />
+      </Stack.Protected>
+
+      <Stack.Screen name="terms" options={{ title: '利用規約' }} />
+      <Stack.Screen name="privacy" options={{ title: 'プライバシーポリシー' }} />
 
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />

@@ -10,4 +10,15 @@ export type GroupRepository = {
    * 自分が参加していないグループでは空になる
    */
   findMembers(groupId: string): Promise<GroupMember[]>;
+  /** グループ名を変更する。オーナーだけができる（ほかの人が変更しようとするとエラー） */
+  rename(groupId: string, name: string): Promise<void>;
+  /** オーナーを同じグループのほかのメンバーに譲る。オーナーだけができる */
+  transferOwnership(groupId: string, newOwnerId: string): Promise<void>;
+  /** メンバーをグループから削除する。オーナーだけができ、自分は削除できない（退出は leave を使う） */
+  removeMember(groupId: string, userId: string): Promise<void>;
+  /**
+   * グループから退出する。オーナーが抜けると、一番古くから参加しているメンバーに自動で譲られる。
+   * 最後の1人が抜けるとグループは消える
+   */
+  leave(groupId: string): Promise<void>;
 };
