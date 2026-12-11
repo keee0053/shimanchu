@@ -100,9 +100,9 @@ export function DevLoginForm() {
         ]}
       >
         {signIn.isPending ? (
-          <ActivityIndicator color={theme.onPrimary} />
+          <ActivityIndicator color={theme.onAccent} />
         ) : (
-          <ThemedText themeColor="onPrimary" style={styles.buttonText}>
+          <ThemedText themeColor="onAccent" style={styles.buttonText}>
             ログイン
           </ThemedText>
         )}
