@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { accountRepository } from '@/container';
+import { accountRepository, cleanupOrphanedProfileImages } from '@/container';
 import type { AvatarConfig } from '@/domain/entities/avatar';
 import type { RegistrationDraft } from '@/domain/entities/registration';
 
@@ -27,6 +27,10 @@ export function useRegister() {
       // （登録済みのときは今回の入力が保存されていないので、入力値をキャッシュに入れない）
       if (result.ok || result.reason === 'already_registered') {
         void queryClient.invalidateQueries({ queryKey: avatarKeys.mine() });
+      }
+      if (result.ok) {
+        // 初回設定の途中離脱で残った孤立ファイルがあれば登録完了後に整理する
+        void cleanupOrphanedProfileImages().catch(() => undefined);
       }
     },
   });

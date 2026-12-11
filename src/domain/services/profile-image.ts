@@ -6,6 +6,7 @@ import {
   type ProfileImageCropRect,
   type ProfileImageMimeType,
   type SquareCropBox,
+  type StoredProfileImage,
 } from '../entities/profile-image';
 
 function isSafePathSegment(segment: string): boolean {
@@ -252,4 +253,44 @@ export function convertSquareCropBoxToImageRect(params: {
     width: side,
     height: side,
   };
+}
+
+/**
+ * 未参照のプロフィール画像を孤立ファイルとして削除対象にするまでの猶予時間（24時間）
+ */
+export const ORPHANED_PROFILE_IMAGE_GRACE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 自分のフォルダ内にあるファイル一覧から、現在 DB で参照中の画像以外の孤立ファイルパスを抽出する（#93）。
+ * 作成中の画像や別画面・別端末での保存処理中の画像を誤削除しないよう、作成から一定時間経過したファイルのみ対象にする。
+ * 別ユーザー・不正な形式のパス・作成日時不明のファイルは安全のため削除対象に含めない。
+ */
+export function findOrphanedProfileImagePaths(
+  storedImages: readonly StoredProfileImage[],
+  activeImagePath: string | null,
+  userId: string,
+  now: Date = new Date(),
+  graceMs: number = ORPHANED_PROFILE_IMAGE_GRACE_MS,
+): string[] {
+  const seen = new Set<string>();
+  const orphaned: string[] = [];
+  const nowMs = now.getTime();
+
+  for (const { path, createdAt } of storedImages) {
+    if (path === activeImagePath || !isValidProfileImagePath(path, userId) || seen.has(path)) {
+      continue;
+    }
+    if (createdAt === null) {
+      continue;
+    }
+    const createdAtMs = Date.parse(createdAt);
+    if (!Number.isFinite(createdAtMs) || nowMs - createdAtMs < graceMs) {
+      continue;
+    }
+
+    seen.add(path);
+    orphaned.push(path);
+  }
+
+  return orphaned;
 }

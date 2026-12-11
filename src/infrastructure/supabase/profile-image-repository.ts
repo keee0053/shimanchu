@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import type { StoredProfileImage } from '@/domain/entities/profile-image';
 import type {
   ProfileImageStorageRepository,
   UploadProfileImageInput,
@@ -16,6 +17,7 @@ import { supabase } from './client';
 
 const PROFILE_IMAGE_BUCKET = 'profile-images';
 const PROFILE_IMAGE_SIGNED_URL_EXPIRES_IN_SECONDS = 60 * 60;
+const STORAGE_PAGE_LIMIT = 100;
 
 async function requireCurrentUserId(): Promise<string> {
   const {
@@ -116,6 +118,71 @@ export const supabaseProfileImageRepository: ProfileImageStorageRepository = {
     const { error } = await supabase.storage.from(PROFILE_IMAGE_BUCKET).remove([imagePath]);
     if (error) {
       throw error;
+    }
+  },
+
+  async findMyActiveProfileImagePath(): Promise<
+    { exists: true; userId: string; imagePath: string | null } | { exists: false }
+  > {
+    const userId = await requireCurrentUserId();
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('image_path')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+    if (!data) {
+      return { exists: false };
+    }
+    return { exists: true, userId, imagePath: data.image_path };
+  },
+
+  async listMyProfileImages(userId: string): Promise<StoredProfileImage[]> {
+    if ((await requireCurrentUserId()) !== userId) {
+      return [];
+    }
+
+    const images: StoredProfileImage[] = [];
+    for (let offset = 0; ; offset += STORAGE_PAGE_LIMIT) {
+      const { data, error } = await supabase.storage
+        .from(PROFILE_IMAGE_BUCKET)
+        .list(userId, { limit: STORAGE_PAGE_LIMIT, offset });
+
+      if (error) {
+        throw error;
+      }
+      if (!data || data.length === 0) {
+        break;
+      }
+
+      for (const item of data) {
+        if (item.id !== null && item.name) {
+          images.push({
+            path: `${userId}/${item.name}`,
+            createdAt: item.created_at ?? null,
+          });
+        }
+      }
+
+      if (data.length < STORAGE_PAGE_LIMIT) {
+        break;
+      }
+    }
+
+    return images;
+  },
+
+  async deleteProfileImages(imagePaths: string[]): Promise<void> {
+    for (let i = 0; i < imagePaths.length; i += STORAGE_PAGE_LIMIT) {
+      const chunk = imagePaths.slice(i, i + STORAGE_PAGE_LIMIT);
+      if (chunk.length === 0) continue;
+      const { error } = await supabase.storage.from(PROFILE_IMAGE_BUCKET).remove(chunk);
+      if (error) {
+        throw error;
+      }
     }
   },
 };

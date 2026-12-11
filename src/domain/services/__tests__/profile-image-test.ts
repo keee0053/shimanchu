@@ -3,13 +3,16 @@ import type {
   ProfileImageCropRect,
   ProfileImageMimeType,
   SquareCropBox,
+  StoredProfileImage,
 } from '@/domain/entities/profile-image';
 import {
+  ORPHANED_PROFILE_IMAGE_GRACE_MS,
   buildProfileImagePath,
   calculateFittedImageSize,
   calculateProfileImageResize,
   convertSquareCropBoxToImageRect,
   createInitialSquareCropBox,
+  findOrphanedProfileImagePaths,
   isAllowedProfileImageMimeType,
   isValidProfileImagePath,
   isValidProfileImageSize,
@@ -245,4 +248,73 @@ describe('切り抜き枠の計算（calculateFittedImageSize / createInitialSqu
       ).toEqual(expected);
     },
   );
+});
+
+describe('findOrphanedProfileImagePaths', () => {
+  const now = new Date('2026-12-10T00:00:00.000Z');
+  const olderThanGrace = new Date(now.getTime() - ORPHANED_PROFILE_IMAGE_GRACE_MS).toISOString();
+  const muchOlder = '2026-12-08T00:00:00.000Z';
+  const withinGrace = new Date(now.getTime() - ORPHANED_PROFILE_IMAGE_GRACE_MS + 1).toISOString();
+
+  it.each<{
+    name: string;
+    storedImages: StoredProfileImage[];
+    activeImagePath: string | null;
+    expected: string[];
+  }>([
+    {
+      name: '24時間以上前の未参照画像だけを孤立ファイルとして返す',
+      storedImages: [
+        { path: 'user-1/active.jpg', createdAt: muchOlder },
+        { path: 'user-1/orphan-exact-24h.png', createdAt: olderThanGrace },
+        { path: 'user-1/orphan-older.webp', createdAt: muchOlder },
+        { path: 'user-1/orphan-recent.jpg', createdAt: withinGrace },
+      ],
+      activeImagePath: 'user-1/active.jpg',
+      expected: ['user-1/orphan-exact-24h.png', 'user-1/orphan-older.webp'],
+    },
+    {
+      name: 'activeImagePath が null のときも24時間以上前の有効なファイルだけを返す',
+      storedImages: [
+        { path: 'user-1/orphan-1.jpg', createdAt: muchOlder },
+        { path: 'user-1/orphan-2.png', createdAt: olderThanGrace },
+        { path: 'user-1/in-progress.png', createdAt: withinGrace },
+      ],
+      activeImagePath: null,
+      expected: ['user-1/orphan-1.jpg', 'user-1/orphan-2.png'],
+    },
+    {
+      name: '作成日時が null または不正なファイルは安全のため残す',
+      storedImages: [
+        { path: 'user-1/null-created.jpg', createdAt: null },
+        { path: 'user-1/invalid-created.jpg', createdAt: 'not-a-date' },
+        { path: 'user-1/orphan-old.jpg', createdAt: muchOlder },
+      ],
+      activeImagePath: 'user-1/active.jpg',
+      expected: ['user-1/orphan-old.jpg'],
+    },
+    {
+      name: '別ユーザーや不正パスを除外し、重複をまとめる',
+      storedImages: [
+        { path: 'user-1/orphan-1.jpg', createdAt: muchOlder },
+        { path: 'user-1/orphan-1.jpg', createdAt: muchOlder },
+        { path: 'user-2/other.jpg', createdAt: muchOlder },
+        { path: 'user-1/../secret.jpg', createdAt: muchOlder },
+        { path: 'user-1/nested/file.jpg', createdAt: muchOlder },
+        { path: 'user-1/active.jpg', createdAt: muchOlder },
+      ],
+      activeImagePath: 'user-1/active.jpg',
+      expected: ['user-1/orphan-1.jpg'],
+    },
+    {
+      name: '空配列のときは空配列を返す',
+      storedImages: [],
+      activeImagePath: 'user-1/active.jpg',
+      expected: [],
+    },
+  ])('$name', ({ storedImages, activeImagePath, expected }) => {
+    expect(findOrphanedProfileImagePaths(storedImages, activeImagePath, 'user-1', now)).toEqual(
+      expected,
+    );
+  });
 });

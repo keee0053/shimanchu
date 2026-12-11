@@ -1,7 +1,9 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { profileRepository } from '@/container';
+import { cleanupOrphanedProfileImages, profileRepository } from '@/container';
 import type { Profile, UpdateProfileInput } from '@/domain/entities/profile';
+
+import { profileImageKeys } from './profile-images';
 
 export const profileKeys = {
   all: ['profiles'] as const,
@@ -46,8 +48,21 @@ export function useUpdateMyProfile() {
 
   return useMutation({
     mutationFn: (input: UpdateProfileInput) => profileRepository.saveMine(input),
-    onSuccess: () => {
+    onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      if (result.ok) {
+        // 途中離脱などで残った孤立ファイルは保存確定後に整理する（失敗しても保存自体は成功扱い）
+        void cleanupOrphanedProfileImages()
+          .then(({ deletedPaths }) => {
+            for (const path of deletedPaths) {
+              queryClient.removeQueries({
+                queryKey: profileImageKeys.signedUrl(path),
+                exact: true,
+              });
+            }
+          })
+          .catch(() => undefined);
+      }
     },
   });
 }
