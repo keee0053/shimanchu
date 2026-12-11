@@ -1,0 +1,142 @@
+-- 島の公開設定を「友達全員に 1 つ」「友達ではないメンバー全員に 1 つ」の 2 つにする（#129）
+-- ・友達への公開（初期値 true = 見せる）と公開開始日時を group_presence_settings に追加する
+-- ・既存データで友達の中に 1 人でも非公開（share_presence = false）の相手がいるユーザーは、
+--   安全側として友達全員への公開をオフ（false）に移行する
+-- ・友達ではないメンバーへの公開判定から group_presence_overrides を外し、全体設定のみで判定する
+-- ・旧テーブル（group_presence_overrides）と旧列（friendships.share_presence / share_presence_since）は
+--   判定からは完全に外すが、アプリ側（#130）が参照を削除するまでの型チェック・動作互換性のため本マイグレーションでは残す
+
+alter table public.group_presence_settings
+  add column share_with_friends boolean not null default true,
+  add column friends_shared_since timestamptz not null default '-infinity'::timestamptz;
+
+comment on column public.group_presence_settings.share_with_friends is '友達全員に島を見せるか。行がない場合も初期値は true（見せる）';
+comment on column public.group_presence_settings.friends_shared_since is '友達全員への公開をオフからオンにした日時。履歴はこれより後の分だけ見せる';
+
+grant insert (share_with_friends) on public.group_presence_settings to authenticated;
+grant update (share_with_friends) on public.group_presence_settings to authenticated;
+
+-- 設定変更時の公開開始日時の自動記録を更新する
+-- ・クライアントから shared_since / friends_shared_since を書き換えられないよう old を維持する
+-- ・友達への公開は「オフ（false）からオン（true）」へ戻したときだけ now() に更新する
+--   （別設定の変更で初めて行が作られたときに、従来の友達への公開履歴が途切れないようにするため）
+create or replace function private.set_group_presence_settings_since()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' then
+    new.shared_since = old.shared_since;
+    new.friends_shared_since = old.friends_shared_since;
+  else
+    new.shared_since = null;
+    new.friends_shared_since = '-infinity'::timestamptz;
+  end if;
+
+  if new.share_with_non_friends
+    and (tg_op = 'INSERT' or not coalesce(old.share_with_non_friends, false)) then
+    new.shared_since = now();
+  end if;
+
+  if tg_op = 'UPDATE' and new.share_with_friends and not old.share_with_friends then
+    new.friends_shared_since = now();
+  end if;
+
+  return new;
+end;
+$$;
+
+-- 既存データ移行: 友達の中に 1 人でもオフ（share_presence = false）の相手がいるユーザーは、
+-- 安全側（隠していた相手に見えないように）として友達全員への公開を false で登録する
+insert into public.group_presence_settings (user_id, share_with_friends)
+select distinct f.user_id, false
+from public.friendships f
+where not f.share_presence
+on conflict (user_id) do update
+  set share_with_friends = false;
+
+-- 友達ではないメンバーへの公開開始日時（個別上書き group_presence_overrides を外し、全体設定のみを見る）
+create or replace function private.group_presence_since(p_user_id uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when s.share_with_non_friends then s.shared_since
+  end
+  from public.group_presence_settings s
+  where s.user_id = p_user_id;
+$$;
+
+-- user_id の履歴を、ログイン中のユーザーがいつより後の分まで見てよいか
+-- ・本人 → 全期間（-infinity）
+-- ・削除申請中 → NULL（見られない）
+-- ・友達 → group_presence_settings.share_with_friends（行なしは true 扱い）が true なら
+--         friends_shared_since と友達になった日時（friendships.created_at）の遅いほう以降
+-- ・友達ではない同じグループのメンバー → 全体設定の shared_since と同じグループにいるようになった日時の遅いほう以降
+create or replace function private.presence_history_visible_since(p_user_id uuid)
+returns timestamptz
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_viewer_id uuid := (select auth.uid());
+  v_friendship_created_at timestamptz;
+  v_share_with_friends boolean;
+  v_friends_shared_since timestamptz;
+  v_together_since timestamptz;
+  v_group_since timestamptz;
+begin
+  if v_viewer_id is null or not private.is_profile_active(p_user_id) then
+    return null;
+  end if;
+  if p_user_id = v_viewer_id then
+    return '-infinity'::timestamptz;
+  end if;
+
+  select f.created_at
+  into v_friendship_created_at
+  from public.friendships f
+  where f.user_id = p_user_id
+    and f.friend_id = v_viewer_id;
+
+  if found then
+    select s.share_with_friends, s.friends_shared_since
+    into v_share_with_friends, v_friends_shared_since
+    from public.group_presence_settings s
+    where s.user_id = p_user_id;
+
+    if not coalesce(v_share_with_friends, true) then
+      return null;
+    end if;
+
+    return greatest(
+      coalesce(v_friends_shared_since, '-infinity'::timestamptz),
+      v_friendship_created_at
+    );
+  end if;
+
+  select min(greatest(me.joined_at, other.joined_at))
+  into v_together_since
+  from public.group_members me
+  join public.group_members other on other.group_id = me.group_id
+  where me.user_id = v_viewer_id
+    and other.user_id = p_user_id;
+
+  if v_together_since is null then
+    return null;
+  end if;
+
+  v_group_since := private.group_presence_since(p_user_id);
+  if v_group_since is null then
+    return null;
+  end if;
+
+  return greatest(v_group_since, v_together_since);
+end;
+$$;
