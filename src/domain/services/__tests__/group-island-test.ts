@@ -1,7 +1,12 @@
 import { DEFAULT_AVATAR_CONFIG } from '@/domain/entities/avatar';
 import type { GroupMember } from '@/domain/entities/group';
 import type { IslandType } from '@/domain/entities/island';
-import { groupMembersByIsland, placeMembersOnSlots } from '@/domain/services/group-island';
+import {
+  applyMemberRemoval,
+  applyPresenceUpdate,
+  groupMembersByIsland,
+  placeMembersOnSlots,
+} from '@/domain/services/group-island';
 
 const NOW = new Date('2026-12-07T12:00:00Z');
 const HOUR_MS = 60 * 60 * 1000;
@@ -146,5 +151,95 @@ describe('placeMembersOnSlots', () => {
       );
 
     expect(toSlots(reorder(all))).toEqual(toSlots(all));
+  });
+});
+
+describe('applyPresenceUpdate', () => {
+  const isoHoursAgo = (hoursAgo: number) =>
+    new Date(NOW.getTime() - hoursAgo * HOUR_MS).toISOString();
+
+  it.each<{
+    name: string;
+    initial: GroupMember[];
+    update: { userId: string; islandType: IslandType; updatedAt: string };
+    expectedPresence: { islandType: IslandType; updatedAt: string } | null;
+    expectSameReference: boolean;
+  }>([
+    {
+      name: 'グループにいないユーザーの変更は無視する',
+      initial: [member('a', { islandType: 'home', hoursAgo: 2 })],
+      update: { userId: 'other', islandType: 'school', updatedAt: isoHoursAgo(1) },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(2) },
+      expectSameReference: true,
+    },
+    {
+      name: '更新日時が新しければ島と更新日時を更新する',
+      initial: [member('a', { islandType: 'home', hoursAgo: 2 })],
+      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(1) },
+      expectedPresence: { islandType: 'school', updatedAt: isoHoursAgo(1) },
+      expectSameReference: false,
+    },
+    {
+      name: '既存の更新日時より古ければ上書きしない',
+      initial: [member('a', { islandType: 'home', hoursAgo: 1 })],
+      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(2) },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1) },
+      expectSameReference: true,
+    },
+    {
+      name: '既存の更新日時と同じなら上書きしない',
+      initial: [member('a', { islandType: 'home', hoursAgo: 1 })],
+      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(1) },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1) },
+      expectSameReference: true,
+    },
+    {
+      name: '不正な更新日時なら上書きしない',
+      initial: [member('a', { islandType: 'home', hoursAgo: 1 })],
+      update: { userId: 'a', islandType: 'school', updatedAt: 'invalid-date' },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1) },
+      expectSameReference: true,
+    },
+    {
+      name: 'presence が null のメンバーに有効な更新が届いたら反映する',
+      initial: [member('a', null)],
+      update: { userId: 'a', islandType: 'outside', updatedAt: isoHoursAgo(1) },
+      expectedPresence: { islandType: 'outside', updatedAt: isoHoursAgo(1) },
+      expectSameReference: false,
+    },
+  ])('$name', ({ initial, update, expectedPresence, expectSameReference }) => {
+    const result = applyPresenceUpdate(initial, update);
+    expect(result === initial).toBe(expectSameReference);
+    expect(result[0]?.presence).toEqual(expectedPresence);
+  });
+});
+
+describe('applyMemberRemoval', () => {
+  it.each<{
+    name: string;
+    initialIds: string[];
+    removeId: string;
+    expectedIds: string[];
+    expectSameReference: boolean;
+  }>([
+    {
+      name: '一覧に含まれるメンバーを削除する',
+      initialIds: ['a', 'b', 'c'],
+      removeId: 'b',
+      expectedIds: ['a', 'c'],
+      expectSameReference: false,
+    },
+    {
+      name: '一覧に含まれないユーザーならそのまま返す',
+      initialIds: ['a', 'b'],
+      removeId: 'other',
+      expectedIds: ['a', 'b'],
+      expectSameReference: true,
+    },
+  ])('$name', ({ initialIds, removeId, expectedIds, expectSameReference }) => {
+    const initial = initialIds.map((id) => member(id));
+    const result = applyMemberRemoval(initial, removeId);
+    expect(result === initial).toBe(expectSameReference);
+    expect(result.map((m) => m.userId)).toEqual(expectedIds);
   });
 });
