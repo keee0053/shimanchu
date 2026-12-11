@@ -188,7 +188,11 @@ export const supabaseGroupRepository: GroupRepository = {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'group_members' }, (p) =>
         handleMemberDelete(p.old),
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (active && status === 'SUBSCRIBED') {
+          onChange({ type: 'subscribed', groupId });
+        }
+      });
 
     return () => {
       active = false;

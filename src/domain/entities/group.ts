@@ -34,6 +34,10 @@ export type GroupMember = {
 /** 島の画面で Realtime 購読から受け取る変化 */
 export type IslandChangeEvent =
   | {
+      type: 'subscribed';
+      groupId: string;
+    }
+  | {
       type: 'presence_updated';
       userId: string;
       islandType: IslandType;

@@ -16,7 +16,7 @@ import { groupKeys } from '@/presentation/queries/groups';
 export function useIslandRealtime(groupId: string, isFocused: boolean) {
   const queryClient = useQueryClient();
   const [isAppActive, setIsAppActive] = useState(() => AppState.currentState === 'active');
-  const hadPausedRef = useRef(false);
+  const shouldRefetchOnSubscribedRef = useRef(false);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
@@ -29,18 +29,23 @@ export function useIslandRealtime(groupId: string, isFocused: boolean) {
 
   useEffect(() => {
     if (!shouldSubscribe) {
-      hadPausedRef.current = true;
+      shouldRefetchOnSubscribedRef.current = true;
       return;
     }
 
-    if (hadPausedRef.current) {
-      hadPausedRef.current = false;
-      void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
-      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
-    }
+    let hasSubscribedInSession = false;
 
     const unsubscribe = groupRepository.subscribeToIsland(groupId, (event) => {
       switch (event.type) {
+        case 'subscribed':
+          // チャンネル接続完了後（再接続・復帰時）に再取得し、接続完了前の変更取りこぼしを防ぐ
+          if (shouldRefetchOnSubscribedRef.current || hasSubscribedInSession) {
+            shouldRefetchOnSubscribedRef.current = false;
+            void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
+            void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+          }
+          hasSubscribedInSession = true;
+          break;
         case 'presence_updated':
           queryClient.setQueryData<GroupMember[]>(groupKeys.members(groupId), (members) =>
             members ? applyPresenceUpdate(members, event) : members,
