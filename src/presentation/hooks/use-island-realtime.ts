@@ -33,7 +33,28 @@ export function useIslandRealtime(groupId: string, isFocused: boolean) {
       return;
     }
 
+    let active = true;
     let hasSubscribedInSession = false;
+
+    const invalidateGroupQueries = () => {
+      void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    };
+
+    const updateMembersSafely = async (
+      updater: (members: GroupMember[]) => GroupMember[],
+      shouldInvalidateAfter = false,
+    ) => {
+      // 進行中のメンバー取得が Realtime で反映した新しい値を古い結果で上書きしないよう先にキャンセルする
+      await queryClient.cancelQueries({ queryKey: groupKeys.members(groupId), exact: true });
+      if (!active) return;
+      queryClient.setQueryData<GroupMember[]>(groupKeys.members(groupId), (members) =>
+        members ? updater(members) : members,
+      );
+      if (shouldInvalidateAfter) {
+        invalidateGroupQueries();
+      }
+    };
 
     const unsubscribe = groupRepository.subscribeToIsland(groupId, (event) => {
       switch (event.type) {
@@ -41,31 +62,24 @@ export function useIslandRealtime(groupId: string, isFocused: boolean) {
           // チャンネル接続完了後（再接続・復帰時）に再取得し、接続完了前の変更取りこぼしを防ぐ
           if (shouldRefetchOnSubscribedRef.current || hasSubscribedInSession) {
             shouldRefetchOnSubscribedRef.current = false;
-            void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
-            void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+            invalidateGroupQueries();
           }
           hasSubscribedInSession = true;
           break;
         case 'presence_updated':
-          queryClient.setQueryData<GroupMember[]>(groupKeys.members(groupId), (members) =>
-            members ? applyPresenceUpdate(members, event) : members,
-          );
+          void updateMembersSafely((members) => applyPresenceUpdate(members, event));
           break;
         case 'member_changed':
-          void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
-          void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+          invalidateGroupQueries();
           break;
         case 'member_removed':
-          queryClient.setQueryData<GroupMember[]>(groupKeys.members(groupId), (members) =>
-            members ? applyMemberRemoval(members, event.userId) : members,
-          );
-          void queryClient.invalidateQueries({ queryKey: groupKeys.members(groupId) });
-          void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+          void updateMembersSafely((members) => applyMemberRemoval(members, event.userId), true);
           break;
       }
     });
 
     return () => {
+      active = false;
       unsubscribe();
     };
   }, [groupId, queryClient, shouldSubscribe]);
