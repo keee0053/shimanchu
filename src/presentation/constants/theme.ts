@@ -21,6 +21,8 @@ export const Colors = {
     field: '#FAEED9',
     /** 選択中のラジオボタンなど */
     accent: '#4A9FB0',
+    /** accent の上の文字（ボタンの文字など） */
+    onAccent: '#FFFFFF',
     /** 補助のボタン（「アバターを編集」など） */
     accentSoft: '#B6DCD8',
     /** 主なボタン（「変更を保存」など） */
@@ -39,6 +41,8 @@ export const Colors = {
     surface: '#1F1B16',
     field: '#2E281F',
     accent: '#6FC1CF',
+    // ダークの accent は明るいので、白では読みにくい（コントラスト比が約2:1）。濃い色にする
+    onAccent: '#0B2A30',
     accentSoft: '#2B4A48',
     primary: '#E07A60',
     onPrimary: '#FFFFFF',
