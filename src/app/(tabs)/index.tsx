@@ -15,6 +15,7 @@ import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
+import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
@@ -55,6 +56,7 @@ export default function HomeScreen() {
 function GroupIslandHome({ group }: { group: Group }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
   const isFocused = useIsFocused();
+  useIslandRealtime(group.id, isFocused);
   const authGeneration = useAuthStore((s) => s.generation);
   const presenceSettings = usePresenceSettings();
   // 大きく表示している島。null のときは全体を表示する
