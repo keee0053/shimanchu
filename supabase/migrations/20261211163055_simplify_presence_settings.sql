@@ -74,6 +74,26 @@ on conflict (user_id) do update
         excluded.friends_shared_since
       );
 
+-- 友達ではないメンバーへの全体公開がオンのユーザーは、個別上書き（group_presence_overrides）の
+-- 非公開・再公開境界を全体の shared_since へ安全側に集約し、過去の非公開履歴が再公開されないようにする
+update public.group_presence_settings s
+set shared_since = greatest(s.shared_since, o.max_boundary)
+from (
+  select
+    user_id,
+    max(
+      case
+        when visible = false then now()
+        else greatest(visible_since, hidden_until)
+      end
+    ) as max_boundary
+  from public.group_presence_overrides
+  group by user_id
+) as o
+where s.user_id = o.user_id
+  and s.share_with_non_friends
+  and o.max_boundary is not null;
+
 alter table public.group_presence_settings enable trigger group_presence_settings_set_since;
 
 -- 友達ではないメンバーへの公開開始日時（個別上書き group_presence_overrides を外し、全体設定のみを見る）
