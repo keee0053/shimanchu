@@ -47,14 +47,34 @@ begin
 end;
 $$;
 
--- 既存データ移行: 友達の中に 1 人でもオフ（share_presence = false）の相手がいるユーザーは、
--- 安全側（隠していた相手に見えないように）として友達全員への公開を false で登録する
-insert into public.group_presence_settings (user_id, share_with_friends)
-select distinct f.user_id, false
+-- 既存データ移行中は自動日時上書きトリガーを一時停止し、移行する履歴境界を保持する
+alter table public.group_presence_settings disable trigger group_presence_settings_set_since;
+
+-- 既存データ移行:
+-- ・友達の中に 1 人でもオフ（share_presence = false）の相手がいるユーザーは、
+--   安全側（隠していた相手に見えないように）として友達全員への公開を false で登録する
+-- ・全員が true でも過去にオフ→オンにした相手（share_presence_since > created_at）がいる場合は、
+--   旧公開開始日時の最大値を friends_shared_since へ安全側で移行する
+insert into public.group_presence_settings (user_id, share_with_friends, friends_shared_since)
+select
+  f.user_id,
+  bool_and(f.share_presence) as share_with_friends,
+  coalesce(
+    max(f.share_presence_since) filter (where f.share_presence_since > f.created_at),
+    '-infinity'::timestamptz
+  ) as friends_shared_since
 from public.friendships f
-where not f.share_presence
+group by f.user_id
+having not bool_and(f.share_presence)
+  or bool_or(f.share_presence_since > f.created_at)
 on conflict (user_id) do update
-  set share_with_friends = false;
+  set share_with_friends = excluded.share_with_friends,
+      friends_shared_since = greatest(
+        public.group_presence_settings.friends_shared_since,
+        excluded.friends_shared_since
+      );
+
+alter table public.group_presence_settings enable trigger group_presence_settings_set_since;
 
 -- 友達ではないメンバーへの公開開始日時（個別上書き group_presence_overrides を外し、全体設定のみを見る）
 create or replace function private.group_presence_since(p_user_id uuid)
