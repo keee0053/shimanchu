@@ -111,9 +111,6 @@ function RootNavigator() {
         <Stack.Screen name="account-deletion" options={{ headerShown: false }} />
       </Stack.Protected>
 
-      <Stack.Screen name="terms" options={{ title: '利用規約' }} />
-      <Stack.Screen name="privacy" options={{ title: 'プライバシーポリシー' }} />
-
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="signup" options={{ title: '新規登録' }} />
@@ -123,6 +120,9 @@ function RootNavigator() {
       <Stack.Protected guard={!hasProfile}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
+
+      <Stack.Screen name="terms" options={{ title: '利用規約' }} />
+      <Stack.Screen name="privacy" options={{ title: 'プライバシーポリシー' }} />
     </Stack>
   );
 }
