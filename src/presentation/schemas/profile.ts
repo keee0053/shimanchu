@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { BIRTH_DATE_VISIBILITIES, GENDERS, PROFILE_RULES } from '@/domain/entities/profile';
+import { EDITABLE_GENDERS, PROFILE_RULES } from '@/domain/entities/profile';
 import { REGISTRATION_RULES } from '@/domain/entities/registration';
 import {
   getJstToday,
@@ -51,9 +51,7 @@ export const profileFormSchema = z.object({
         });
       }
     }),
-  birthDateVisibility: z.enum(BIRTH_DATE_VISIBILITIES),
-  gender: z.enum(GENDERS),
-  discoverable: z.boolean(),
+  gender: z.enum(EDITABLE_GENDERS),
 });
 
 export type ProfileFormData = z.infer<typeof profileFormSchema>;
