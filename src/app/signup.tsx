@@ -56,7 +56,7 @@ export default function SignupScreen() {
             <View style={styles.heading}>
               <ThemedText type="subtitle">しまんちゅを始める</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-                アカウント認証のあと、利用規約への同意・プロフィール・アバター設定に進みます。すでに登録済みの場合はそのままホームに進みます。
+                アカウント認証のあと、プロフィール（利用規約への同意を含む）・アバターの初回設定に進みます。すでに登録済みの場合はそのままホームに進みます。
               </ThemedText>
             </View>
 
