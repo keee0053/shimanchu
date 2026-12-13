@@ -182,3 +182,76 @@ begin
   return greatest(v_group_since, v_together_since);
 end;
 $$;
+
+-- 旧クライアント互換（#130 で旧列・旧テーブルを削除するまでの一時トリガー）
+-- ・旧画面で友達ごとの公開（friendships.share_presence）が変更された場合:
+--   1 人でも false があれば安全側として share_with_friends = false に落とし、
+--   全員が true に戻ったときだけ share_with_friends = true に戻す（再公開日時は BEFORE トリガーが自動更新）
+create or replace function private.sync_legacy_friendship_share_presence()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_all_friends_shared boolean;
+begin
+  if new.share_presence is not distinct from old.share_presence then
+    return new;
+  end if;
+
+  if not new.share_presence then
+    insert into public.group_presence_settings (user_id, share_with_friends)
+    values (new.user_id, false)
+    on conflict (user_id) do update
+      set share_with_friends = false
+    where public.group_presence_settings.share_with_friends;
+  else
+    select coalesce(bool_and(f.share_presence), true)
+    into v_all_friends_shared
+    from public.friendships f
+    where f.user_id = new.user_id;
+
+    if v_all_friends_shared then
+      update public.group_presence_settings
+      set share_with_friends = true
+      where user_id = new.user_id
+        and not share_with_friends;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke execute on function private.sync_legacy_friendship_share_presence() from public, anon, authenticated;
+
+create trigger friendships_sync_legacy_share_presence
+  after update of share_presence on public.friendships
+  for each row execute function private.sync_legacy_friendship_share_presence();
+
+-- ・旧画面で友達ではないメンバーの個別上書き（group_presence_overrides.visible）を false（見せない）にした場合:
+--   全体設定が true のまま公開され続けないよう、安全側として share_with_non_friends = false に落とす
+create or replace function private.sync_legacy_group_presence_override()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.visible = false then
+    update public.group_presence_settings
+    set share_with_non_friends = false
+    where user_id = new.user_id
+      and share_with_non_friends;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke execute on function private.sync_legacy_group_presence_override() from public, anon, authenticated;
+
+create trigger group_presence_overrides_sync_legacy_visible
+  after insert or update of visible on public.group_presence_overrides
+  for each row execute function private.sync_legacy_group_presence_override();
