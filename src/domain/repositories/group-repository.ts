@@ -1,4 +1,4 @@
-import type { Group, GroupMember } from '../entities/group';
+import type { Group, GroupMember, IslandChangeEvent } from '../entities/group';
 
 export type GroupRepository = {
   /** ログイン中のユーザーが参加しているグループ。参加が新しい順。招待されているだけのグループは含めない */
@@ -21,4 +21,9 @@ export type GroupRepository = {
    * 最後の1人が抜けるとグループは消える
    */
   leave(groupId: string): Promise<void>;
+  /**
+   * 島の画面を開いている間、user_presence と対象グループの group_members の変更を Realtime で購読する（#33 / #48）。
+   * 戻り値の関数を呼ぶと購読を解除する
+   */
+  subscribeToIsland(groupId: string, onChange: (event: IslandChangeEvent) => void): () => void;
 };

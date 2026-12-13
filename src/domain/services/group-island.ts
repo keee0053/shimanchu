@@ -78,3 +78,52 @@ function hashUserId(userId: string): number {
   }
   return hash >>> 0;
 }
+
+/**
+ * Realtime で受け取った島の更新を、一覧のメンバーに反映する（#33）。
+ * - このグループのメンバーでなければ何もしない（他グループの人の変更を無視する）
+ * - 更新日時が不正、または今ある更新日時より新しくないときは上書きしない
+ */
+export function applyPresenceUpdate(
+  members: GroupMember[],
+  update: { userId: string; islandType: IslandType; updatedAt: string },
+): GroupMember[] {
+  const updateTime = new Date(update.updatedAt).getTime();
+  if (Number.isNaN(updateTime)) {
+    return members;
+  }
+
+  let changed = false;
+  const next = members.map((member) => {
+    if (member.userId !== update.userId) {
+      return member;
+    }
+    if (member.presence) {
+      const existingTime = new Date(member.presence.updatedAt).getTime();
+      if (!Number.isNaN(existingTime) && updateTime <= existingTime) {
+        return member;
+      }
+    }
+    changed = true;
+    return {
+      ...member,
+      presence: {
+        islandType: update.islandType,
+        updatedAt: update.updatedAt,
+      },
+    };
+  });
+
+  return changed ? next : members;
+}
+
+/**
+ * Realtime で受け取ったメンバー削除を一覧から除く（#33）。
+ * 一覧に含まれていないユーザーならそのまま返す
+ */
+export function applyMemberRemoval(members: GroupMember[], userId: string): GroupMember[] {
+  if (!members.some((member) => member.userId === userId)) {
+    return members;
+  }
+  return members.filter((member) => member.userId !== userId);
+}
