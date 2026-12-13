@@ -74,13 +74,16 @@ on conflict (user_id) do update
         excluded.friends_shared_since
       );
 
--- 友達ではないメンバーへの全体公開がオンのユーザーは、個別上書き（group_presence_overrides）の
--- 非公開・再公開境界を全体の shared_since へ安全側に集約し、過去の非公開履歴が再公開されないようにする
+-- 友達ではないメンバーへの全体公開がオンのユーザーについて、個別上書き（group_presence_overrides）を安全側に集約する
+-- ・1 人でも個別にオフ（visible = false）の相手がいるユーザーは、隠していた相手に見えないよう全体を false に落とす
+-- ・個別にオフの相手がいない場合も、過去の非公開・再公開境界（visible_since / hidden_until）を shared_since へ集約する
 update public.group_presence_settings s
-set shared_since = greatest(s.shared_since, o.max_boundary)
+set share_with_non_friends = not o.has_hidden,
+    shared_since = greatest(s.shared_since, o.max_boundary)
 from (
   select
     user_id,
+    coalesce(bool_or(visible = false), false) as has_hidden,
     max(
       case
         when visible = false then now()
@@ -91,8 +94,7 @@ from (
   group by user_id
 ) as o
 where s.user_id = o.user_id
-  and s.share_with_non_friends
-  and o.max_boundary is not null;
+  and s.share_with_non_friends;
 
 alter table public.group_presence_settings enable trigger group_presence_settings_set_since;
 
