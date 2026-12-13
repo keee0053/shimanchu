@@ -9,7 +9,7 @@ export default function OnboardingLayout() {
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Protected guard={isSignedIn}>
+      <Stack.Protected guard={isSignedIn} redirectTo="/login">
         <Stack.Screen name="consent" options={{ title: '利用規約への同意' }} />
         <Stack.Screen name="index" options={{ title: 'プロフィール' }} />
         <Stack.Screen name="avatar" options={{ title: 'アバター' }} />

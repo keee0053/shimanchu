@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
@@ -35,7 +35,7 @@ export default function RootLayout() {
 //   未ログイン: ログイン（と利用規約・プライバシーポリシー）だけ
 //   ログイン済み・プロフィールなし: 初回設定だけ
 //   ログイン済み・プロフィールあり: タブとそこから開く画面
-// 見せられない画面にいるときは、開ける画面のうち先頭のものへ自動で移る
+// 見せられない画面にいるときは、Stack.Protected の redirectTo で今の状態に合う画面へ移す
 function RootNavigator() {
   useAuthSubscription();
   const userId = useAuthStore((s) => s.userId);
@@ -65,9 +65,17 @@ function RootNavigator() {
     );
   }
 
+  const fallbackHref: Href = !isSignedIn
+    ? '/login'
+    : hasPendingDeletion
+      ? '/account-deletion'
+      : hasProfile
+        ? '/'
+        : '/onboarding';
+
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Protected guard={hasProfile && !hasPendingDeletion}>
+      <Stack.Protected guard={hasProfile && !hasPendingDeletion} redirectTo={fallbackHref}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
         <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
@@ -107,17 +115,17 @@ function RootNavigator() {
         />
       </Stack.Protected>
 
-      <Stack.Protected guard={hasPendingDeletion}>
+      <Stack.Protected guard={hasPendingDeletion} redirectTo={fallbackHref}>
         <Stack.Screen name="account-deletion" options={{ headerShown: false }} />
       </Stack.Protected>
 
-      <Stack.Protected guard={!isSignedIn}>
+      <Stack.Protected guard={!isSignedIn} redirectTo={fallbackHref}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="signup" options={{ title: '新規登録' }} />
       </Stack.Protected>
 
       {/* 利用規約・プライバシーポリシーはログイン画面からも開くので、未ログインでも入れる。中の画面は onboarding/_layout.tsx で守る */}
-      <Stack.Protected guard={!hasProfile}>
+      <Stack.Protected guard={!hasProfile} redirectTo={fallbackHref}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
 
