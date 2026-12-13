@@ -207,6 +207,11 @@ begin
       set share_with_friends = false
     where public.group_presence_settings.share_with_friends;
   else
+    perform 1
+    from public.group_presence_settings
+    where user_id = new.user_id
+    for update;
+
     select coalesce(bool_and(f.share_presence), true)
     into v_all_friends_shared
     from public.friendships f
