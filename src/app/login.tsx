@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -14,9 +15,11 @@ import { DevLoginForm } from '@/presentation/components/auth/dev-login-form';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
+import { useTheme } from '@/presentation/hooks/use-theme';
 import { useSignInWithGoogle } from '@/presentation/queries/auth';
 
 export default function LoginScreen() {
+  const theme = useTheme();
   const signIn = useSignInWithGoogle();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -35,59 +38,60 @@ export default function LoginScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { backgroundColor: theme.surface }]}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <SafeAreaView style={styles.safeArea}>
-          <View style={styles.heading}>
-            <ThemedText type="title">しまんちゅ</ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.centerText}>
-              友達のアバターが、それぞれの島で暮らしています
-            </ThemedText>
-          </View>
+        <SafeAreaView style={styles.container}>
+          {/* 開発ビルドではテスト用のフォームが増えて縦に長くなるので、スクロールできるようにする */}
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <View style={styles.heading}>
+              <ThemedText type="subtitle">しまんちゅ</ThemedText>
+            </View>
 
-          <View style={styles.actions}>
-            {/* ローカルの Supabase では Google ログインを使えないので、開発ビルドではテストユーザーでもログインできるようにする */}
-            {__DEV__ && <DevLoginForm />}
+            <View style={styles.actions}>
+              {/* ローカルの Supabase では Google ログインを使えないので、開発ビルドではテストユーザーでもログインできるようにする */}
+              {__DEV__ && <DevLoginForm />}
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: signIn.isPending, busy: signIn.isPending }}
-              disabled={signIn.isPending}
-              onPress={handleSignIn}
-              style={({ pressed }) => [
-                styles.googleButton,
-                signIn.isPending && styles.disabled,
-                pressed && styles.pressed,
-              ]}
-            >
-              {signIn.isPending ? (
-                <ActivityIndicator color="#1F1F1F" />
-              ) : (
-                <ThemedText style={styles.googleButtonText}>Google で続ける</ThemedText>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: signIn.isPending, busy: signIn.isPending }}
+                disabled={signIn.isPending}
+                onPress={handleSignIn}
+                style={({ pressed }) => [
+                  styles.googleButton,
+                  { backgroundColor: theme.field },
+                  signIn.isPending && styles.disabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                {signIn.isPending ? (
+                  <ActivityIndicator color={theme.text} />
+                ) : (
+                  <ThemedText type="smallBold">Googleでログイン</ThemedText>
+                )}
+              </Pressable>
+
+              {errorMessage && (
+                <ThemedText type="small" style={[styles.error, styles.centerText]}>
+                  {errorMessage}
+                </ThemedText>
               )}
-            </Pressable>
 
-            {errorMessage && (
-              <ThemedText type="small" style={[styles.error, styles.centerText]}>
-                {errorMessage}
+              <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+                ご利用の前に、
+                <Link href="/onboarding/terms" style={styles.link}>
+                  利用規約
+                </Link>
+                と
+                <Link href="/onboarding/privacy" style={styles.link}>
+                  プライバシーポリシー
+                </Link>
+                をご確認ください。同意は、ログインのあとの初回設定で確認します。
               </ThemedText>
-            )}
-
-            <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-              ご利用の前に、
-              <Link href="/onboarding/terms" style={styles.link}>
-                利用規約
-              </Link>
-              と
-              <Link href="/onboarding/privacy" style={styles.link}>
-                プライバシーポリシー
-              </Link>
-              をご確認ください。同意は、ログインのあとの初回設定で確認します。
-            </ThemedText>
-          </View>
+            </View>
+          </ScrollView>
         </SafeAreaView>
       </KeyboardAvoidingView>
     </ThemedView>
@@ -99,35 +103,28 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  safeArea: {
-    flex: 1,
-    justifyContent: 'space-between',
-    padding: Spacing.four,
+  content: {
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.four,
   },
+  // デザインどおり、アプリ名を上に、入力とボタンをその下に並べる
   heading: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: Spacing.two,
+    paddingTop: Spacing.six,
+    paddingBottom: Spacing.five,
   },
   actions: {
-    gap: Spacing.three,
+    gap: Spacing.four,
   },
   centerText: {
     textAlign: 'center',
   },
   googleButton: {
-    minHeight: 52,
+    minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#747775',
-    backgroundColor: '#FFFFFF',
-  },
-  googleButtonText: {
-    color: '#1F1F1F',
-    fontWeight: 700,
+    borderRadius: 10,
   },
   error: {
     color: '#DC2626',

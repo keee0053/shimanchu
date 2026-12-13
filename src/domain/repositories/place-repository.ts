@@ -11,4 +11,5 @@ export type PlaceRepository = {
   ): Promise<RegisteredPlaces>;
   /** `userId` の人の場所から削除する。操作を受け付けた時点のユーザーを渡す（#110） */
   removeRegisteredPlace(userId: string, type: PlaceIslandType): Promise<RegisteredPlaces>;
+  clearRegisteredPlaces(userId: string): Promise<void>;
 };

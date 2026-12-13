@@ -3,6 +3,7 @@ import {
   type Group,
   type GroupMember,
   type GroupMemberRole,
+  type IslandChangeEvent,
 } from '@/domain/entities/group';
 import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
 import type { GroupRepository } from '@/domain/repositories/group-repository';
@@ -74,5 +75,128 @@ export const supabaseGroupRepository: GroupRepository = {
     const { data, error } = await supabase.rpc('create_group', { p_name: name });
     if (error) throw error;
     return data;
+  },
+
+  async rename(groupId: string, name: string): Promise<void> {
+    // オーナーでないときは RLS で更新されず、エラーにもならないので、更新した行が返ったかで確かめる
+    const { data, error } = await supabase
+      .from('groups')
+      .update({ name })
+      .eq('id', groupId)
+      .select('id');
+    if (error) throw error;
+    if (data.length === 0) throw new Error('only the owner can rename the group');
+  },
+
+  async transferOwnership(groupId: string, newOwnerId: string): Promise<void> {
+    const { error } = await supabase.rpc('transfer_group_ownership', {
+      p_group_id: groupId,
+      p_new_owner_id: newOwnerId,
+    });
+    if (error) throw error;
+  },
+
+  async removeMember(groupId: string, userId: string): Promise<void> {
+    // 行が消えると、ほかのメンバーの島からも消える（#49）
+    const { error } = await supabase.rpc('remove_group_member', {
+      p_group_id: groupId,
+      p_user_id: userId,
+    });
+    if (error) throw error;
+  },
+
+  async leave(groupId: string): Promise<void> {
+    // オーナーの自動譲渡・最後の1人が抜けたときのグループの削除は DB のトリガーで行う（#59）
+    const { error } = await supabase.rpc('leave_group', { p_group_id: groupId });
+    if (error) throw error;
+  },
+
+  subscribeToIsland(groupId: string, onChange: (event: IslandChangeEvent) => void): () => void {
+    let active = true;
+    const handlePresencePayload = (newRow: Record<string, unknown>) => {
+      if (!active) return;
+      const userId = newRow.user_id;
+      const islandType = newRow.island_type;
+      const updatedAt = newRow.updated_at;
+      if (
+        typeof userId !== 'string' ||
+        typeof islandType !== 'string' ||
+        typeof updatedAt !== 'string'
+      ) {
+        return;
+      }
+      onChange({
+        type: 'presence_updated',
+        userId,
+        islandType: toIslandType(islandType),
+        updatedAt,
+      });
+    };
+
+    const handleMemberChange = () => {
+      if (!active) return;
+      onChange({ type: 'member_changed', groupId });
+    };
+
+    const handleMemberDelete = (oldRow: Record<string, unknown>) => {
+      if (!active) return;
+      const oldGroupId = oldRow.group_id;
+      const userId = oldRow.user_id;
+      if (typeof oldGroupId !== 'string' || typeof userId !== 'string') {
+        return;
+      }
+      if (oldGroupId !== groupId) {
+        return;
+      }
+      onChange({ type: 'member_removed', groupId, userId });
+    };
+
+    // 島の画面を開いている間だけ 1 チャンネルで購読する（#33 / #48）。
+    // DELETE イベントは Supabase Realtime の filter が効かないため、複合主キーの group_id を受信側で絞る
+    const channel = supabase
+      .channel(`group:${groupId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'user_presence' },
+        (payload) => handlePresencePayload(payload.new),
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'user_presence' },
+        (payload) => handlePresencePayload(payload.new),
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'group_members',
+          filter: `group_id=eq.${groupId}`,
+        },
+        handleMemberChange,
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'group_members',
+          filter: `group_id=eq.${groupId}`,
+        },
+        handleMemberChange,
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'group_members' }, (p) =>
+        handleMemberDelete(p.old),
+      )
+      .subscribe((status) => {
+        if (active && status === 'SUBSCRIBED') {
+          onChange({ type: 'subscribed', groupId });
+        }
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   },
 };

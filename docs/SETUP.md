@@ -584,7 +584,7 @@ npx expo start -c
 
 ### 6-4. 使ってはいけないもの
 
-- ⚠️ **`service_role` キー（Secret キー、`sb_secret_...`）は使わない。** RLS を無視して全データを読み書きできるキーで、アプリにもコードにも `.env.local` にも書かない。必要な作業があれば Yuuuki16 に頼む
+- ⚠️ **`service_role` キー（Secret キー、`sb_secret_...`）はアプリでは使わない。** RLS を無視して全データを読み書きできるキーなので、アプリ・`.env.local`・Git には書かない。サーバー側で必要な設定は Yuuuki16 が管理する
 - ⚠️ **DB のパスワードは Yuuuki16 だけが管理する。** ほかのメンバーは使わない
 - URL・キー・パスワードの値を、リポジトリ・Issue・PR・チャットに書かない（公開キーも、ここに書く必要はない）
 
@@ -592,13 +592,13 @@ npx expo start -c
 
 `supabase/migrations/` のマイグレーションは、GitHub Actions のワークフロー「マイグレーション」（`.github/workflows/migrations.yml`）がホストの Supabase に反映する。**手作業で `supabase db push` はしない。**
 
-| いつ                                       | 何をする                                                                                                       |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `develop` 向けの PR を作った・更新したとき | 「マイグレーションの検査」で、追加のしかたが正しいかを確かめる（ホストの DB には触らない）                     |
-| `develop` にマージされたとき               | 「ホストに反映」で、まだ反映していないマイグレーションをホストに当てる。同時に2つ動かず、1つずつ順番に実行する |
-| Actions の画面から手動で実行したとき       | 失敗したときの再実行用。`develop` を選んだときだけ動く                                                         |
+| いつ                                       | 何をする                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `develop` 向けの PR を作った・更新したとき | 「マイグレーションの検査」で、追加のしかたが正しいかを確かめる（ホストの DB には触らない）                                                 |
+| `develop` にマージされたとき               | 「ホストに反映」で、まだ反映していないマイグレーションをホストに当て、Edge Function をデプロイする。同時に2つ動かず、1つずつ順番に実行する |
+| Actions の画面から手動で実行したとき       | 失敗したときの再実行用。`develop` を選んだときだけ動く                                                                                     |
 
-- `supabase/migrations/` かワークフローのファイルに変更がない PR・マージでは動かない
+- `supabase/migrations/`・`supabase/functions/`・`supabase/config.toml`・ワークフローのファイルに変更がない PR・マージでは動かない
 - 「ホストに反映」では、当てる前に「反映するマイグレーションの確認」のステップで、何が当たるかをログに出す
 - 近い時間にマージされた PR どうしでマイグレーションの日時が前後しても止まらないように、`--include-all` を付けている
 
@@ -619,16 +619,39 @@ npx expo start -c
 | 同じ Environment の **Environment secrets**                  | `SUPABASE_ACCESS_TOKEN`・`SUPABASE_DB_PASSWORD`・`SUPABASE_PROJECT_REF`                           |
 | Settings → Secrets and variables → Actions（リポジトリ全体） | 上の3つは**置かない**（置くと、どのブランチのワークフローからも使えてしまう）                     |
 
+`SUPABASE_ACCESS_TOKEN` は、Supabase Dashboard の **Access Tokens** で Yuuuki16 が発行する。権限は **Preset を「No access」にしたうえで、次の項目だけ**を付ける（CI の `supabase link`・`supabase db push`・`supabase functions deploy` に必要な分）。
+
+| セクション           | 項目                                                    | 権限           |
+| -------------------- | ------------------------------------------------------- | -------------- |
+| スコープ             | **Organization**（ホストのプロジェクトがある組織）      | —              |
+| Project              | Project settings                                        | Read           |
+| Database             | Database・Database config・Connection pooling           | Read           |
+| Database             | Migrations                                              | Read and write |
+| Application services | API keys・**API key secrets**（`supabase link` が読む） | Read           |
+| Application services | Edge Functions                                          | Read and write |
+
+ほかの項目（Backups・Network restrictions・Auth・Storage・Edge function secrets など）は No access のままにする。足りないと「ホストのプロジェクトにつなぐ」などで止まるので、下の「失敗したとき」を見る。
+
+トークンを GitHub に登録するときは、**普段のターミナル**で次を実行し、`? Paste your secret` と聞かれてからトークンを貼る（値は画面にもログにも出ない）。`pbpaste | gh secret set ...` は使わない（コマンドをコピーした時点でクリップボードがコマンドに置き換わり、トークンの代わりにコマンドの文字列が登録される）。
+
+```bash
+gh secret set SUPABASE_ACCESS_TOKEN --env supabase-host --repo keee0053/shimanchu
+```
+
 #### 失敗したとき
 
 GitHub の **Actions** タブで「マイグレーション」の実行を開き、赤くなっているステップのログを見る。
 
-| 失敗したステップ・ログ                                                       | 原因と対応                                                                                                                      |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 「Secrets の確認」で `Secrets に 〜 が登録されていません`                    | Environment「`supabase-host`」に Secrets が未登録。Yuuuki16 に登録を頼む                                                        |
-| 「ホストのプロジェクトにつなぐ」で `Unauthorized` / 権限のエラー             | アクセストークンの期限切れか権限不足。Yuuuki16 にトークンを発行し直してもらう                                                   |
-| 「ホストのプロジェクトにつなぐ」で接続できない・タイムアウト                 | プロジェクトが一時停止（Paused）していないかダッシュボードで確認する。再開したら、Actions の画面から「Re-run jobs」で再実行する |
-| 「ホストに反映」で SQL のエラー（`ERROR: relation ... already exists` など） | マイグレーションの中身の誤り。下の「反映に失敗したマイグレーションを直す」の手順で直す                                          |
+| 失敗したステップ・ログ                                                                                           | 原因と対応                                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 「Secrets の確認」で `Secrets に 〜 が登録されていません`                                                        | Environment「`supabase-host`」に Secrets が未登録。Yuuuki16 に登録を頼む                                                                                                                                                                       |
+| 「ホストのプロジェクトにつなぐ」で `Unauthorized` / 権限のエラー                                                 | アクセストークンの期限切れか権限不足。Yuuuki16 にトークンを発行し直してもらう                                                                                                                                                                  |
+| 「ホストのプロジェクトにつなぐ」で接続できない・タイムアウト                                                     | プロジェクトが一時停止（Paused）していないかダッシュボードで確認する。再開したら、Actions の画面から「Re-run jobs」で再実行する                                                                                                                |
+| 「ホストのプロジェクトにつなぐ」で `Invalid access token format`                                                 | 登録した値がトークンになっていない（コマンドの文字列や前後の空白が入った）。上の `gh secret set` で、聞かれてからトークンを貼り直す                                                                                                            |
+| 「ホストのプロジェクトにつなぐ」で `Missing required permission(s): api_gateway_keys_read`                       | トークンに API keys の読み取り権限がない。上の表の権限でトークンを発行し直す                                                                                                                                                                   |
+| 「ホストのプロジェクトにつなぐ」で `Your account does not have the necessary privileges to access this endpoint` | 足りない権限の名前が出ないが、API key secrets の読み取り権限がないときにこうなる。上の表の権限でトークンを発行し直す                                                                                                                           |
+| 「Edge Function をホストに反映」で `Missing required permission(s): edge_functions_write`                        | アクセストークンに Edge Functions の書き込み権限がない。Yuuuki16 に権限を付けたトークンを発行し直してもらい、Secrets を差し替えて「Re-run jobs」で再実行する（マイグレーションは前のステップで反映済みなので、再実行しても二重には当たらない） |
+| 「ホストに反映」で SQL のエラー（`ERROR: relation ... already exists` など）                                     | マイグレーションの中身の誤り。下の「反映に失敗したマイグレーションを直す」の手順で直す                                                                                                                                                         |
 
 #### 反映に失敗したマイグレーションを直す
 
@@ -644,6 +667,19 @@ GitHub の **Actions** タブで「マイグレーション」の実行を開き
 ### 6-6. Google ログインを試す
 
 Google ログインは**ホストの Supabase でだけ**試せる。ローカルの Supabase では Google のプロバイダを有効にしない（クライアントシークレットを各自の手元に配らないため）。ローカルで開発するときのログインは、ローカルの Supabase のテストユーザーを使う（[3-4](#3-4-テストユーザーを作る)）。
+
+### 6-7. アカウント削除の定期実行
+
+アカウント削除の Edge Function は、`develop` に反映されると GitHub Actions がホストへデプロイする。実行は `pg_cron` が毎日 03:00 UTC に開始する。マイグレーションを `develop` に反映する前に、Yuuuki16 がホストの Supabase Dashboard の **Database → Vault** で次の2つを登録する（値はチャットや Git に書かない）。Vault がまだ有効でなければ **Database → Extensions** で `supabase_vault` を有効にする。
+
+| 名前               | 値                                                                                            |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `project_url`      | Project URL（`https://<プロジェクトID>.supabase.co`）                                         |
+| `service_role_key` | Supabase Dashboard の **Edge Functions の `SUPABASE_SECRET_KEYS.default` と同じ Secret キー** |
+
+このキーは Edge Function と Vault だけで使い、アプリ・`.env.local`・GitHub Actions のログには置かない。`SUPABASE_SECRET_KEYS` から読み込んだキーと Vault の値が一致していることを確認する。キーをローテーションしたら Vault の `service_role_key` も更新する。
+
+Edge Function の実行ログは Supabase Dashboard の **Edge Functions → Logs** で確認する。Cron の job `delete-expired-accounts` は毎日、期限を過ぎた申請のプロフィール画像を消してから Auth ユーザーを削除する。
 
 **準備**
 

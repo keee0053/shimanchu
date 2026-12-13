@@ -1,6 +1,15 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  TextInput,
+  View,
+  type ViewStyle,
+} from 'react-native';
 
 import {
   type DateParts,
@@ -20,7 +29,8 @@ type BirthDateFieldProps = {
   onChange: (value: string) => void;
   onBlur?: () => void;
   hasError?: boolean;
-  variant?: 'default' | 'soft';
+  /** 入力欄の見た目を画面に合わせて上書きする（エラーの枠線より前に当てる） */
+  style?: StyleProp<ViewStyle>;
   displayFormat?: 'ja' | 'slash';
 };
 
@@ -55,7 +65,7 @@ export function BirthDateField({
   onChange,
   onBlur,
   hasError = false,
-  variant = 'default',
+  style,
   displayFormat = 'ja',
 }: BirthDateFieldProps) {
   const theme = useTheme();
@@ -68,22 +78,17 @@ export function BirthDateField({
   const parsed = parseIsoDate(value);
   const pickerValue = parsed ? toLocalDate(parsed) : maximumDate;
   const [iosDraft, setIosDraft] = useState(pickerValue);
-  const isSoft = variant === 'soft';
 
   if (Platform.OS === 'web') {
     return (
       <TextInput
         accessibilityLabel="生年月日"
         placeholder="例: 2003-05-15"
-        placeholderTextColor={isSoft ? '#9A8C7A' : theme.textSecondary}
+        placeholderTextColor={theme.textSecondary}
         value={value}
         onChangeText={onChange}
         onBlur={onBlur}
-        style={[
-          isSoft ? styles.fieldSoft : styles.field,
-          { color: isSoft ? '#1A1A1A' : theme.text },
-          hasError && (isSoft ? styles.fieldSoftError : styles.fieldError),
-        ]}
+        style={[styles.field, { color: theme.text }, style, hasError && styles.fieldError]}
       />
     );
   }
@@ -108,20 +113,15 @@ export function BirthDateField({
           setIsOpen(true);
         }}
         style={({ pressed }) => [
-          isSoft ? styles.fieldSoft : styles.field,
-          hasError && (isSoft ? styles.fieldSoftError : styles.fieldError),
+          styles.field,
+          style,
+          hasError && styles.fieldError,
           pressed && styles.pressed,
         ]}
       >
-        {isSoft ? (
-          <Text style={[styles.softText, !label && styles.softPlaceholder]}>
-            {label ?? placeholderText}
-          </Text>
-        ) : (
-          <ThemedText themeColor={label ? 'text' : 'textSecondary'}>
-            {label ?? placeholderText}
-          </ThemedText>
-        )}
+        <ThemedText themeColor={label ? 'text' : 'textSecondary'}>
+          {label ?? placeholderText}
+        </ThemedText>
       </Pressable>
 
       {isOpen && Platform.OS === 'android' && (
@@ -189,25 +189,6 @@ const styles = StyleSheet.create({
   },
   fieldError: {
     borderColor: '#DC2626',
-  },
-  fieldSoft: {
-    backgroundColor: '#FDECD2',
-    borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    fontSize: 15,
-  },
-  fieldSoftError: {
-    borderColor: '#E03131',
-  },
-  softText: {
-    fontSize: 15,
-    color: '#1A1A1A',
-  },
-  softPlaceholder: {
-    color: '#9A8C7A',
   },
   pressed: {
     opacity: 0.75,

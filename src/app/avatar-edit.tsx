@@ -1,9 +1,10 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { AvatarConfig } from '@/domain/entities/avatar';
 import { AvatarEditor } from '@/presentation/components/avatar';
 import { StateMessage } from '@/presentation/components/state-message';
+import { useTheme } from '@/presentation/hooks/use-theme';
 import { useMyAvatarConfig, useUpdateMyAvatarConfig } from '@/presentation/queries/avatar';
 
 /**
@@ -11,6 +12,7 @@ import { useMyAvatarConfig, useUpdateMyAvatarConfig } from '@/presentation/queri
  */
 export default function AvatarEditScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const { data: savedConfig, isPending, isError, isRefetchError, refetch } = useMyAvatarConfig();
   const updateAvatar = useUpdateMyAvatarConfig();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -63,18 +65,24 @@ export default function AvatarEditScreen() {
   };
 
   return (
-    <AvatarEditor
-      initialConfig={savedConfig}
-      submitLabel="保存する"
-      submittingLabel="保存中..."
-      isSubmitting={updateAvatar.isPending}
-      errorMessage={
-        errorMessage ??
-        (isRefetchError
-          ? '最新のアバターを読み込めませんでした。通信状況を確認してください。'
-          : null)
-      }
-      onSubmit={(config) => void handleSubmit(config)}
-    />
+    <>
+      {/* ヘッダーも画面の背景と同じ色にする（プロフィール編集と同じ） */}
+      <Stack.Screen
+        options={{ headerStyle: { backgroundColor: theme.surface }, headerShadowVisible: false }}
+      />
+      <AvatarEditor
+        initialConfig={savedConfig}
+        submitLabel="保存する"
+        submittingLabel="保存中..."
+        isSubmitting={updateAvatar.isPending}
+        errorMessage={
+          errorMessage ??
+          (isRefetchError
+            ? '最新のアバターを読み込めませんでした。通信状況を確認してください。'
+            : null)
+        }
+        onSubmit={(config) => void handleSubmit(config)}
+      />
+    </>
   );
 }

@@ -162,7 +162,7 @@ shimanchu/
 │   │   ├── users/[userId]/       # index.tsx = プロフィール詳細、preview.tsx = 簡易プロフィール（シート）
 │   │   ├── groups/[groupId]/manage.tsx # グループ管理
 │   │   ├── profile-edit.tsx / avatar-edit.tsx # プロフィール編集・アバター編集
-│   │   ├── settings/             # index.tsx = 設定、presence.tsx = 島の公開設定
+│   │   ├── settings/             # presence.tsx = 島の公開設定、places.tsx = 家・学校の場所登録（設定の項目はマイページに直接並べる）
 │   │   ├── group-switcher.tsx    # グループの切り替え（シート）
 │   │   └── group-add.tsx / friend-search.tsx / presence-prompt.tsx # モーダル
 │   │   # 画面の中身は仮（PlaceholderScreen）。各画面の Issue で置き換える

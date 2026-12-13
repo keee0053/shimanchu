@@ -1,11 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { profileRepository } from '@/container';
+import { cleanupOrphanedProfileImages, profileRepository } from '@/container';
 import type { Profile, UpdateProfileInput } from '@/domain/entities/profile';
 
-const profileKeys = {
+import { profileImageKeys } from './profile-images';
+
+export const profileKeys = {
   all: ['profiles'] as const,
   mine: () => ['profiles', 'mine'] as const,
+  byUserId: (userId: string) => ['profiles', 'detail', userId] as const,
 };
 
 /** 自分のプロフィール。`enabled: false` のときは取得しない（ログインしていないときなど） */
@@ -14,6 +17,14 @@ export function useMyProfile({ enabled = true }: { enabled?: boolean } = {}) {
     queryKey: profileKeys.mine(),
     queryFn: () => profileRepository.findMine(),
     enabled,
+  });
+}
+
+/** 自分・他人共通の表示用プロフィールを取得する */
+export function useUserProfile(userId: string | undefined) {
+  return useQuery({
+    queryKey: profileKeys.byUserId(userId ?? ''),
+    queryFn: userId ? () => profileRepository.findByUserId(userId) : skipToken,
   });
 }
 
@@ -37,8 +48,21 @@ export function useUpdateMyProfile() {
 
   return useMutation({
     mutationFn: (input: UpdateProfileInput) => profileRepository.saveMine(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: profileKeys.mine() });
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      if (result.ok) {
+        // 途中離脱などで残った孤立ファイルは保存確定後に整理する（失敗しても保存自体は成功扱い）
+        void cleanupOrphanedProfileImages()
+          .then(({ deletedPaths }) => {
+            for (const path of deletedPaths) {
+              queryClient.removeQueries({
+                queryKey: profileImageKeys.signedUrl(path),
+                exact: true,
+              });
+            }
+          })
+          .catch(() => undefined);
+      }
     },
   });
 }
