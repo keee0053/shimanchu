@@ -73,11 +73,6 @@ export default function MyPageScreen() {
 
           {myUserId ? <ProfileDetailCards userId={myUserId} /> : null}
 
-          <Section title="アカウント">
-            <SettingsLink href="/profile-edit" title="プロフィールを確認・編集" />
-            <SettingsLink href="/avatar-edit" title="アバターを編集" />
-          </Section>
-
           <Section title="プライバシー">
             <SettingsLink href="/settings/presence" title="グループごとの位置情報共有" />
             <View style={styles.readOnlyRow}>
