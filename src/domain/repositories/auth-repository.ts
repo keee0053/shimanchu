@@ -71,8 +71,11 @@ export type AuthRepository = {
   /** ログイン中のユーザーの ID。ログインしていなければ null */
   getCurrentUserId(): Promise<string | null>;
   /**
-   * ログイン状態の変化を受け取る。ログインしていなければ null を渡す
+   * ログイン状態の変化を受け取る。ログインしていなければ null を渡す。
+   * パスワードの再設定の確認コードでログインしたときは `isPasswordRecovery` が true になる。
    * 戻り値は購読の解除関数
    */
-  onAuthStateChange(listener: (userId: string | null) => void): () => void;
+  onAuthStateChange(
+    listener: (userId: string | null, change: { isPasswordRecovery: boolean }) => void,
+  ): () => void;
 };

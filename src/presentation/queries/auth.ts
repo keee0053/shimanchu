@@ -56,22 +56,12 @@ export function useSendPasswordResetCode() {
 
 /**
  * パスワードの再設定の確認コードを確かめる。正しければログインし、新しいパスワードの画面に移る。
- * ログインした通知より先に再設定中にしておかないと、画面の振り分けがホームや初回設定へ移してしまう
+ * 再設定中にするのは、ログインの通知を受けた useAuthSubscription
  */
 export function useVerifyPasswordResetCode() {
   return useMutation({
-    mutationFn: async (input: { email: string; code: string }) => {
-      const { startRecovery, endRecovery } = usePasswordRecoveryStore.getState();
-      startRecovery();
-      try {
-        const result = await authRepository.verifyPasswordResetCode(input.email, input.code);
-        if (!result.ok) endRecovery();
-        return result;
-      } catch (error) {
-        endRecovery();
-        throw error;
-      }
-    },
+    mutationFn: (input: { email: string; code: string }) =>
+      authRepository.verifyPasswordResetCode(input.email, input.code),
   });
 }
 

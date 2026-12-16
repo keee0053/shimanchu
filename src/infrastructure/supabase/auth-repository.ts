@@ -157,8 +157,8 @@ export const supabaseAuthRepository: AuthRepository = {
   onAuthStateChange(listener) {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      listener(session?.user.id ?? null);
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      listener(session?.user.id ?? null, { isPasswordRecovery: event === 'PASSWORD_RECOVERY' });
     });
     return () => subscription.unsubscribe();
   },
