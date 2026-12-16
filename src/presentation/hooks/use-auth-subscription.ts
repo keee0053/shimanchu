@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { authRepository, updateMyLocation } from '@/container';
 import { useAuthStore } from '@/presentation/stores/auth-store';
+import { usePasswordRecoveryStore } from '@/presentation/stores/password-recovery-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
@@ -16,7 +17,7 @@ export function useAuthSubscription() {
 
   useEffect(
     () =>
-      authRepository.onAuthStateChange((userId) => {
+      authRepository.onAuthStateChange((userId, { isPasswordRecovery }) => {
         const previous = useAuthStore.getState().userId;
         if (previous !== undefined && previous !== userId) {
           queryClient.clear();
@@ -27,6 +28,11 @@ export function useAuthSubscription() {
           // 端末にしかない座標が消えてしまうため、消すのは本人の操作（ログアウト・アカウント削除）のときだけにする
           void updateMyLocation.reset();
         }
+        // 再設定の確認コードでログインしたら、再設定中にする。画面の振り分けがホームや初回設定へ移さないよう、ログイン中の人を入れるより先にする。
+        // それ以外でログイン中の人が替わったら（ログアウト・普段のログイン）、再設定をやめる
+        const recovery = usePasswordRecoveryStore.getState();
+        if (isPasswordRecovery) recovery.startRecovery();
+        else if (previous !== userId) recovery.endRecovery();
         setUserId(userId);
       }),
     [queryClient, setUserId],
