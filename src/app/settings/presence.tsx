@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { resolveNonFriendVisibility } from '@/domain/services/presence-settings';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { CreamToggleSwitch } from '@/presentation/components/ui/cream-toggle-switch';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import {
@@ -253,38 +254,6 @@ export default function PresenceSettingsScreen() {
   );
 }
 
-/** デザイン画像どおりの白トラック＋ターコイズ丸つまみのトグルスイッチ */
-function CreamToggleSwitch({
-  value,
-  disabled,
-  accessibilityLabel,
-  onValueChange,
-}: {
-  value: boolean;
-  disabled?: boolean;
-  accessibilityLabel: string;
-  onValueChange: (next: boolean) => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: value, disabled }}
-      disabled={disabled}
-      onPress={() => onValueChange(!value)}
-      hitSlop={Spacing.two}
-      style={({ pressed }) => [
-        styles.toggleTrack,
-        value ? styles.toggleTrackOn : styles.toggleTrackOff,
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={[styles.toggleThumb, !value && styles.toggleThumbOff]} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -407,30 +376,6 @@ const styles = StyleSheet.create({
   segmentTextSelected: {
     color: PROFILE_UI_COLORS.onAccent,
     fontWeight: '700',
-  },
-  toggleTrack: {
-    width: 50,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 4,
-    justifyContent: 'center',
-  },
-  toggleTrackOn: {
-    alignItems: 'flex-end',
-  },
-  toggleTrackOff: {
-    alignItems: 'flex-start',
-  },
-  toggleThumb: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: PROFILE_UI_COLORS.accent,
-  },
-  toggleThumbOff: {
-    backgroundColor: '#0E9FA8',
-    opacity: 0.72,
   },
   disabled: {
     opacity: 0.5,
