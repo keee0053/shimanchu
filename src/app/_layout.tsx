@@ -43,12 +43,14 @@ function RootNavigator() {
   const userId = useAuthStore((s) => s.userId);
   const isSignedIn = userId != null;
   const profile = useMyProfile({ enabled: isSignedIn });
+  // 再設定中は新しいパスワードの画面だけを見せるので、プロフィールを待たない（読み込めなくてもパスワードを変えられるように）
+  const isRecovering = usePasswordRecoveryStore((s) => s.isRecovering) && isSignedIn;
+  const needsProfile = isSignedIn && !isRecovering;
 
   // ログイン状態を確かめている間・ログイン済みでプロフィールを読み込んでいる間
-  const isChecking = userId === undefined || (isSignedIn && profile.isPending);
+  const isChecking = userId === undefined || (needsProfile && profile.isPending);
   const hasProfile = isSignedIn && profile.data != null;
   const hasPendingDeletion = isSignedIn && profile.data?.deletionRequestedAt != null;
-  const isRecovering = usePasswordRecoveryStore((s) => s.isRecovering) && isSignedIn;
 
   useEffect(() => {
     if (!isChecking) SplashScreen.hide();
@@ -59,7 +61,7 @@ function RootNavigator() {
   if (isChecking) return <StateMessage />;
 
   // プロフィールを読み込めないと、初回設定とホームのどちらを出すか決められない
-  if (isSignedIn && profile.data === undefined) {
+  if (needsProfile && profile.data === undefined) {
     return (
       <StateMessage
         message="読み込めませんでした。通信状況を確認して、もう一度お試しください。"
