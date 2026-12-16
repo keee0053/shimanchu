@@ -38,13 +38,13 @@ export function AvatarPreviewSection({ config, mode, onModeChange }: AvatarPrevi
             <ThemedText
               style={[styles.toggleButtonText, !isDrifting && styles.toggleButtonTextActive]}
             >
-              立ち姿
+              通常の姿
             </ThemedText>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="漂流姿（浮き輪）に切り替え"
+            accessibilityLabel="漂流姿に切り替え"
             accessibilityState={{ selected: isDrifting }}
             style={[styles.toggleButton, isDrifting && styles.toggleButtonActive]}
             onPress={() => onModeChange('drifting')}
@@ -52,7 +52,7 @@ export function AvatarPreviewSection({ config, mode, onModeChange }: AvatarPrevi
             <ThemedText
               style={[styles.toggleButtonText, isDrifting && styles.toggleButtonTextActive]}
             >
-              浮き輪姿
+              漂流姿
             </ThemedText>
           </Pressable>
         </View>

@@ -5,6 +5,7 @@ import { locationRepository, PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/container'
 import type { Coordinates } from '@/domain/entities/island';
 import { useUpdateMyLocation } from '@/presentation/queries/presence';
 import { useAuthStore } from '@/presentation/stores/auth-store';
+import { usePasswordRecoveryStore } from '@/presentation/stores/password-recovery-store';
 
 type PendingLocationRequest = {
   hasPending: boolean;
@@ -18,9 +19,12 @@ type PendingLocationRequest = {
  * - 島が変わらなくても 15 分ごとに upsert して updated_at を進める
  * - ログインしている間だけ動かし、ログイン中の人が替わったら始め直す
  *   （判定はその時点でログインしている人として行うので、ログイン状態が分かる前に始めると最初の判定ができない #110）
+ * - パスワードの再設定の途中は動かさない（新しいパスワードを決める前に、島が友達に見えないように #141）
  */
 export function useForegroundLocationSync() {
-  const userId = useAuthStore((s) => s.userId);
+  const signedInUserId = useAuthStore((s) => s.userId);
+  const isRecovering = usePasswordRecoveryStore((s) => s.isRecovering);
+  const userId = isRecovering ? null : signedInUserId;
   const { mutateAsync } = useUpdateMyLocation();
   const mutateRef = useRef(mutateAsync);
 

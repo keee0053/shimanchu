@@ -40,8 +40,8 @@ export const HAIR_STYLE_LABELS: Record<HairStyle, string> = {
  * 目の種類の表示名
  */
 export const EYE_TYPE_LABELS: Record<EyeType, string> = {
-  dots: '点目（デフォルト）',
-  smile: '笑顔（にっこり）',
+  dots: '点目',
+  smile: '笑顔',
   calm: 'ジト目',
   sparkle: 'パッチリ丸目',
 };
@@ -49,9 +49,9 @@ export const EYE_TYPE_LABELS: Record<EyeType, string> = {
 /**
  * 服装の表示名・説明
  */
-export const OUTFIT_OPTIONS: Record<OutfitType, { name: string; description: string }> = {
-  stripe: { name: 'ボーダーTシャツ', description: '爽やかなネイビー×白ボーダー' },
-  plain: { name: '無地Tシャツ', description: '鮮やかなレッドTシャツ' },
-  hoodie: { name: 'パーカー', description: 'フード付きブルーパーカー' },
-  jacket: { name: 'ジャケット', description: 'グリーンの羽織りジャケット' },
+export const OUTFIT_OPTIONS: Record<OutfitType, { name: string }> = {
+  stripe: { name: 'ボーダーTシャツ' },
+  plain: { name: '無地Tシャツ' },
+  hoodie: { name: 'パーカー' },
+  jacket: { name: 'ジャケット' },
 };

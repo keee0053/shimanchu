@@ -98,7 +98,7 @@ flowchart LR
 ```mermaid
 flowchart TD
   start([起動]) --> authed{ログイン済み?}
-  authed -- いいえ --> login[ログイン]
+  authed -- いいえ --> login[ログイン・新規登録<br/>メールアドレスか Google]
   login --> hasProfile{プロフィールあり?}
   authed -- はい --> hasProfile
   hasProfile -- いいえ --> onboardProfile[初回設定: プロフィール]
@@ -154,6 +154,8 @@ shimanchu/
 │   ├── app/                      # [presentation] 画面（Expo Router）。ファイル = 1画面、パス = URL
 │   │   ├── _layout.tsx           # ルートの Stack（Provider・Stack で進む画面・モーダル・シート）
 │   │   ├── login.tsx             # ログイン
+│   │   ├── signup.tsx / email-verify.tsx # 新規登録・メールアドレスの確認コードの入力
+│   │   ├── password-reset.tsx / password-reset-code.tsx / password-new.tsx # パスワードの再設定（メール → 確認コード → 新しいパスワード）
 │   │   ├── onboarding/           # 初回設定（_layout.tsx の Stack で index = プロフィール → avatar）
 │   │   ├── (tabs)/               # 下部タブ（_layout.tsx が NativeTabs）
 │   │   │   ├── index.tsx         #   "/" ホーム

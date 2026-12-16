@@ -1,3 +1,4 @@
+import { isAuthApiError } from '@supabase/supabase-js';
 import { makeRedirectUri } from 'expo-auth-session';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -28,6 +29,22 @@ const ACCESS_DENIED = 'access_denied';
 function readParam(params: Linking.QueryParams | null, key: string): string | undefined {
   const value = params?.[key];
   return typeof value === 'string' ? value : undefined;
+}
+
+// Supabase Auth のエラーコード（https://supabase.com/docs/guides/auth/debugging/error-codes）
+const RATE_LIMIT_CODES = new Set(['over_email_send_rate_limit', 'over_request_rate_limit']);
+
+/** 短い間に試しすぎて断られたか */
+function isRateLimited(error: unknown): boolean {
+  return (
+    isAuthApiError(error) &&
+    (error.status === 429 || (error.code != null && RATE_LIMIT_CODES.has(error.code)))
+  );
+}
+
+/** Supabase Auth の API がこのエラーコードで断ったか */
+function hasCode(error: unknown, ...codes: string[]): boolean {
+  return isAuthApiError(error) && error.code != null && codes.includes(error.code);
 }
 
 export const supabaseAuthRepository: AuthRepository = {
@@ -66,7 +83,64 @@ export const supabaseAuthRepository: AuthRepository = {
 
   async signInWithPassword(email, password) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (hasCode(error, 'invalid_credentials')) return { ok: false, reason: 'invalid_credentials' };
+    if (hasCode(error, 'email_not_confirmed')) return { ok: false, reason: 'email_not_confirmed' };
+    if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
     if (error) throw error;
+    return { ok: true };
+  },
+
+  async signUpWithEmail(email, password) {
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (hasCode(error, 'user_already_exists', 'email_exists')) {
+      return { ok: false, reason: 'already_registered' };
+    }
+    if (hasCode(error, 'weak_password')) return { ok: false, reason: 'weak_password' };
+    if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (error) throw error;
+    // メールアドレスの確認が必須の設定では、確認済みのアドレスで登録してもエラーにならず、
+    // identities が空のユーザーが返る（登録済みかどうかを他人に知られないための Supabase の動き）。メールも送られない
+    if (data.user?.identities?.length === 0) return { ok: false, reason: 'already_registered' };
+    return { ok: true };
+  },
+
+  async verifySignUpCode(email, code) {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'signup' });
+    // コードが違うときも期限切れと同じ otp_expired が返る
+    if (hasCode(error, 'otp_expired')) return { ok: false, reason: 'invalid_code' };
+    if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (error) throw error;
+    return { ok: true };
+  },
+
+  async resendSignUpCode(email) {
+    const { error } = await supabase.auth.resend({ email, type: 'signup' });
+    if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (error) throw error;
+    return { ok: true };
+  },
+
+  async sendPasswordResetCode(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (error) throw error;
+    return { ok: true };
+  },
+
+  async verifyPasswordResetCode(email, code) {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'recovery' });
+    if (hasCode(error, 'otp_expired')) return { ok: false, reason: 'invalid_code' };
+    if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (error) throw error;
+    return { ok: true };
+  },
+
+  async updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (hasCode(error, 'weak_password')) return { ok: false, reason: 'weak_password' };
+    if (hasCode(error, 'same_password')) return { ok: false, reason: 'same_password' };
+    if (error) throw error;
+    return { ok: true };
   },
 
   async signOut() {
@@ -83,8 +157,8 @@ export const supabaseAuthRepository: AuthRepository = {
   onAuthStateChange(listener) {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      listener(session?.user.id ?? null);
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      listener(session?.user.id ?? null, { isPasswordRecovery: event === 'PASSWORD_RECOVERY' });
     });
     return () => subscription.unsubscribe();
   },

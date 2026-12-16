@@ -273,11 +273,12 @@ npm run gen:types   # src/infrastructure/supabase/database.types.ts が生成さ
 
 ### 3-4. テストユーザーを作る
 
-ログインしていないとアプリの画面に入れない（ログイン画面だけが開く）。ローカルの Supabase では Google ログインを使えないので（[6-6](#6-6-google-ログインを試す)）、メールアドレスとパスワードのテストユーザーを作ってログインする。
+ログインしていないとアプリの画面に入れない（ログイン画面だけが開く）。ローカルの Supabase では Google ログインを使えないので（[6-6](#6-6-google-ログインを試す)）、メールアドレスとパスワードのテストユーザーを使う。作り方は次の2つ。
 
-1. Supabase Studio（`http://127.0.0.1:54323`）を開き、**Authentication** → **Users** → **Add user** → **Create new user** を選ぶ
-2. メールアドレス（例: `tester1@example.test`）とパスワードを入れ、**Auto Confirm User** にチェックを入れたまま作る
-3. アプリを開発ビルドで起動すると、ログイン画面に「開発用: テストユーザーでログイン」の欄が出る（`__DEV__` のときだけ。リリースのビルドには出ない）。作ったメールアドレスとパスワードでログインする
+- **アプリで新規登録する**: 新規登録画面でメールアドレス（例: `tester1@example.test`）とパスワードを入れる。確認コードのメールは実際には送られず、ローカルの Mailpit に届く。`supabase status` に出る Mailpit の URL（`http://127.0.0.1:54324` など）を開き、届いた6桁のコードをアプリに入力する
+- **Studio で作る**: Supabase Studio（`http://127.0.0.1:54323`）の **Authentication** → **Users** → **Add user** → **Create new user** で、メールアドレスとパスワードを入れ、**Auto Confirm User** にチェックを入れたまま作る。ログイン画面のメールアドレスの欄でログインする
+
+パスワードは8文字以上で、半角の英字と数字を両方含める（`supabase/config.toml` の `minimum_password_length`・`password_requirements`）。`config.toml` を変えたあとは、`supabase stop` → `supabase start` で起動し直すと反映される。
 
 ログインすると、プロフィールがまだなければ初回設定、あればホームに移る。初回設定からやり直したいときは、Studio の **Table Editor** で `profiles` からそのユーザーの行を消す（または `supabase db reset` で DB ごと作り直し、テストユーザーも作り直す）。
 
@@ -666,7 +667,7 @@ GitHub の **Actions** タブで「マイグレーション」の実行を開き
 
 ### 6-6. Google ログインを試す
 
-Google ログインは**ホストの Supabase でだけ**試せる。ローカルの Supabase では Google のプロバイダを有効にしない（クライアントシークレットを各自の手元に配らないため）。ローカルで開発するときのログインは、ローカルの Supabase のテストユーザーを使う（[3-4](#3-4-テストユーザーを作る)）。
+Google ログインは**ホストの Supabase でだけ**試せる。ローカルの Supabase では Google のプロバイダを有効にしない（クライアントシークレットを各自の手元に配らないため）。ローカルで開発するときは、メールアドレスとパスワードのテストユーザーでログインする（[3-4](#3-4-テストユーザーを作る)）。
 
 ### 6-7. アカウント削除の定期実行
 
