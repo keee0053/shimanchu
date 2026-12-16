@@ -1,14 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { formatRelativeUpdatedAt } from '@/domain/services/profile-display';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { ProfileImage } from '@/presentation/components/profile/profile-image';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useTheme } from '@/presentation/hooks/use-theme';
 import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-display';
 
 /**
@@ -16,35 +14,32 @@ import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-dis
  */
 export default function UserPreviewSheet() {
   const { userId } = useLocalSearchParams<{ userId?: string }>();
-  const theme = useTheme();
   const { query, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
 
   const renderContent = () => {
     if (!userId || query.data === null) {
-      return (
-        <ThemedText themeColor="textSecondary">プロフィールが見つかりませんでした。</ThemedText>
-      );
+      return <Text style={styles.secondaryText}>プロフィールが見つかりませんでした。</Text>;
     }
 
     if (query.isError && query.data === undefined) {
       return (
         <View style={styles.stateBox}>
-          <ThemedText themeColor="textSecondary">
+          <Text style={styles.secondaryText}>
             プロフィールを読み込めませんでした。通信状況を確認して、もう一度お試しください。
-          </ThemedText>
+          </Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => void query.refetch()}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+            <Text style={styles.retryLink}>もう一度読み込む</Text>
           </Pressable>
         </View>
       );
     }
 
     if (query.isPending || query.data === undefined) {
-      return <ActivityIndicator style={styles.loader} />;
+      return <ActivityIndicator color={PROFILE_UI_COLORS.accent} style={styles.loader} />;
     }
 
     const profile = query.data;
@@ -59,22 +54,22 @@ export default function UserPreviewSheet() {
             size={32}
           />
           <View style={styles.identity}>
-            <ThemedText type="subtitle" numberOfLines={1}>
+            <Text style={styles.displayName} numberOfLines={1}>
               {profile.displayName}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            </Text>
+            <Text style={styles.secondaryText} numberOfLines={1}>
               @{profile.publicId}
-            </ThemedText>
+            </Text>
           </View>
         </View>
 
         {displayedIsland && effectivePresence && (
-          <ThemedView type="backgroundElement" style={styles.presenceBox}>
-            <ThemedText type="smallBold">{ISLAND_LABELS[displayedIsland].label}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+          <View style={styles.presenceBox}>
+            <Text style={styles.presenceLabel}>{ISLAND_LABELS[displayedIsland].label}</Text>
+            <Text style={styles.secondaryText}>
               {formatRelativeUpdatedAt(effectivePresence.updatedAt)}
-            </ThemedText>
-          </ThemedView>
+            </Text>
+          </View>
         )}
 
         <Pressable
@@ -83,9 +78,7 @@ export default function UserPreviewSheet() {
           onPress={() => router.replace({ pathname: '/users/[userId]', params: { userId } })}
           style={({ pressed }) => [styles.detailButton, pressed && styles.pressed]}
         >
-          <ThemedText type="smallBold" style={styles.detailButtonText}>
-            プロフィール詳細を見る
-          </ThemedText>
+          <Text style={styles.detailButtonText}>プロフィール詳細を見る</Text>
         </Pressable>
       </>
     );
@@ -93,17 +86,16 @@ export default function UserPreviewSheet() {
 
   return (
     // シート（formSheet）では、ScrollView をシートの中身のいちばん外側に置く
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.content}
-    >
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {renderContent()}
     </ScrollView>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
 const styles = StyleSheet.create({
+  container: {
+    backgroundColor: PROFILE_UI_COLORS.surface,
+  },
   content: {
     padding: Spacing.four,
     gap: Spacing.three,
@@ -123,23 +115,45 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
+  displayName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.text,
+  },
+  secondaryText: {
+    fontSize: 13,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  retryLink: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.accentMutedText,
+  },
   presenceBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 12,
+    borderRadius: 16,
+    backgroundColor: PROFILE_UI_COLORS.field,
     padding: Spacing.three,
+  },
+  presenceLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.text,
   },
   detailButton: {
     marginTop: Spacing.one,
-    backgroundColor: '#0284C7',
+    backgroundColor: PROFILE_UI_COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.three,
-    borderRadius: 12,
+    borderRadius: 999,
   },
   detailButtonText: {
-    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.onAccent,
   },
   pressed: {
     opacity: 0.75,
