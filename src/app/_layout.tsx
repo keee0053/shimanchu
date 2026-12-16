@@ -10,6 +10,7 @@ import { useAuthSubscription } from '@/presentation/hooks/use-auth-subscription'
 import { useMyProfile } from '@/presentation/queries/profiles';
 import { queryClient } from '@/presentation/query-client';
 import { useAuthStore } from '@/presentation/stores/auth-store';
+import { usePasswordRecoveryStore } from '@/presentation/stores/password-recovery-store';
 
 // ログイン状態と初期設定の状態が分かるまで、スプラッシュ画面を出したままにする（ログイン画面が一瞬出ないように）
 void SplashScreen.preventAutoHideAsync();
@@ -35,6 +36,7 @@ export default function RootLayout() {
 //   未ログイン: ログイン（と利用規約・プライバシーポリシー）だけ
 //   ログイン済み・プロフィールなし: 初回設定だけ
 //   ログイン済み・プロフィールあり: タブとそこから開く画面
+//   パスワードの再設定の途中（確認コードでログインした直後）: 新しいパスワードの画面だけ（#141）
 // 見せられない画面にいるときは、Stack.Protected の redirectTo で今の状態に合う画面へ移す
 function RootNavigator() {
   useAuthSubscription();
@@ -46,6 +48,7 @@ function RootNavigator() {
   const isChecking = userId === undefined || (isSignedIn && profile.isPending);
   const hasProfile = isSignedIn && profile.data != null;
   const hasPendingDeletion = isSignedIn && profile.data?.deletionRequestedAt != null;
+  const isRecovering = usePasswordRecoveryStore((s) => s.isRecovering) && isSignedIn;
 
   useEffect(() => {
     if (!isChecking) SplashScreen.hide();
@@ -67,15 +70,20 @@ function RootNavigator() {
 
   const fallbackHref: Href = !isSignedIn
     ? '/login'
-    : hasPendingDeletion
-      ? '/account-deletion'
-      : hasProfile
-        ? '/'
-        : '/onboarding/consent';
+    : isRecovering
+      ? '/password-new'
+      : hasPendingDeletion
+        ? '/account-deletion'
+        : hasProfile
+          ? '/'
+          : '/onboarding/consent';
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Protected guard={hasProfile && !hasPendingDeletion} redirectTo={fallbackHref}>
+      <Stack.Protected
+        guard={hasProfile && !hasPendingDeletion && !isRecovering}
+        redirectTo={fallbackHref}
+      >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
         <Stack.Screen name="users/[userId]/index" options={{ title: 'プロフィール' }} />
@@ -115,7 +123,7 @@ function RootNavigator() {
         />
       </Stack.Protected>
 
-      <Stack.Protected guard={hasPendingDeletion} redirectTo={fallbackHref}>
+      <Stack.Protected guard={hasPendingDeletion && !isRecovering} redirectTo={fallbackHref}>
         <Stack.Screen name="account-deletion" options={{ headerShown: false }} />
       </Stack.Protected>
 
@@ -123,10 +131,20 @@ function RootNavigator() {
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="signup" options={{ title: '新規登録' }} />
         <Stack.Screen name="email-verify" options={{ title: 'メールアドレスの確認' }} />
+        <Stack.Screen name="password-reset" options={{ title: 'パスワードの再設定' }} />
+        <Stack.Screen name="password-reset-code" options={{ title: 'パスワードの再設定' }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={isRecovering} redirectTo={fallbackHref}>
+        {/* 戻る先がないので戻るボタンを出さない。アプリを閉じると再設定をやめ、ログインしたまま普段の画面に戻る */}
+        <Stack.Screen
+          name="password-new"
+          options={{ title: 'パスワードの再設定', headerBackVisible: false, gestureEnabled: false }}
+        />
       </Stack.Protected>
 
       {/* 利用規約・プライバシーポリシーはログイン画面からも開くので、未ログインでも入れる。中の画面は onboarding/_layout.tsx で守る */}
-      <Stack.Protected guard={!hasProfile} redirectTo={fallbackHref}>
+      <Stack.Protected guard={!hasProfile && !isRecovering} redirectTo={fallbackHref}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
 

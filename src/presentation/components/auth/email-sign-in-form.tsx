@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthSubmitButton } from '@/presentation/components/auth/auth-submit-button';
 import { AuthTextInput } from '@/presentation/components/auth/auth-text-input';
 import { FormErrorText, FormField } from '@/presentation/components/form/form-field';
+import { ThemedText } from '@/presentation/components/themed-text';
 import { Spacing } from '@/presentation/constants/theme';
 import {
   AUTH_FAILURE_MESSAGES,
@@ -107,12 +108,35 @@ export function EmailSignInForm() {
         isPending={isPending}
         onPress={() => void handleSubmit(onSubmit)()}
       />
+
+      <Link href="/password-reset" asChild>
+        <Pressable
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.forgot, pressed && styles.pressed]}
+        >
+          <ThemedText type="small" style={styles.link}>
+            パスワードを忘れた方
+          </ThemedText>
+        </Pressable>
+      </Link>
     </View>
   );
 }
 
+// TODO(#14): テーマカラーの整備にあわせてリンクの色を共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.three,
+  },
+  forgot: {
+    alignSelf: 'center',
+    paddingVertical: Spacing.one,
+  },
+  link: {
+    color: '#0284C7',
+    textDecorationLine: 'underline',
+  },
+  pressed: {
+    opacity: 0.75,
   },
 });
