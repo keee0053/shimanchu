@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { DevLoginForm } from '@/presentation/components/auth/dev-login-form';
+import { EmailSignUpForm } from '@/presentation/components/auth/email-sign-up-form';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
@@ -56,13 +56,23 @@ export default function SignupScreen() {
             <View style={styles.heading}>
               <ThemedText type="subtitle">しまんちゅを始める</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-                アカウント認証のあと、利用規約への同意・プロフィール・アバター設定に進みます。すでに登録済みの場合はそのままホームに進みます。
+                {
+                  'メールアドレスか Google で登録したあと、利用規約への同意・プロフィール・アバター設定に進みます。Google で登録済みの場合はそのままホームに進みます。'
+                }
               </ThemedText>
             </View>
 
             <View style={styles.actions}>
-              {/* ローカルの Supabase では Google ログインを使えないので、開発ビルドではテストユーザーでも登録確認できるようにする */}
-              {__DEV__ && <DevLoginForm />}
+              {/* ローカルの Supabase では Google ログインを使えないので、開発中の登録の確認もメールアドレスで行う */}
+              <EmailSignUpForm />
+
+              <View style={styles.dividerRow}>
+                <View style={[styles.dividerLine, { backgroundColor: theme.textSecondary }]} />
+                <ThemedText type="small" themeColor="textSecondary">
+                  または
+                </ThemedText>
+                <View style={[styles.dividerLine, { backgroundColor: theme.textSecondary }]} />
+              </View>
 
               <Pressable
                 accessibilityRole="button"
@@ -162,6 +172,16 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+    opacity: 0.5,
   },
   loginRow: {
     flexDirection: 'row',

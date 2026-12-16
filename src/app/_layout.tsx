@@ -122,6 +122,7 @@ function RootNavigator() {
       <Stack.Protected guard={!isSignedIn} redirectTo={fallbackHref}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
         <Stack.Screen name="signup" options={{ title: '新規登録' }} />
+        <Stack.Screen name="email-verify" options={{ title: 'メールアドレスの確認' }} />
       </Stack.Protected>
 
       {/* 利用規約・プライバシーポリシーはログイン画面からも開くので、未ログインでも入れる。中の画面は onboarding/_layout.tsx で守る */}
