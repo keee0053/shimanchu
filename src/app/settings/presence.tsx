@@ -1,12 +1,12 @@
+import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { resolveNonFriendVisibility } from '@/domain/services/presence-settings';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
-import { StateMessage } from '@/presentation/components/state-message';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import {
   usePresenceSettings,
@@ -22,16 +22,11 @@ type OverrideOption = {
 
 const OVERRIDE_OPTIONS: OverrideOption[] = [
   { label: '全体に従う', value: null },
-  { label: '見せる', value: true },
-  { label: '見せない', value: false },
+  { label: '共有中', value: true },
+  { label: '非公開', value: false },
 ];
 
-const SHARE_OPTIONS: { label: string; value: boolean }[] = [
-  { label: '見せる', value: true },
-  { label: '見せない', value: false },
-];
-
-/** 島の公開設定画面（友達ごと・友達ではないメンバー全体・1人ずつの上書き） */
+/** 位置情報の共有設定画面（友達ごと・友達ではないメンバー全体・1人ずつの上書き） */
 export default function PresenceSettingsScreen() {
   const settings = usePresenceSettings();
   const updateFriendSharePresence = useUpdateFriendSharePresence();
@@ -42,17 +37,44 @@ export default function PresenceSettingsScreen() {
   const [pendingMemberIds, setPendingMemberIds] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const header = (
+    <Stack.Screen
+      options={{
+        title: '位置情報の共有',
+        headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+        contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+        headerShadowVisible: false,
+        headerTintColor: PROFILE_UI_COLORS.text,
+        headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+      }}
+    />
+  );
+
   if (settings.isError && settings.data === undefined) {
     return (
-      <StateMessage
-        message="公開設定を読み込めませんでした。通信状況を確認して、もう一度お試しください。"
-        action={{ label: 'もう一度読み込む', onPress: () => void settings.refetch() }}
-      />
+      <View style={styles.stateContainer}>
+        {header}
+        <ThemedText style={styles.stateMessage}>
+          公開設定を読み込めませんでした。通信状況を確認して、もう一度お試しください。
+        </ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void settings.refetch()}
+          style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+        >
+          <ThemedText style={styles.retryButtonText}>もう一度読み込む</ThemedText>
+        </Pressable>
+      </View>
     );
   }
 
   if (settings.data === undefined) {
-    return <StateMessage />;
+    return (
+      <View style={styles.stateContainer}>
+        {header}
+        <ActivityIndicator size="large" color={PROFILE_UI_COLORS.accent} />
+      </View>
+    );
   }
 
   const { friends, shareWithNonFriends, nonFriendMembers } = settings.data;
@@ -93,17 +115,14 @@ export default function PresenceSettingsScreen() {
     }
   };
 
-  const globalStatusText =
-    shareWithNonFriends === null
-      ? '未設定（見せない）'
-      : shareWithNonFriends
-        ? '見せる'
-        : '見せない';
+  const isGlobalNonFriendShared = shareWithNonFriends === true;
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['bottom']} style={styles.container}>
+    <View style={styles.container}>
+      {header}
+      <SafeAreaView edges={['bottom']} style={styles.flex}>
         <ScrollView
+          style={styles.flex}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
         >
@@ -115,169 +134,191 @@ export default function PresenceSettingsScreen() {
             </View>
           )}
 
-          <ThemedView type="backgroundElement" style={styles.section}>
-            <ThemedText type="subtitle">友達ごとの公開設定</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              オフにしても相手には非公開であることが分からず、島の画面に表示されなくなるだけです。移動履歴はオンにし直した後の分だけ見えます。
-            </ThemedText>
-
+          {/* 友達への共有カード */}
+          <View style={styles.card}>
             {friends.length === 0 ? (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-                まだ友達がいません。
-              </ThemedText>
+              <ThemedText style={styles.emptyText}>まだ友達がいません。</ThemedText>
             ) : (
-              <View style={styles.list}>
-                {friends.map((friend) => {
-                  const isUpdating = pendingFriendIds.includes(friend.userId);
-                  return (
-                    <View key={friend.userId} style={styles.row}>
-                      <View style={styles.personInfo}>
-                        <AvatarPixelCanvas config={friend.avatarConfig} mode="standing" size={22} />
-                        <View style={styles.personText}>
-                          <ThemedText type="smallBold" numberOfLines={1}>
-                            {friend.displayName}
-                          </ThemedText>
-                          <ThemedText type="small" themeColor="textSecondary">
-                            {friend.sharePresence ? '見せる' : '見せない'}
-                          </ThemedText>
-                        </View>
+              friends.map((friend, index) => {
+                const isUpdating = pendingFriendIds.includes(friend.userId);
+                return (
+                  <View key={friend.userId}>
+                    {index > 0 && <View style={styles.divider} />}
+                    <View style={styles.row}>
+                      <View style={styles.iconSquare}>
+                        <AvatarPixelCanvas config={friend.avatarConfig} mode="standing" size={26} />
                       </View>
-                      <Switch
-                        accessibilityLabel={`${friend.displayName}に島を見せる`}
+                      <View style={styles.personText}>
+                        <ThemedText style={styles.rowTitle} numberOfLines={1}>
+                          {friend.displayName}
+                        </ThemedText>
+                        <ThemedText style={styles.rowSubtitle}>
+                          {friend.sharePresence ? '位置情報を共有中' : '位置情報は非公開'}
+                        </ThemedText>
+                      </View>
+                      <CreamToggleSwitch
+                        accessibilityLabel={`${friend.displayName}に位置情報を共有`}
                         value={friend.sharePresence}
                         disabled={isUpdating}
-                        onValueChange={(value) => handleToggleFriend(friend.userId, value)}
+                        onValueChange={(value) => void handleToggleFriend(friend.userId, value)}
                       />
                     </View>
-                  );
-                })}
-              </View>
-            )}
-          </ThemedView>
-
-          <ThemedView type="backgroundElement" style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <ThemedText type="subtitle">友達ではないメンバー（全体）</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                現在: {globalStatusText}
-              </ThemedText>
-            </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              同じグループにいる友達ではないメンバーに今いる島を見せるかを選びます。未設定の間は見えません。
-            </ThemedText>
-
-            <View style={styles.segmentedRow}>
-              {SHARE_OPTIONS.map((option) => {
-                const selected = shareWithNonFriends === option.value;
-                return (
-                  <Pressable
-                    key={option.label}
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      selected,
-                      disabled: updateShareWithNonFriends.isPending,
-                    }}
-                    disabled={updateShareWithNonFriends.isPending}
-                    onPress={() => handleSelectGlobalNonFriend(option.value)}
-                    style={({ pressed }) => [
-                      styles.segmentButton,
-                      selected && styles.segmentButtonSelected,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <ThemedText
-                      type={selected ? 'smallBold' : 'small'}
-                      style={selected ? styles.segmentTextSelected : undefined}
-                    >
-                      {option.label}
-                    </ThemedText>
-                  </Pressable>
+                  </View>
                 );
-              })}
+              })
+            )}
+          </View>
+
+          {/* 友達ではないメンバー（全体・個別）カード */}
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View style={styles.iconSquare}>
+                <ThemedText style={styles.iconSquareLabel}>全員</ThemedText>
+              </View>
+              <View style={styles.personText}>
+                <ThemedText style={styles.rowTitle}>友達ではないメンバー</ThemedText>
+                <ThemedText style={styles.rowSubtitle}>
+                  {isGlobalNonFriendShared ? '位置情報を共有中' : '位置情報は非公開'}
+                </ThemedText>
+              </View>
+              <CreamToggleSwitch
+                accessibilityLabel="友達ではないメンバーに位置情報を共有"
+                value={isGlobalNonFriendShared}
+                disabled={updateShareWithNonFriends.isPending}
+                onValueChange={handleSelectGlobalNonFriend}
+              />
             </View>
-          </ThemedView>
 
-          <ThemedView type="backgroundElement" style={styles.section}>
-            <ThemedText type="subtitle">友達ではないメンバー（個別上書き）</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              全体の設定とは別に、同じグループにいる相手を1人ずつ見せる・見せないで上書きできます。
-            </ThemedText>
+            {nonFriendMembers.map((member) => {
+              const isUpdating = pendingMemberIds.includes(member.userId);
+              const effectiveVisible = resolveNonFriendVisibility(
+                shareWithNonFriends,
+                member.overrideVisible,
+              );
 
-            {nonFriendMembers.length === 0 ? (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-                同じグループにいる友達ではないメンバーはいません。
-              </ThemedText>
-            ) : (
-              <View style={styles.list}>
-                {nonFriendMembers.map((member) => {
-                  const isUpdating = pendingMemberIds.includes(member.userId);
-                  const effectiveVisible = resolveNonFriendVisibility(
-                    shareWithNonFriends,
-                    member.overrideVisible,
-                  );
-
-                  return (
-                    <View key={member.userId} style={styles.memberCard}>
-                      <View style={styles.personInfo}>
-                        <AvatarPixelCanvas config={member.avatarConfig} mode="standing" size={22} />
-                        <View style={styles.personText}>
-                          <ThemedText type="smallBold" numberOfLines={1}>
-                            {member.displayName}
-                          </ThemedText>
-                          <ThemedText type="small" themeColor="textSecondary">
-                            今の状態: {effectiveVisible ? '見せる' : '見せない'}
-                          </ThemedText>
-                        </View>
+              return (
+                <View key={member.userId}>
+                  <View style={styles.divider} />
+                  <View style={styles.memberSection}>
+                    <View style={styles.row}>
+                      <View style={styles.iconSquare}>
+                        <AvatarPixelCanvas config={member.avatarConfig} mode="standing" size={26} />
                       </View>
-
-                      <View style={styles.segmentedRow}>
-                        {OVERRIDE_OPTIONS.map((option) => {
-                          const selected = member.overrideVisible === option.value;
-                          return (
-                            <Pressable
-                              key={option.label}
-                              accessibilityRole="button"
-                              accessibilityLabel={`${member.displayName}: ${option.label}`}
-                              accessibilityState={{ selected, disabled: isUpdating }}
-                              disabled={isUpdating}
-                              onPress={() =>
-                                handleSelectMemberOverride(member.userId, option.value)
-                              }
-                              style={({ pressed }) => [
-                                styles.segmentButton,
-                                selected && styles.segmentButtonSelected,
-                                pressed && styles.pressed,
-                              ]}
-                            >
-                              <ThemedText
-                                type={selected ? 'smallBold' : 'small'}
-                                style={selected ? styles.segmentTextSelected : undefined}
-                              >
-                                {option.label}
-                              </ThemedText>
-                            </Pressable>
-                          );
-                        })}
+                      <View style={styles.personText}>
+                        <ThemedText style={styles.rowTitle} numberOfLines={1}>
+                          {member.displayName}
+                        </ThemedText>
+                        <ThemedText style={styles.rowSubtitle}>
+                          {effectiveVisible ? '位置情報を共有中' : '位置情報は非公開'}
+                        </ThemedText>
                       </View>
                     </View>
-                  );
-                })}
-              </View>
-            )}
-          </ThemedView>
+
+                    <View style={styles.segmentedRow}>
+                      {OVERRIDE_OPTIONS.map((option) => {
+                        const selected = member.overrideVisible === option.value;
+                        return (
+                          <Pressable
+                            key={option.label}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${member.displayName}: ${option.label}`}
+                            accessibilityState={{ selected, disabled: isUpdating }}
+                            disabled={isUpdating}
+                            onPress={() =>
+                              void handleSelectMemberOverride(member.userId, option.value)
+                            }
+                            style={({ pressed }) => [
+                              styles.segmentButton,
+                              selected && styles.segmentButtonSelected,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            <ThemedText
+                              style={[styles.segmentText, selected && styles.segmentTextSelected]}
+                            >
+                              {option.label}
+                            </ThemedText>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
+/** デザイン画像どおりの白トラック＋ターコイズ丸つまみのトグルスイッチ */
+function CreamToggleSwitch({
+  value,
+  disabled,
+  accessibilityLabel,
+  onValueChange,
+}: {
+  value: boolean;
+  disabled?: boolean;
+  accessibilityLabel: string;
+  onValueChange: (next: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      onPress={() => onValueChange(!value)}
+      hitSlop={Spacing.two}
+      style={({ pressed }) => [
+        styles.toggleTrack,
+        value ? styles.toggleTrackOn : styles.toggleTrackOff,
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={[styles.toggleThumb, !value && styles.toggleThumbOff]} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+  },
+  flex: {
+    flex: 1,
+  },
+  stateContainer: {
+    flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
+    padding: Spacing.four,
+  },
+  stateMessage: {
+    textAlign: 'center',
+    color: PROFILE_UI_COLORS.text,
+  },
+  retryButton: {
+    backgroundColor: PROFILE_UI_COLORS.primary,
+    paddingVertical: Spacing.two + 4,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 999,
+  },
+  retryButtonText: {
+    color: PROFILE_UI_COLORS.onPrimary,
+    fontWeight: '700',
   },
   content: {
-    padding: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.six,
     gap: Spacing.four,
   },
   errorBox: {
@@ -290,47 +331,61 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#B91C1C',
   },
-  section: {
-    borderRadius: 16,
-    padding: Spacing.three,
-    gap: Spacing.two,
-  },
-  sectionHeader: {
-    gap: Spacing.one,
+  card: {
+    backgroundColor: PROFILE_UI_COLORS.field,
+    borderRadius: 24,
+    paddingHorizontal: Spacing.three + 4,
+    paddingVertical: Spacing.three,
   },
   emptyText: {
-    paddingTop: Spacing.one,
+    fontSize: 14,
+    color: PROFILE_UI_COLORS.textSecondary,
+    paddingVertical: Spacing.two,
   },
-  list: {
-    gap: Spacing.three,
-    paddingTop: Spacing.one,
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(92, 84, 75, 0.45)',
+    marginVertical: Spacing.three,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
-  memberCard: {
-    gap: Spacing.two,
-    paddingTop: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(128, 128, 128, 0.25)',
-  },
-  personInfo: {
-    flex: 1,
-    flexDirection: 'row',
+  iconSquare: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    gap: Spacing.two,
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  iconSquareLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.textSecondary,
   },
   personText: {
     flex: 1,
     gap: 2,
   },
+  rowTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
+  },
+  rowSubtitle: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  memberSection: {
+    gap: Spacing.two + 2,
+  },
   segmentedRow: {
     flexDirection: 'row',
     gap: Spacing.two,
-    paddingTop: Spacing.one,
   },
   segmentButton: {
     flex: 1,
@@ -338,16 +393,47 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.two,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(128, 128, 128, 0.35)',
+    borderRadius: 999,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
   },
   segmentButtonSelected: {
-    backgroundColor: '#0284C7',
-    borderColor: '#0284C7',
+    backgroundColor: PROFILE_UI_COLORS.accent,
+  },
+  segmentText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
   },
   segmentTextSelected: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
+    fontWeight: '700',
+  },
+  toggleTrack: {
+    width: 50,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 4,
+    justifyContent: 'center',
+  },
+  toggleTrackOn: {
+    alignItems: 'flex-end',
+  },
+  toggleTrackOff: {
+    alignItems: 'flex-start',
+  },
+  toggleThumb: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: PROFILE_UI_COLORS.accent,
+  },
+  toggleThumbOff: {
+    backgroundColor: '#0E9FA8',
+    opacity: 0.72,
+  },
+  disabled: {
+    opacity: 0.5,
   },
   pressed: {
     opacity: 0.75,

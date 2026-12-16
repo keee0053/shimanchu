@@ -1,12 +1,12 @@
-import { Link, type Href } from 'expo-router';
+import { type Href, router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
-import { ProfileDetailCards } from '@/presentation/components/profile/profile-detail-view';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { BottomTabInset, Spacing } from '@/presentation/constants/theme';
 import { useRequestAccountDeletion } from '@/presentation/queries/account-deletion';
 import { useSignOut } from '@/presentation/queries/auth';
@@ -14,7 +14,7 @@ import { useMyProfile } from '@/presentation/queries/profiles';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
- * マイページ（下のタブ）。自分のプロフィールと設定の項目をここに直接並べる（#23 #42）
+ * マイページ／設定（下のタブ）。アカウント・プライバシー・その他の設定を並べる（#23 #42 #140）
  */
 export default function MyPageScreen() {
   const myUserId = useAuthStore((s) => s.userId);
@@ -63,25 +63,34 @@ export default function MyPageScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['top']} style={styles.container}>
+    <View style={styles.container}>
+      <SafeAreaView edges={['top']} style={styles.flex}>
         <ScrollView
+          style={styles.flex}
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
         >
-          <ThemedText type="title">マイページ</ThemedText>
-
-          {myUserId ? <ProfileDetailCards userId={myUserId} /> : null}
+          <Section title="アカウント">
+            {myUserId ? (
+              <RowButton
+                title="プロフィール"
+                isLast
+                onPress={() =>
+                  router.push({ pathname: '/users/[userId]', params: { userId: myUserId } })
+                }
+              />
+            ) : null}
+          </Section>
 
           <Section title="プライバシー">
-            <SettingsLink href="/settings/presence" title="グループごとの位置情報共有" />
+            <SettingsLink href="/settings/presence" title="位置情報の共有" />
             <View style={styles.readOnlyRow}>
-              <ThemedText>プロフィール公開</ThemedText>
-              <ThemedText themeColor="textSecondary">
+              <ThemedText style={styles.rowText}>プロフィール公開</ThemedText>
+              <ThemedText style={styles.rowSubText}>
                 グループ内全員に公開（変更できません）
               </ThemedText>
             </View>
-            <SettingsLink href={'/settings/places' as Href} title="家・学校の場所登録" />
+            <SettingsLink href={'/settings/places' as Href} title="家・学校の場所登録" isLast />
           </Section>
 
           <Section title="その他">
@@ -95,6 +104,7 @@ export default function MyPageScreen() {
             <ActionButton
               title={requestDeletion.isPending ? '申請中…' : 'アカウント削除'}
               destructive
+              isLast
               disabled={signOut.isPending || requestDeletion.isPending || profile.isPending}
               onPress={confirmDeletion}
             />
@@ -103,29 +113,58 @@ export default function MyPageScreen() {
           {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={styles.section}>
-      <ThemedText type="subtitle">{title}</ThemedText>
-      <ThemedView type="backgroundElement" style={styles.card}>
-        {children}
-      </ThemedView>
+      <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
+      <View style={styles.card}>{children}</View>
     </View>
   );
 }
 
-function SettingsLink({ href, title }: { href: Href; title: string }) {
+function SettingsLink({
+  href,
+  title,
+  isLast = false,
+}: {
+  href: Href;
+  title: string;
+  isLast?: boolean;
+}) {
   return (
-    <Link href={href} asChild>
-      <Pressable style={styles.row} accessibilityRole="link">
-        <ThemedText>{title}</ThemedText>
-        <ThemedText themeColor="textSecondary">›</ThemedText>
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push(href)}
+      style={({ pressed }) => [styles.row, isLast && styles.lastRow, pressed && styles.pressed]}
+    >
+      <ThemedText style={styles.rowText}>{title}</ThemedText>
+      <ChevronIcon />
+    </Pressable>
+  );
+}
+
+function RowButton({
+  title,
+  onPress,
+  isLast = false,
+}: {
+  title: string;
+  onPress: () => void;
+  isLast?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, isLast && styles.lastRow, pressed && styles.pressed]}
+    >
+      <ThemedText style={styles.rowText}>{title}</ThemedText>
+      <ChevronIcon />
+    </Pressable>
   );
 }
 
@@ -134,47 +173,104 @@ function ActionButton({
   onPress,
   disabled,
   destructive = false,
+  isLast = false,
 }: {
   title: string;
   onPress: () => void;
   disabled: boolean;
   destructive?: boolean;
+  isLast?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.row,
+        isLast && styles.lastRow,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
-      <ThemedText style={destructive ? styles.destructive : undefined}>{title}</ThemedText>
+      <ThemedText style={[styles.rowText, destructive && styles.destructive]}>{title}</ThemedText>
     </Pressable>
   );
 }
 
+function ChevronIcon() {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M9 6l6 6-6 6"
+        stroke={PROFILE_UI_COLORS.textSecondary}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+  },
+  flex: {
+    flex: 1,
+  },
   // 下のタブバーが画面の上に重なるので、最後の項目が隠れないように下を空ける
   content: {
-    padding: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.four,
     paddingBottom: Spacing.four + BottomTabInset,
     gap: Spacing.four,
   },
-  section: { gap: Spacing.two },
-  card: { borderRadius: Spacing.three, paddingHorizontal: Spacing.three },
+  section: {
+    gap: Spacing.two,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
+  },
+  card: {
+    backgroundColor: PROFILE_UI_COLORS.field,
+    borderRadius: 16,
+    paddingHorizontal: Spacing.three + 2,
+  },
   row: {
-    minHeight: 52,
+    minHeight: 54,
     paddingVertical: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#80808055',
+    borderBottomColor: 'rgba(92, 84, 75, 0.25)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.two,
   },
-  readOnlyRow: { minHeight: 58, justifyContent: 'center', gap: Spacing.one },
+  lastRow: {
+    borderBottomWidth: 0,
+  },
+  rowText: {
+    fontSize: 15,
+    color: PROFILE_UI_COLORS.text,
+  },
+  rowSubText: {
+    fontSize: 12,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  readOnlyRow: {
+    minHeight: 60,
+    paddingVertical: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(92, 84, 75, 0.25)',
+    justifyContent: 'center',
+    gap: 2,
+  },
   pressed: { opacity: 0.65 },
   disabled: { opacity: 0.55 },
-  destructive: { color: '#b42318' },
-  error: { color: '#b42318' },
+  destructive: { color: PROFILE_UI_COLORS.error },
+  error: { color: PROFILE_UI_COLORS.error },
 });
