@@ -25,9 +25,7 @@ export function AvatarPreviewSection({ config, mode, onModeChange }: AvatarPrevi
       <View style={[styles.card, isDrifting ? styles.oceanBackground : styles.islandBackground]}>
         {/* 背景の装飾ラベル */}
         <View style={styles.badge}>
-          <ThemedText style={styles.badgeText}>
-            {isDrifting ? '🌊 海を漂流中（位置未取得）' : '🏝️ しまの生活（立ち姿）'}
-          </ThemedText>
+          <ThemedText style={styles.badgeText}>{isDrifting ? '漂流姿' : '通常の姿'}</ThemedText>
         </View>
 
         {/* ドット絵アバター描画 */}
@@ -47,13 +45,13 @@ export function AvatarPreviewSection({ config, mode, onModeChange }: AvatarPrevi
             <ThemedText
               style={[styles.toggleButtonText, !isDrifting && styles.toggleButtonTextActive]}
             >
-              🧍 通常の姿
+              通常の姿
             </ThemedText>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="漂流姿（浮き輪）に切り替え"
+            accessibilityLabel="漂流姿に切り替え"
             accessibilityState={{ selected: isDrifting }}
             style={[styles.toggleButton, isDrifting && styles.toggleButtonActive]}
             onPress={() => onModeChange('drifting')}
@@ -61,7 +59,7 @@ export function AvatarPreviewSection({ config, mode, onModeChange }: AvatarPrevi
             <ThemedText
               style={[styles.toggleButtonText, isDrifting && styles.toggleButtonTextActive]}
             >
-              🛟 漂流姿（浮き輪）
+              漂流姿
             </ThemedText>
           </Pressable>
         </View>
