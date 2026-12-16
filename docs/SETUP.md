@@ -696,6 +696,37 @@ Edge Function の実行ログは Supabase Dashboard の **Edge Functions → Log
 
 > 仕組み: Supabase の `signInWithOAuth` で Google のログイン画面の URL を作り、`expo-web-browser` で開く。ログインが終わると `shimanchu://auth/callback` に戻り、受け取ったコードをセッションに替える（PKCE）。Google Cloud と Supabase の設定は #3 で行った。戻り先は Supabase の Auth の Redirect URLs に `shimanchu://**` として登録してある
 
+### 6-8. メールアドレスでの登録とメールの送信（Auth の設定）
+
+メールアドレスでの新規登録・パスワードの再設定（#141）では、メールで届く6桁の確認コードをアプリで入力する。ホストの Auth の設定は `supabase/config.toml` からも CI からも反映されないので、**Yuuuki16 がダッシュボードで設定・管理する**（#142）。`supabase config push` は使わない（ローカルの設定では Google ログインが無効で、戻り先も `127.0.0.1` なので、ホストの Google ログインが壊れる）。
+
+ホストの今の設定は次のとおり。ローカル（`supabase/config.toml`）と同じにしてあり、どちらかを変えるときはもう片方も合わせる。
+
+| 項目                 | 値                                                                                                                                                                | ダッシュボードの場所                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| メールアドレスの確認 | 必須（Confirm email をオン）                                                                                                                                      | Authentication → Sign In / Providers → Email                            |
+| 確認コードの桁数     | 6桁（アプリの `EMAIL_AUTH_RULES.VERIFICATION_CODE_LENGTH` と同じ）                                                                                                | 同じ画面の Email OTP Length                                             |
+| パスワード           | 8文字以上・英字と数字を両方含む                                                                                                                                   | 同じ画面の Minimum password length と Password Requirements             |
+| メールの件名・本文   | 「【しまんちゅ】メールアドレスの確認コード」「【しまんちゅ】パスワード再設定の確認コード」。本文は `supabase/templates/confirmation.html`・`recovery.html` と同じ | Authentication → Emails → Templates の Confirm signup と Reset password |
+| メールの送信（SMTP） | チーム用の Gmail（`smtp.gmail.com`・ポート 465・アプリパスワード）。表示名は「しまんちゅ」                                                                        | Authentication → Emails → SMTP Settings                                 |
+| メールの送信数の上限 | 1時間に30通（Gmail で送れるのは1日500通ほど）                                                                                                                     | Authentication → Rate Limits                                            |
+
+- メールの文面は `{{ .Token }}`（6桁のコード）を必ず含める。Supabase の標準の文面はリンクだけで、コードが入っていない
+- 無料プランでは、SMTP を設定しないとメールの文面を変えられない。また、標準のメール送信では、組織のメンバーにしかメールが届かない
+- Gmail の SMTP は開発中の仮の送信元。一般に公開する前に、独自ドメインを用意して Resend などに切り替える
+- Gmail のアドレスとアプリパスワードはチャットや Git に書かない。アプリパスワードを作り直したら、SMTP Settings の Password も更新する
+
+**メールが届かないとき**
+
+アプリの新規登録で「確認コードのメールを送れませんでした」と出たら、Supabase からメールを送れていない。ダッシュボードの **Logs → Auth** で、`user_confirmation_requested` などの行の `error` を見る。
+
+| `error`                                        | 原因と直し方                                                                                                                                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `535 5.7.8 Username and Password not accepted` | Gmail にログインできていない。アプリパスワードではなく普段のパスワードを入れた・アドレスとアプリパスワードのアカウントが違う・写し間違い。Gmail で2段階認証をオンにし、アプリパスワードを作り直して SMTP Settings に入れ直す |
+| `over_email_send_rate_limit`                   | 送信数の上限を超えた。時間をおくか、Rate Limits を見直す                                                                                                                                                                     |
+
+エラーがないのに届かないときは、迷惑メールのフォルダを確かめる。
+
 ## トラブルシューティング
 
 ### `Cannot connect to the Docker daemon` と出る
