@@ -229,9 +229,6 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     >
                       {o.name}
                     </ThemedText>
-                    <ThemedText themeColor="textSecondary" style={styles.cardDesc}>
-                      {o.description}
-                    </ThemedText>
                   </Pressable>
                 );
               })}
@@ -319,11 +316,6 @@ const styles = StyleSheet.create({
   },
   cardTitleSelected: {
     fontWeight: '700',
-  },
-  cardDesc: {
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 4,
   },
   skinList: {
     flexDirection: 'row',
