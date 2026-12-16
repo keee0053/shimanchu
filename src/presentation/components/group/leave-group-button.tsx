@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { confirmAction } from '@/presentation/components/confirm-dialog';
 import { FormErrorText } from '@/presentation/components/form/form-field';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { Spacing } from '@/presentation/constants/theme';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useLeaveGroup } from '@/presentation/queries/groups';
 
 type LeaveGroupButtonProps = {
@@ -68,34 +67,31 @@ export function LeaveGroupButton({
           pressed && styles.pressed,
         ]}
       >
-        <ThemedText style={styles.buttonText}>
-          {leave.isPending ? '退出中...' : 'グループから退出'}
-        </ThemedText>
+        <Text style={styles.buttonText}>{leave.isPending ? '退出中...' : 'グループから退出'}</Text>
       </Pressable>
     </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせてボタンの色を共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.two,
+    gap: 8,
   },
   button: {
-    borderWidth: 1,
-    borderColor: '#DC2626',
-    paddingVertical: Spacing.three,
-    borderRadius: 12,
+    backgroundColor: PROFILE_UI_COLORS.primary,
+    paddingVertical: 15,
+    borderRadius: 14,
     alignItems: 'center',
   },
   buttonText: {
-    color: '#DC2626',
-    fontWeight: 700,
+    fontSize: 15,
+    color: PROFILE_UI_COLORS.onPrimary,
+    fontWeight: '700',
   },
   disabled: {
     opacity: 0.45,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.78,
   },
 });

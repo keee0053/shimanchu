@@ -1,81 +1,75 @@
 import type { IslandType } from '@/domain/entities/island';
 
-// TODO(#14): 初期デザインができたら、島の形・色・配置をデザインに合わせる
-
-/** 島がない場所（海）の色 */
-export const SEA_COLOR = '#7CC6E8';
-
 export type Point = { x: number; y: number };
 
-type IslandShape = {
-  /** 島の中心（海の幅を 1 とした位置） */
+export type LandIslandType = Exclude<IslandType, 'drifting'>;
+
+type IslandLayout = {
+  /** 島の中心（キャンバス幅を 1 とした比率） */
   center: Point;
-  /** 島の横・縦の半径（海の幅を 1 とした大きさ） */
+  /** 島の横・縦の半径（キャンバス幅を 1 とした比率） */
   radius: Point;
-  sandColor: string;
-  grassColor: string;
+  /** 吹き出しタイトル */
+  shortLabel: string;
+  /** 木を置く側 */
+  treeSide: 'left' | 'right';
+  /** 家を描くかどうか */
+  hasHouse: boolean;
 };
 
-/** 海に並べる3つの島（#29 の B 案）。漂流（drifting）は島ではなく海に浮かべる */
-export const ISLAND_SHAPES: Record<Exclude<IslandType, 'drifting'>, IslandShape> = {
+/** 3つの島の配置（右上: 家 / 左中: 学校 / 右下: その他） */
+export const ISLAND_LAYOUTS: Record<LandIslandType, IslandLayout> = {
   home: {
-    center: { x: 0.3, y: 0.25 },
-    radius: { x: 0.27, y: 0.17 },
-    sandColor: '#F3DFA2',
-    grassColor: '#8FD18B',
+    center: { x: 0.67, y: 0.34 },
+    radius: { x: 0.28, y: 0.115 },
+    shortLabel: '家',
+    treeSide: 'right',
+    hasHouse: true,
   },
   school: {
-    center: { x: 0.71, y: 0.52 },
-    radius: { x: 0.27, y: 0.17 },
-    sandColor: '#F3DFA2',
-    grassColor: '#9BC7F0',
+    center: { x: 0.33, y: 0.68 },
+    radius: { x: 0.28, y: 0.115 },
+    shortLabel: '学校',
+    treeSide: 'left',
+    hasHouse: false,
   },
   outside: {
-    center: { x: 0.33, y: 0.85 },
-    radius: { x: 0.27, y: 0.17 },
-    sandColor: '#F3DFA2',
-    grassColor: '#F2B880',
+    center: { x: 0.67, y: 1.02 },
+    radius: { x: 0.28, y: 0.115 },
+    shortLabel: 'その他',
+    treeSide: 'right',
+    hasHouse: false,
   },
 };
 
-/** 海の高さ（海の幅を 1 とした大きさ） */
-export const SEA_HEIGHT_RATIO = 1.15;
+/** 島シーン全体の高さ（キャンバス幅を 1 とした比率） */
+export const ISLAND_SCENE_HEIGHT_RATIO = 1.2;
 
 /**
- * 島の中でアバターを置く位置（島の中心からの位置。島の半径を 1 とした大きさ）。
- * アバターの足もとをこの位置に合わせる
+ * 島の中でアバターを置く位置（島の中心からの比率。島の半径を 1 とした大きさ）。
+ * 家や木と被りにくい手前寄りに配置する
  */
 export const ISLAND_SLOTS: Point[] = [
-  { x: -0.6, y: -0.05 },
-  { x: 0, y: -0.15 },
-  { x: 0.6, y: -0.05 },
-  { x: -0.6, y: 0.8 },
-  { x: 0, y: 0.7 },
-  { x: 0.6, y: 0.8 },
+  { x: -0.5, y: 0.2 },
+  { x: 0, y: 0.3 },
+  { x: 0.5, y: 0.2 },
+  { x: -0.35, y: 0.72 },
+  { x: 0.35, y: 0.72 },
 ];
 
-/** 漂流中の人を浮かべる位置（海の幅を 1 とした位置） */
-export const DRIFTING_SLOTS: Point[] = [
-  { x: 0.82, y: 0.14 },
-  { x: 0.1, y: 0.58 },
-  { x: 0.88, y: 0.88 },
-  { x: 0.75, y: 1.1 },
-  { x: 0.1, y: 1.1 },
-];
+/** 拡大モーダル内の島の横・縦の半径（表示幅を 1 とした比率） */
+export const FOCUSED_ISLAND_RADIUS: Point = { x: 0.43, y: 0.21 };
 
-/** 島を大きく表示したときの、島の横・縦の半径（画面の幅を 1 とした大きさ） */
-export const FOCUSED_ISLAND_RADIUS: Point = { x: 0.45, y: 0.28 };
-
-/** 島を大きく表示したときに、アバターを置く位置（島の中心からの位置。島の半径を 1 とした大きさ） */
+/** 拡大モーダル内でアバターを置く位置（島の中心からの比率） */
 export const FOCUSED_ISLAND_SLOTS: Point[] = [
-  { x: -0.6, y: -0.35 },
-  { x: -0.2, y: -0.35 },
-  { x: 0.2, y: -0.35 },
-  { x: 0.6, y: -0.35 },
-  { x: -0.6, y: 0.3 },
-  { x: -0.2, y: 0.3 },
-  { x: 0.2, y: 0.3 },
-  { x: 0.6, y: 0.3 },
-  { x: -0.3, y: 0.95 },
-  { x: 0.3, y: 0.95 },
+  { x: -0.55, y: -0.1 },
+  { x: -0.18, y: -0.1 },
+  { x: 0.18, y: -0.1 },
+  { x: 0.55, y: -0.1 },
+  { x: -0.55, y: 0.45 },
+  { x: -0.18, y: 0.45 },
+  { x: 0.18, y: 0.45 },
+  { x: 0.55, y: 0.45 },
+  { x: -0.25, y: 0.85 },
+  { x: 0.25, y: 0.85 },
 ];
