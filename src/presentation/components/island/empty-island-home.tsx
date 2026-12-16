@@ -2,9 +2,10 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { ThemedText } from '@/presentation/components/themed-text';
+import { GearIcon, PersonIcon } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useAuthStore } from '@/presentation/stores/auth-store';
@@ -43,7 +44,7 @@ export function EmptyIslandHome() {
             onPress={openProfile}
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
-            <PersonIcon color={PROFILE_UI_COLORS.text} />
+            <PersonIcon size={24} color={PROFILE_UI_COLORS.text} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -52,7 +53,7 @@ export function EmptyIslandHome() {
             onPress={openSettings}
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
-            <GearIcon color={PROFILE_UI_COLORS.text} />
+            <GearIcon size={24} color={PROFILE_UI_COLORS.text} />
           </Pressable>
         </View>
 
@@ -77,12 +78,14 @@ export function EmptyIslandHome() {
         animationType="fade"
         onRequestClose={() => setMenuOpen(false)}
       >
-        <Pressable
-          accessibilityLabel="メニューを閉じる"
-          style={styles.backdrop}
-          onPress={() => setMenuOpen(false)}
-        >
-          <Pressable style={styles.menuCard} onPress={() => undefined}>
+        <View style={styles.modalOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="メニューを閉じる"
+            style={[StyleSheet.absoluteFill, styles.backdrop]}
+            onPress={() => setMenuOpen(false)}
+          />
+          <View style={styles.menuCard}>
             <Pressable
               accessibilityRole="button"
               onPress={() => openGroupAdd('create')}
@@ -98,39 +101,10 @@ export function EmptyIslandHome() {
             >
               <ThemedText style={styles.menuItemText}>コードで参加</ThemedText>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </View>
-  );
-}
-
-function PersonIcon({ color }: { color: string }) {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={1.8} />
-      <Path
-        d="M5 20c0-3.314 3.134-6 7-6s7 2.686 7 6"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
-function GearIcon({ color }: { color: string }) {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={1.8} />
-      <Path
-        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
-        stroke={color}
-        strokeWidth={1.7}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
   );
 }
 
@@ -186,11 +160,13 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
   },
-  backdrop: {
+  modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(251, 235, 208, 0.72)',
     alignItems: 'center',
     paddingTop: 220,
+  },
+  backdrop: {
+    backgroundColor: 'rgba(251, 235, 208, 0.72)',
   },
   menuCard: {
     width: 224,

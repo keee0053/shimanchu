@@ -2,18 +2,19 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
 
 import { GroupMemberList } from '@/presentation/components/group/group-member-list';
 import { GroupNameForm } from '@/presentation/components/group/group-name-form';
 import { InviteCandidates } from '@/presentation/components/group/invite-candidates';
 import { LeaveGroupButton } from '@/presentation/components/group/leave-group-button';
+import {
+  ChevronRightIcon,
+  CopyIcon,
+  PaperPlaneIcon,
+  PencilSmallIcon,
+} from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useGroupMembers, useMyGroups } from '@/presentation/queries/groups';
-import {
-  usePresenceSettings,
-  useUpdateShareWithNonFriends,
-} from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
@@ -25,8 +26,6 @@ export default function GroupManageScreen() {
   const myUserId = useAuthStore((s) => s.userId);
   const groups = useMyGroups();
   const members = useGroupMembers(groupId);
-  const presenceSettings = usePresenceSettings();
-  const updateShareWithNonFriends = useUpdateShareWithNonFriends();
   const [copyNote, setCopyNote] = useState<string | null>(null);
   const [showInviteCandidates, setShowInviteCandidates] = useState(false);
 
@@ -83,12 +82,6 @@ export default function GroupManageScreen() {
   const isOwner = members.data.some(
     (member) => member.userId === myUserId && member.role === 'owner',
   );
-  const shareEnabled = presenceSettings.data?.shareWithNonFriends === true;
-
-  const handleToggleLocation = () => {
-    if (updateShareWithNonFriends.isPending || !presenceSettings.data) return;
-    updateShareWithNonFriends.mutate(!shareEnabled);
-  };
 
   return (
     <View style={styles.container}>
@@ -192,24 +185,24 @@ export default function GroupManageScreen() {
             {showInviteCandidates && <InviteCandidates groupId={groupId} />}
           </View>
 
-          {/* プライバシー */}
+          {/* プライバシー（公開設定は全グループ・友達ごとの設定画面で管理するため専用画面へ案内） */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>プライバシー</Text>
-            <View style={styles.privacyRow}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/settings/presence')}
-                style={({ pressed }) => [styles.privacyLeft, pressed && styles.pressed]}
-              >
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="位置情報の共有設定を開く"
+              onPress={() => router.push('/settings/presence')}
+              style={({ pressed }) => [styles.privacyRow, pressed && styles.pressed]}
+            >
+              <View style={styles.privacyLeft}>
                 <PaperPlaneIcon />
-                <Text style={styles.privacyLabel}>位置情報</Text>
-              </Pressable>
-              <CreamSwitch
-                value={shareEnabled}
-                disabled={updateShareWithNonFriends.isPending || !presenceSettings.data}
-                onToggle={handleToggleLocation}
-              />
-            </View>
+                <View style={styles.privacyTextWrap}>
+                  <Text style={styles.privacyLabel}>位置情報の共有設定</Text>
+                  <Text style={styles.privacySubLabel}>友達・全グループの公開範囲を管理</Text>
+                </View>
+              </View>
+              <ChevronRightIcon />
+            </Pressable>
           </View>
 
           {/* グループから退出 */}
@@ -224,83 +217,6 @@ export default function GroupManageScreen() {
         </ScrollView>
       </SafeAreaView>
     </View>
-  );
-}
-
-function CreamSwitch({
-  value,
-  disabled,
-  onToggle,
-}: {
-  value: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityLabel="位置情報の共有"
-      accessibilityState={{ checked: value, disabled }}
-      disabled={disabled}
-      onPress={onToggle}
-      style={({ pressed }) => [
-        styles.switchTrack,
-        disabled && styles.switchDisabled,
-        pressed && styles.pressed,
-      ]}
-    >
-      <View style={[styles.switchThumb, value ? styles.switchThumbOn : styles.switchThumbOff]} />
-    </Pressable>
-  );
-}
-
-function PencilSmallIcon() {
-  return (
-    <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M16.862 3.487a2.121 2.121 0 1 1 3 3L7.5 18.85 3 20l1.15-4.5L16.862 3.487Z"
-        stroke={PROFILE_UI_COLORS.text}
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-function CopyIcon() {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-      <Rect
-        x="9"
-        y="9"
-        width="11"
-        height="11"
-        rx="2"
-        stroke={PROFILE_UI_COLORS.text}
-        strokeWidth={1.8}
-      />
-      <Path
-        d="M5 15H4C3.45 15 3 14.55 3 14V4C3 3.45 3.45 3 4 3H14C14.55 3 15 3.45 15 4V5"
-        stroke={PROFILE_UI_COLORS.text}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
-function PaperPlaneIcon() {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M21 3L10 14M21 3L14 21L10 14L3 10L21 3Z"
-        stroke={PROFILE_UI_COLORS.text}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
   );
 }
 
@@ -447,6 +363,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 16,
+    gap: 12,
   },
   privacyLeft: {
     flex: 1,
@@ -454,34 +371,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  privacyTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
   privacyLabel: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: PROFILE_UI_COLORS.text,
   },
-  switchTrack: {
-    width: 48,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
-    padding: 3,
-    justifyContent: 'center',
-  },
-  switchThumb: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-  },
-  switchThumbOn: {
-    alignSelf: 'flex-end',
-    backgroundColor: PROFILE_UI_COLORS.accent,
-  },
-  switchThumbOff: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#D4C5AE',
-  },
-  switchDisabled: {
-    opacity: 0.5,
+  privacySubLabel: {
+    fontSize: 11,
+    color: PROFILE_UI_COLORS.textSecondary,
   },
   leaveSection: {
     paddingTop: 4,

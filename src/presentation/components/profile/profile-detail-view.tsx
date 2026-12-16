@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { type Href, router, Stack } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -104,11 +105,10 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
     ? '友達'
     : `${myFriends.data ? myFriends.data.length : '…'} 友達`;
 
-  const currentLocationText = displayedIsland
-    ? effectivePresence
+  const currentLocationText =
+    displayedIsland && effectivePresence
       ? `${ISLAND_LABELS[displayedIsland].label}（${formatRelativeUpdatedAt(effectivePresence.updatedAt)}）`
-      : ISLAND_LABELS[displayedIsland].label
-    : '非公開';
+      : null;
 
   return (
     <View style={styles.designContainer}>
@@ -158,7 +158,9 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
               <ProfileCardDetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
             )}
             <ProfileCardDetailRow label="ひとこと" value={profile.bio || '未設定'} />
-            {!isMe && <ProfileCardDetailRow label="現在地" value={currentLocationText} />}
+            {!isMe && currentLocationText && (
+              <ProfileCardDetailRow label="現在地" value={currentLocationText} />
+            )}
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -177,7 +179,9 @@ function ProfileHeroCard({
 }) {
   const signedUrlQuery = useProfileImageUrl(profile.imagePath);
   const signedUrl = signedUrlQuery.data ?? null;
-  const hasImage = Boolean(signedUrl && profile.imagePath);
+  const imageKey = profile.imagePath && signedUrl ? `${profile.imagePath}:${signedUrl}` : null;
+  const [failedImageKey, setFailedImageKey] = useState<string | null>(null);
+  const hasImage = Boolean(imageKey && failedImageKey !== imageKey);
 
   return (
     <View style={[styles.heroCard, !isMe && styles.friendHeroCard]}>
@@ -187,6 +191,7 @@ function ProfileHeroCard({
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}
+          onError={() => setFailedImageKey(imageKey)}
           accessibilityLabel="プロフィール画像"
         />
       ) : (

@@ -4,7 +4,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { GROUP_RULES } from '@/domain/entities/group';
 import { FormErrorText } from '@/presentation/components/form/form-field';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useRenameGroup } from '@/presentation/queries/groups';
@@ -86,7 +85,6 @@ export function GroupNameForm({ groupId, name }: { groupId: string; name: string
             accessibilityLabel="グループ名"
             autoFocus
             editable={!rename.isPending}
-            maxLength={GROUP_RULES.NAME_MAX_LENGTH}
             returnKeyType="done"
             onSubmitEditing={() => void handleSubmit(onSubmit)()}
             value={value}

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Stack, useRouter } from 'expo-router';
-import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   Keyboard,
@@ -15,7 +15,7 @@ import {
 import { type Gender, PROFILE_RULES } from '@/domain/entities/profile';
 import { REGISTRATION_RULES } from '@/domain/entities/registration';
 import { BirthDateField } from '@/presentation/components/form/birth-date-field';
-import { FormErrorText } from '@/presentation/components/form/form-field';
+import { CreamFormField, FormErrorText } from '@/presentation/components/form/form-field';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
@@ -134,7 +134,7 @@ export default function OnboardingProfileScreen() {
 
       <ThemedText style={styles.title}>プロフィール設定</ThemedText>
 
-      <Field
+      <CreamFormField
         label="ユーザーネーム"
         hint={`半角英小文字と数字 ${PUBLIC_ID_MIN_LENGTH}〜${PUBLIC_ID_MAX_LENGTH} 文字`}
         error={errors.publicId?.message}
@@ -159,9 +159,9 @@ export default function OnboardingProfileScreen() {
             />
           )}
         />
-      </Field>
+      </CreamFormField>
 
-      <Field label="名前" error={errors.displayName?.message}>
+      <CreamFormField label="名前" error={errors.displayName?.message}>
         <Controller
           control={control}
           name="displayName"
@@ -180,9 +180,9 @@ export default function OnboardingProfileScreen() {
             />
           )}
         />
-      </Field>
+      </CreamFormField>
 
-      <Field label="生年月日" error={errors.birthDate?.message}>
+      <CreamFormField label="生年月日" error={errors.birthDate?.message}>
         <Controller
           control={control}
           name="birthDate"
@@ -196,13 +196,13 @@ export default function OnboardingProfileScreen() {
               placeholder="xxxx/xx/xx"
               textColor={PROFILE_UI_COLORS.text}
               placeholderTextColor={PROFILE_UI_COLORS.textSecondary}
-              style={[styles.input, styles.birthDateInput]}
+              style={[styles.input, styles.birthDateInput, errors.birthDate && styles.inputError]}
             />
           )}
         />
-      </Field>
+      </CreamFormField>
 
-      <Field label="性別">
+      <CreamFormField label="性別">
         <Controller
           control={control}
           name="gender"
@@ -232,9 +232,9 @@ export default function OnboardingProfileScreen() {
             </View>
           )}
         />
-      </Field>
+      </CreamFormField>
 
-      <Field
+      <CreamFormField
         label="ひとこと"
         hint={`${PROFILE_RULES.BIO_MAX_LENGTH}文字以内`}
         error={errors.bio?.message}
@@ -265,7 +265,7 @@ export default function OnboardingProfileScreen() {
             />
           )}
         />
-      </Field>
+      </CreamFormField>
 
       {errors.root?.publicIdCheck?.message && (
         <FormErrorText message={errors.root.publicIdCheck.message} />
@@ -291,27 +291,6 @@ export default function OnboardingProfileScreen() {
   );
 }
 
-function Field({
-  label,
-  hint,
-  error,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <ThemedText style={styles.label}>{label}</ThemedText>
-      {children}
-      {hint && <ThemedText style={styles.hint}>{hint}</ThemedText>}
-      {error && <ThemedText style={styles.errorText}>{error}</ThemedText>}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   scrollView: {
     backgroundColor: PROFILE_UI_COLORS.surface,
@@ -328,18 +307,6 @@ const styles = StyleSheet.create({
     color: PROFILE_UI_COLORS.text,
     marginBottom: Spacing.one,
   },
-  field: {
-    gap: Spacing.two,
-  },
-  label: {
-    fontWeight: '600',
-    color: PROFILE_UI_COLORS.text,
-  },
-  hint: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: PROFILE_UI_COLORS.textSecondary,
-  },
   input: {
     backgroundColor: PROFILE_UI_COLORS.field,
     color: PROFILE_UI_COLORS.text,
@@ -348,7 +315,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     fontSize: 16,
   },
-  // BirthDateField のデフォルト枠線を消す（エラー時の枠線は BirthDateField が付ける）
+  // 通常時は枠線を消す（エラー時は inputError を後に適用して赤枠を表示する）
   birthDateInput: {
     borderWidth: 0,
   },
@@ -359,11 +326,6 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 100,
     textAlignVertical: 'top',
-  },
-  errorText: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: PROFILE_UI_COLORS.error,
   },
   radioRow: {
     flexDirection: 'row',

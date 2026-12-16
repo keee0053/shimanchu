@@ -1,10 +1,15 @@
 import { type Href, router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Group } from '@/domain/entities/group';
 import { ThemedText } from '@/presentation/components/themed-text';
+import {
+  ChevronRightIcon,
+  GearIcon,
+  PersonIcon,
+  PlusIcon,
+} from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
@@ -39,10 +44,7 @@ export default function GroupSwitcherSheet() {
   };
 
   const renderGroups = () => {
-    // 読み込めなかったときは上のメッセージだけを出す
     if (groups.data === undefined && groups.isError) return null;
-    // 一覧と、最後に開いたグループの読み込みが終わるまでは選べないようにする
-    // （先に選ぶと、あとから読み込んだ値で上書きされるため）
     if (groups.isPending || currentGroup === undefined) {
       return <ActivityIndicator style={styles.message} color={PROFILE_UI_COLORS.accent} />;
     }
@@ -83,7 +85,7 @@ export default function GroupSwitcherSheet() {
                 </View>
               </View>
 
-              <ChevronIcon color={PROFILE_UI_COLORS.accent} />
+              <ChevronRightIcon size={20} color={PROFILE_UI_COLORS.accent} strokeWidth={2.2} />
             </Pressable>
           );
         })}
@@ -93,7 +95,6 @@ export default function GroupSwitcherSheet() {
 
   return (
     // シート（formSheet）では、ScrollView をシートの中身のいちばん外側に置く
-    // （View の中に入れると、シートの左上に貼り付いてほかの要素と重なる）
     <>
       <Stack.Screen options={{ contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface } }} />
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
@@ -119,7 +120,6 @@ export default function GroupSwitcherSheet() {
         </View>
 
         {groups.isError && (
-          // 前に読み込めた一覧があるときは、知らせたうえでその一覧を出す
           <View style={styles.message}>
             <ThemedText style={styles.emptyText}>
               {groups.data === undefined
@@ -157,12 +157,15 @@ export default function GroupSwitcherSheet() {
         animationType="fade"
         onRequestClose={() => setMenuOpen(false)}
       >
-        <Pressable
-          accessibilityLabel="メニューを閉じる"
-          style={styles.backdrop}
-          onPress={() => setMenuOpen(false)}
-        >
-          <Pressable style={styles.menuCard} onPress={() => undefined}>
+        <View style={styles.modalOverlay}>
+          {/* 背景の閉じる操作とメニューカードを兄弟配置にし、VoiceOver で各項目を選べるようにする */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="メニューを閉じる"
+            style={[StyleSheet.absoluteFill, styles.backdrop]}
+            onPress={() => setMenuOpen(false)}
+          />
+          <View style={styles.menuCard}>
             <Pressable
               accessibilityRole="button"
               onPress={() => openGroupAdd('create')}
@@ -177,61 +180,10 @@ export default function GroupSwitcherSheet() {
             >
               <ThemedText style={styles.menuItemText}>コードで参加</ThemedText>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
-  );
-}
-
-function PersonIcon({ color }: { color: string }) {
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={1.8} />
-      <Path
-        d="M5 20c0-3.314 3.134-6 7-6s7 2.686 7 6"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
-function GearIcon({ color }: { color: string }) {
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={12} r={3} stroke={color} strokeWidth={1.8} />
-      <Path
-        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
-        stroke={color}
-        strokeWidth={1.7}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-function ChevronIcon({ color }: { color: string }) {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M9 6l6 6-6 6"
-        stroke={color}
-        strokeWidth={2.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-function PlusIcon({ color }: { color: string }) {
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-      <Path d="M12 5v14M5 12h14" stroke={color} strokeWidth={2} strokeLinecap="round" />
-    </Svg>
   );
 }
 
@@ -342,13 +294,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backdrop: {
+  modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(251, 235, 208, 0.55)',
     justifyContent: 'flex-end',
     alignItems: 'flex-end',
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.six,
+  },
+  backdrop: {
+    backgroundColor: 'rgba(251, 235, 208, 0.55)',
   },
   menuCard: {
     width: 200,
