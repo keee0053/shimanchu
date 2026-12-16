@@ -1,4 +1,4 @@
-import { Link, type Href } from 'expo-router';
+import { type Href, Link, router, Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,16 +10,15 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { DevLoginForm } from '@/presentation/components/auth/dev-login-form';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useTheme } from '@/presentation/hooks/use-theme';
 import { useSignInWithGoogle } from '@/presentation/queries/auth';
 
 export default function LoginScreen() {
-  const theme = useTheme();
   const signIn = useSignInWithGoogle();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -38,16 +37,28 @@ export default function LoginScreen() {
   };
 
   return (
-    <ThemedView style={[styles.container, { backgroundColor: theme.surface }]}>
+    <View style={styles.container}>
+      <Stack.Screen
+        options={{
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+        }}
+      />
       <KeyboardAvoidingView
-        style={styles.container}
+        style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.flex}>
           {/* 開発ビルドではテスト用のフォームが増えて縦に長くなるので、スクロールできるようにする */}
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+          >
             <View style={styles.heading}>
-              <ThemedText type="subtitle">しまんちゅ</ThemedText>
+              <ThemedText style={styles.appTitle}>しまんちゅ</ThemedText>
             </View>
 
             <View style={styles.actions}>
@@ -61,15 +72,14 @@ export default function LoginScreen() {
                 onPress={handleSignIn}
                 style={({ pressed }) => [
                   styles.googleButton,
-                  { backgroundColor: theme.field },
                   signIn.isPending && styles.disabled,
                   pressed && styles.pressed,
                 ]}
               >
                 {signIn.isPending ? (
-                  <ActivityIndicator color={theme.text} />
+                  <ActivityIndicator color={PROFILE_UI_COLORS.text} />
                 ) : (
-                  <ThemedText type="smallBold">Googleでログイン</ThemedText>
+                  <ThemedText style={styles.googleButtonText}>Googleでログイン</ThemedText>
                 )}
               </Pressable>
 
@@ -79,7 +89,24 @@ export default function LoginScreen() {
                 </ThemedText>
               )}
 
-              <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push('/signup' as Href)}
+                style={({ pressed }) => [styles.signupLink, pressed && styles.pressed]}
+              >
+                <ThemedText style={styles.signupLinkText}>はじめての方はこちら</ThemedText>
+                <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M9 6l6 6-6 6"
+                    stroke={PROFILE_UI_COLORS.text}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              </Pressable>
+
+              <ThemedText style={[styles.legalText, styles.centerText]}>
                 ご利用の前に、
                 <Link href="/onboarding/terms" style={styles.link}>
                   利用規約
@@ -90,45 +117,38 @@ export default function LoginScreen() {
                 </Link>
                 をご確認ください。同意は、ログインのあとの初回設定で確認します。
               </ThemedText>
-
-              <View style={styles.signupRow}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  はじめての方は
-                </ThemedText>
-                <Link href={'/signup' as Href} asChild>
-                  <Pressable
-                    accessibilityRole="link"
-                    style={({ pressed }) => pressed && styles.pressed}
-                  >
-                    <ThemedText type="smallBold" style={styles.link}>
-                      新規登録はこちら
-                    </ThemedText>
-                  </Pressable>
-                </Link>
-              </View>
             </View>
           </ScrollView>
         </SafeAreaView>
       </KeyboardAvoidingView>
-    </ThemedView>
+    </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせてボタン・エラー色を共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+  },
+  flex: {
+    flex: 1,
   },
   content: {
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.four,
+    paddingHorizontal: Spacing.four + 4,
+    paddingBottom: Spacing.five,
   },
   // デザインどおり、アプリ名を上に、入力とボタンをその下に並べる
   heading: {
     alignItems: 'center',
-    gap: Spacing.two,
     paddingTop: Spacing.six,
     paddingBottom: Spacing.five,
+  },
+  appTitle: {
+    fontSize: 26,
+    lineHeight: 34,
+    fontWeight: '600',
+    letterSpacing: 3,
+    color: PROFILE_UI_COLORS.text,
   },
   actions: {
     gap: Spacing.four,
@@ -137,16 +157,44 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   googleButton: {
-    minHeight: 48,
+    minHeight: 50,
+    backgroundColor: PROFILE_UI_COLORS.field,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
+    marginTop: Spacing.two,
+  },
+  googleButtonText: {
+    color: PROFILE_UI_COLORS.text,
+    fontSize: 15,
+    fontWeight: '600',
   },
   error: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
+  },
+  signupLink: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: Spacing.two + 4,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+  },
+  signupLinkText: {
+    color: PROFILE_UI_COLORS.text,
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '600',
+  },
+  legalText: {
+    fontSize: 12,
+    lineHeight: 19,
+    color: PROFILE_UI_COLORS.textSecondary,
+    paddingTop: Spacing.two,
   },
   link: {
-    color: '#0284C7',
+    color: PROFILE_UI_COLORS.accent,
     textDecorationLine: 'underline',
   },
   disabled: {
@@ -154,12 +202,5 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
-  },
-  signupRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    paddingTop: Spacing.two,
   },
 });

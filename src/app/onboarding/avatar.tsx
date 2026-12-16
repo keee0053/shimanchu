@@ -5,6 +5,7 @@ import { BackHandler } from 'react-native';
 import { type AvatarConfig, DEFAULT_AVATAR_CONFIG } from '@/domain/entities/avatar';
 import { AvatarEditor } from '@/presentation/components/avatar';
 import { StateMessage } from '@/presentation/components/state-message';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useRefetchMyProfile } from '@/presentation/queries/profiles';
 import { useRegister } from '@/presentation/queries/registration';
 import { useAuthStore } from '@/presentation/stores/auth-store';
@@ -155,13 +156,19 @@ export default function OnboardingAvatarScreen() {
     <>
       <Stack.Screen
         options={{
+          title: 'アバターをつくる',
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
           headerBackVisible: !blockBackNavigation,
           gestureEnabled: !blockBackNavigation,
         }}
       />
       <AvatarEditor
         initialConfig={DEFAULT_AVATAR_CONFIG}
-        submitLabel="このアバターで決定！"
+        submitLabel="決定"
         submittingLabel="登録中..."
         isSubmitting={isSubmitting}
         errorMessage={errorMessage}

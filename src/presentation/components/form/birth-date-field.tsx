@@ -23,12 +23,18 @@ import { Spacing } from '@/presentation/constants/theme';
 import { useJstToday } from '@/presentation/hooks/use-jst-today';
 import { useTheme } from '@/presentation/hooks/use-theme';
 
+type BirthDateFormat = 'ja' | 'slash';
+
 type BirthDateFieldProps = {
   /** YYYY-MM-DD。未選択は空文字 */
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
   hasError?: boolean;
+  displayFormat?: BirthDateFormat;
+  placeholder?: string;
+  textColor?: string;
+  placeholderTextColor?: string;
   /** 入力欄の見た目を画面に合わせて上書きする（エラーの枠線より前に当てる） */
   style?: StyleProp<ViewStyle>;
 };
@@ -46,9 +52,15 @@ function fromLocalDate(date: Date): string {
   });
 }
 
-function formatLabel(value: string): string | null {
+function formatLabel(value: string, displayFormat: BirthDateFormat): string | null {
   const parsed = parseIsoDate(value);
-  return parsed ? `${parsed.year}年${parsed.month}月${parsed.day}日` : null;
+  if (!parsed) return null;
+  if (displayFormat === 'slash') {
+    const month = String(parsed.month).padStart(2, '0');
+    const day = String(parsed.day).padStart(2, '0');
+    return `${parsed.year}/${month}/${day}`;
+  }
+  return `${parsed.year}年${parsed.month}月${parsed.day}日`;
 }
 
 /**
@@ -60,6 +72,10 @@ export function BirthDateField({
   onChange,
   onBlur,
   hasError = false,
+  displayFormat = 'ja',
+  placeholder,
+  textColor,
+  placeholderTextColor,
   style,
 }: BirthDateFieldProps) {
   const theme = useTheme();
@@ -72,17 +88,19 @@ export function BirthDateField({
   const parsed = parseIsoDate(value);
   const pickerValue = parsed ? toLocalDate(parsed) : maximumDate;
   const [iosDraft, setIosDraft] = useState(pickerValue);
+  const resolvedTextColor = textColor ?? theme.text;
+  const resolvedPlaceholderColor = placeholderTextColor ?? theme.textSecondary;
 
   if (Platform.OS === 'web') {
     return (
       <TextInput
         accessibilityLabel="生年月日"
-        placeholder="例: 2003-05-15"
-        placeholderTextColor={theme.textSecondary}
+        placeholder={placeholder ?? '例: 2003-05-15'}
+        placeholderTextColor={resolvedPlaceholderColor}
         value={value}
         onChangeText={onChange}
         onBlur={onBlur}
-        style={[styles.field, { color: theme.text }, style, hasError && styles.fieldError]}
+        style={[styles.field, { color: resolvedTextColor }, style, hasError && styles.fieldError]}
       />
     );
   }
@@ -92,7 +110,7 @@ export function BirthDateField({
     onBlur?.();
   };
 
-  const label = formatLabel(value);
+  const label = formatLabel(value, displayFormat);
 
   return (
     <>
@@ -112,8 +130,8 @@ export function BirthDateField({
           pressed && styles.pressed,
         ]}
       >
-        <ThemedText themeColor={label ? 'text' : 'textSecondary'}>
-          {label ?? '選んでください'}
+        <ThemedText style={{ color: label ? resolvedTextColor : resolvedPlaceholderColor }}>
+          {label ?? placeholder ?? '選んでください'}
         </ThemedText>
       </Pressable>
 
