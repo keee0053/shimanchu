@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { authRepository, updateMyLocation } from '@/container';
 import { useAuthStore } from '@/presentation/stores/auth-store';
+import { usePasswordRecoveryStore } from '@/presentation/stores/password-recovery-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
@@ -27,6 +28,9 @@ export function useAuthSubscription() {
           // 端末にしかない座標が消えてしまうため、消すのは本人の操作（ログアウト・アカウント削除）のときだけにする
           void updateMyLocation.reset();
         }
+        // パスワードの再設定の途中でセッションが切れたら、再設定をやめる（次にログインしたときに新しいパスワードの画面を出さない）。
+        // 再設定の確認コードでログインしたとき（null → ユーザー）は、再設定中のままにする
+        if (userId === null) usePasswordRecoveryStore.getState().endRecovery();
         setUserId(userId);
       }),
     [queryClient, setUserId],
