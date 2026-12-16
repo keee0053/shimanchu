@@ -4,8 +4,10 @@ import type { RegistrationDraft } from '@/domain/entities/registration';
 
 type RegistrationDraftState = {
   hasConsented: boolean;
+  isRegistering: boolean;
   draft: RegistrationDraft | null;
   setConsented: (hasConsented: boolean) => void;
+  setRegistering: (isRegistering: boolean) => void;
   setDraft: (draft: RegistrationDraft) => void;
   clearDraft: () => void;
 };
@@ -17,8 +19,11 @@ type RegistrationDraftState = {
  */
 export const useRegistrationDraftStore = create<RegistrationDraftState>((set) => ({
   hasConsented: false,
+  isRegistering: false,
   draft: null,
-  setConsented: (hasConsented) => set({ hasConsented }),
+  setConsented: (hasConsented) =>
+    set((state) => (state.isRegistering && !hasConsented ? state : { hasConsented })),
+  setRegistering: (isRegistering) => set({ isRegistering }),
   setDraft: (draft) => set({ draft }),
-  clearDraft: () => set({ hasConsented: false, draft: null }),
+  clearDraft: () => set({ hasConsented: false, isRegistering: false, draft: null }),
 }));

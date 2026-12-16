@@ -6,11 +6,13 @@ import { useRegistrationDraftStore } from '@/presentation/stores/registration-dr
 
 export default function ConsentScreen() {
   const hasConsented = useRegistrationDraftStore((s) => s.hasConsented);
+  const isRegistering = useRegistrationDraftStore((s) => s.isRegistering);
   const setConsented = useRegistrationDraftStore((s) => s.setConsented);
   const [isAdult, setIsAdult] = useState(hasConsented);
   const [isAgreed, setIsAgreed] = useState(hasConsented);
 
   const toggleConsentCheck = (current: boolean, setter: (value: boolean) => void) => {
+    if (isRegistering) return;
     const next = !current;
     setter(next);
     if (!next) setConsented(false);
@@ -76,12 +78,14 @@ export default function ConsentScreen() {
           <Text style={styles.sectionTitle}>確認事項</Text>
           <CheckboxRow
             checked={isAdult}
+            disabled={isRegistering}
             onPress={() => toggleConsentCheck(isAdult, setIsAdult)}
             label="私は18歳以上です"
           />
           <View style={styles.checkboxDivider} />
           <CheckboxRow
             checked={isAgreed}
+            disabled={isRegistering}
             onPress={() => toggleConsentCheck(isAgreed, setIsAgreed)}
             label="利用規約とプライバシーポリシーに同意します"
           />
@@ -108,17 +112,19 @@ export default function ConsentScreen() {
 
 type CheckboxRowProps = {
   checked: boolean;
+  disabled?: boolean;
   onPress: () => void;
   label: string;
 };
 
-function CheckboxRow({ checked, onPress, label }: CheckboxRowProps) {
+function CheckboxRow({ checked, disabled = false, onPress, label }: CheckboxRowProps) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.checkboxRow, !disabled && pressed && styles.pressed]}
+      disabled={disabled}
       onPress={onPress}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
     >
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
         {checked && <Text style={styles.checkmark}>✓</Text>}
