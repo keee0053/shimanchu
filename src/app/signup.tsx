@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EmailSignUpForm } from '@/presentation/components/auth/email-sign-up-form';
+import { OrDivider } from '@/presentation/components/auth/or-divider';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
@@ -66,13 +67,7 @@ export default function SignupScreen() {
               {/* ローカルの Supabase では Google ログインを使えないので、開発中の登録の確認もメールアドレスで行う */}
               <EmailSignUpForm />
 
-              <View style={styles.dividerRow}>
-                <View style={[styles.dividerLine, { backgroundColor: theme.textSecondary }]} />
-                <ThemedText type="small" themeColor="textSecondary">
-                  または
-                </ThemedText>
-                <View style={[styles.dividerLine, { backgroundColor: theme.textSecondary }]} />
-              </View>
+              <OrDivider />
 
               <Pressable
                 accessibilityRole="button"
@@ -172,16 +167,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  dividerLine: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
-    opacity: 0.5,
   },
   loginRow: {
     flexDirection: 'row',

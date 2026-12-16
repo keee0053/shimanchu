@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { DevLoginForm } from '@/presentation/components/auth/dev-login-form';
+import { EmailSignInForm } from '@/presentation/components/auth/email-sign-in-form';
+import { OrDivider } from '@/presentation/components/auth/or-divider';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
@@ -44,15 +45,17 @@ export default function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <SafeAreaView style={styles.container}>
-          {/* 開発ビルドではテスト用のフォームが増えて縦に長くなるので、スクロールできるようにする */}
+          {/* メールアドレスのフォームで縦に長くなるので、スクロールできるようにする */}
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.heading}>
               <ThemedText type="subtitle">しまんちゅ</ThemedText>
             </View>
 
             <View style={styles.actions}>
-              {/* ローカルの Supabase では Google ログインを使えないので、開発ビルドではテストユーザーでもログインできるようにする */}
-              {__DEV__ && <DevLoginForm />}
+              {/* ローカルの Supabase では Google ログインを使えないので、開発中もメールアドレスでログインする */}
+              <EmailSignInForm />
+
+              <OrDivider />
 
               <Pressable
                 accessibilityRole="button"
