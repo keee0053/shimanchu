@@ -71,7 +71,7 @@ function RootNavigator() {
       ? '/account-deletion'
       : hasProfile
         ? '/'
-        : '/onboarding';
+        : '/onboarding/consent';
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>

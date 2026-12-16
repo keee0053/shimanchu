@@ -3,7 +3,9 @@ import { create } from 'zustand';
 import type { RegistrationDraft } from '@/domain/entities/registration';
 
 type RegistrationDraftState = {
+  hasConsented: boolean;
   draft: RegistrationDraft | null;
+  setConsented: (hasConsented: boolean) => void;
   setDraft: (draft: RegistrationDraft) => void;
   clearDraft: () => void;
 };
@@ -14,7 +16,9 @@ type RegistrationDraftState = {
  * 生年月日を含むので端末のストレージには書かない（アプリを閉じたら入力し直す）
  */
 export const useRegistrationDraftStore = create<RegistrationDraftState>((set) => ({
+  hasConsented: false,
   draft: null,
+  setConsented: (hasConsented) => set({ hasConsented }),
   setDraft: (draft) => set({ draft }),
-  clearDraft: () => set({ draft: null }),
+  clearDraft: () => set({ hasConsented: false, draft: null }),
 }));
