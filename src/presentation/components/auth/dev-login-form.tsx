@@ -30,6 +30,10 @@ export function DevLoginForm() {
   // ログインできたら、画面の振り分け（src/app/_layout.tsx）が初回設定かホームへ移す
   const onSubmit = (input: DevLoginInput) => {
     signIn.mutate(input, {
+      onSuccess: (result) => {
+        if (!result.ok)
+          setError('root', { message: `ログインできませんでした。（${result.reason}）` });
+      },
       onError: (error) => {
         setError('root', {
           message: `ログインできませんでした。${error instanceof Error ? error.message : ''}`,
