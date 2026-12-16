@@ -25,8 +25,11 @@ export type PasswordSignInResult = AuthResult<
  * - already_registered: そのメールアドレスはもう登録・確認が済んでいる（Google で登録した場合も含む）
  * - weak_password: パスワードがサーバーのルールに合わない
  * - rate_limited: 短い間にメールを送りすぎた
+ * - email_send_failed: 確認コードのメールを送れなかった（メールの送信の設定やサーバーの問題）
  */
-export type EmailSignUpResult = AuthResult<'already_registered' | 'weak_password' | 'rate_limited'>;
+export type EmailSignUpResult = AuthResult<
+  'already_registered' | 'weak_password' | 'rate_limited' | 'email_send_failed'
+>;
 
 /**
  * 確認コードの検証の結果。正しければログインした状態になる
@@ -35,8 +38,12 @@ export type EmailSignUpResult = AuthResult<'already_registered' | 'weak_password
  */
 export type VerifyCodeResult = AuthResult<'invalid_code' | 'rate_limited'>;
 
-/** 確認コードのメールを送った結果。rate_limited: 短い間にメールを送りすぎた */
-export type SendCodeResult = AuthResult<'rate_limited'>;
+/**
+ * 確認コードのメールを送った結果
+ * - rate_limited: 短い間にメールを送りすぎた
+ * - email_send_failed: メールを送れなかった（メールの送信の設定やサーバーの問題）
+ */
+export type SendCodeResult = AuthResult<'rate_limited' | 'email_send_failed'>;
 
 /**
  * パスワードの変更の結果
