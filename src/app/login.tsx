@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -90,6 +90,22 @@ export default function LoginScreen() {
                 </Link>
                 をご確認ください。同意は、ログインのあとの初回設定で確認します。
               </ThemedText>
+
+              <View style={styles.signupRow}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  はじめての方は
+                </ThemedText>
+                <Link href={'/signup' as Href} asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    style={({ pressed }) => pressed && styles.pressed}
+                  >
+                    <ThemedText type="smallBold" style={styles.link}>
+                      新規登録はこちら
+                    </ThemedText>
+                  </Pressable>
+                </Link>
+              </View>
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -138,5 +154,12 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.75,
+  },
+  signupRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingTop: Spacing.two,
   },
 });

@@ -19,6 +19,7 @@ import { useRegistrationDraftStore } from '@/presentation/stores/registration-dr
 export default function OnboardingProfileScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const hasConsented = useRegistrationDraftStore((s) => s.hasConsented);
   const draft = useRegistrationDraftStore((s) => s.draft);
   const setDraft = useRegistrationDraftStore((s) => s.setDraft);
   const checkPublicIdTaken = useCheckPublicIdTaken();
@@ -36,8 +37,8 @@ export default function OnboardingProfileScreen() {
       displayName: draft?.displayName ?? '',
       publicId: draft?.publicId ?? '',
       birthDate: draft?.birthDate ?? '',
-      // 入力内容が残っているのは同意して進んだときだけなので、戻ってきたときは同意済みにする
-      agreedToTerms: draft !== null,
+      // 同意画面で同意して進んだあとや入力途中に戻ってきたときは同意済みにする
+      agreedToTerms: hasConsented || draft !== null,
     },
   });
 

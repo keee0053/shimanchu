@@ -1,16 +1,30 @@
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { Link } from 'expo-router';
-import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
 export default function ConsentScreen() {
-  const [isAdult, setIsAdult] = useState(false);
-  const [isAgreed, setIsAgreed] = useState(false);
+  const hasConsented = useRegistrationDraftStore((s) => s.hasConsented);
+  const isRegistering = useRegistrationDraftStore((s) => s.isRegistering);
+  const setConsented = useRegistrationDraftStore((s) => s.setConsented);
+  const [isAdult, setIsAdult] = useState(hasConsented);
+  const [isAgreed, setIsAgreed] = useState(hasConsented);
 
-  const handleContinue = () => {
-    Alert.alert('確認用画面', '同意の保存と次の画面への接続は未実装です。');
+  const toggleConsentCheck = (current: boolean, setter: (value: boolean) => void) => {
+    if (isRegistering) return;
+    const next = !current;
+    setter(next);
+    if (!next) setConsented(false);
   };
 
   const canContinue = isAdult && isAgreed;
+
+  const handleContinue = () => {
+    if (!canContinue) return;
+    setConsented(true);
+    router.push('/onboarding');
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -64,13 +78,15 @@ export default function ConsentScreen() {
           <Text style={styles.sectionTitle}>確認事項</Text>
           <CheckboxRow
             checked={isAdult}
-            onPress={() => setIsAdult((current) => !current)}
+            disabled={isRegistering}
+            onPress={() => toggleConsentCheck(isAdult, setIsAdult)}
             label="私は18歳以上です"
           />
           <View style={styles.checkboxDivider} />
           <CheckboxRow
             checked={isAgreed}
-            onPress={() => setIsAgreed((current) => !current)}
+            disabled={isRegistering}
+            onPress={() => toggleConsentCheck(isAgreed, setIsAgreed)}
             label="利用規約とプライバシーポリシーに同意します"
           />
         </View>
@@ -89,10 +105,6 @@ export default function ConsentScreen() {
           <Text style={styles.continueButtonText}>同意する</Text>
           <Text style={styles.buttonArrow}>→</Text>
         </Pressable>
-
-        <Text style={styles.note}>
-          この画面は表示確認用です。同意の保存と次の画面への接続はまだ行いません。
-        </Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -100,17 +112,19 @@ export default function ConsentScreen() {
 
 type CheckboxRowProps = {
   checked: boolean;
+  disabled?: boolean;
   onPress: () => void;
   label: string;
 };
 
-function CheckboxRow({ checked, onPress, label }: CheckboxRowProps) {
+function CheckboxRow({ checked, disabled = false, onPress, label }: CheckboxRowProps) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.checkboxRow, !disabled && pressed && styles.pressed]}
+      disabled={disabled}
       onPress={onPress}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
     >
       <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
         {checked && <Text style={styles.checkmark}>✓</Text>}
@@ -327,12 +341,5 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.72,
-  },
-  note: {
-    color: '#8A9792',
-    fontSize: 11,
-    lineHeight: 17,
-    marginTop: 13,
-    textAlign: 'center',
   },
 });
