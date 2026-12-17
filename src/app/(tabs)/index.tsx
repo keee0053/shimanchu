@@ -1,7 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Group, GroupMember } from '@/domain/entities/group';
 import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
@@ -17,6 +17,7 @@ import {
 import { StateMessage } from '@/presentation/components/state-message';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
+import { BottomTabInset } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
@@ -62,6 +63,7 @@ function GroupIslandHome({ group }: { group: Group }) {
   const presenceSettings = usePresenceSettings();
   // モーダルで拡大表示している島。null のときは全体を表示する
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (
@@ -138,6 +140,7 @@ function GroupIslandHome({ group }: { group: Group }) {
       </View>
 
       <ScrollView
+        style={styles.scroll}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -188,39 +191,40 @@ function GroupIslandHome({ group }: { group: Group }) {
         ) : (
           <ActivityIndicator color={PROFILE_UI_COLORS.accent} style={styles.loader} />
         )}
+      </ScrollView>
 
-        {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル */}
-        {!focusedIsland && (
-          <View style={styles.bottomBar}>
+      {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル。
+          スクロールしなくても見えるように、ScrollView の外でタブバーのすぐ上に置く */}
+      {!focusedIsland && (
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + BottomTabInset }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
+            onPress={handlePressCurrentLocation}
+            style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+          >
+            <Text style={styles.locationCaption}>いまの場所</Text>
+            <View style={styles.locationValueRow}>
+              <MapPinOutlineIcon size={16} color={PROFILE_UI_COLORS.text} />
+              <Text style={styles.locationValue}>
+                {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
+              </Text>
+            </View>
+          </Pressable>
+
+          {membersByIsland && membersByIsland.drifting.length > 0 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
-              onPress={handlePressCurrentLocation}
-              style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+              accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
+              onPress={() => setFocusedIsland('drifting')}
+              style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
             >
-              <Text style={styles.locationCaption}>いまの場所</Text>
-              <View style={styles.locationValueRow}>
-                <MapPinOutlineIcon size={16} color={PROFILE_UI_COLORS.text} />
-                <Text style={styles.locationValue}>
-                  {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
-                </Text>
-              </View>
+              <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
+              <ChevronIcon direction="right" size={12} color={PROFILE_UI_COLORS.textSecondary} />
             </Pressable>
-
-            {membersByIsland && membersByIsland.drifting.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
-                onPress={() => setFocusedIsland('drifting')}
-                style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
-              >
-                <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
-                <ChevronIcon direction="right" size={12} color={PROFILE_UI_COLORS.textSecondary} />
-              </Pressable>
-            )}
-          </View>
-        )}
-      </ScrollView>
+          )}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -263,10 +267,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  scroll: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingBottom: 24,
+    paddingBottom: 8,
   },
   notice: {
     paddingHorizontal: 20,
