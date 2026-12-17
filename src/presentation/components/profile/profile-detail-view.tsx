@@ -161,9 +161,7 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
             {birthDateAndAgeText && (
               <ProfileCardDetailRow label="生年月日" value={birthDateAndAgeText} />
             )}
-            {profile.gender !== 'unspecified' && (
-              <ProfileCardDetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
-            )}
+            <ProfileCardDetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
             <ProfileCardDetailRow label="ひとこと" value={profile.bio || '未設定'} />
             {!isMe && currentLocationText && (
               <ProfileCardDetailRow label="現在地" value={currentLocationText} />

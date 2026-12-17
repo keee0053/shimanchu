@@ -1,10 +1,11 @@
 import type { Gender } from '@/domain/entities/profile';
 
-/** 性別の表示文言（「回答しない」は非表示にするため対象外） */
-export const GENDER_LABELS: Record<Exclude<Gender, 'unspecified'>, string> = {
+/** 性別の表示文言（「回答しない」も行を消さずに「未回答」と出す） */
+export const GENDER_LABELS: Record<Gender, string> = {
   male: '男性',
   female: '女性',
   other: 'その他',
+  unspecified: '未回答',
 };
 
 /** 生年月日の公開範囲が「非表示」のときに、行を消さずに出す文言 */
