@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 
 import { buildInviteCandidates } from '@/domain/services/group-invitation';
+import { useMyFriends } from '@/presentation/queries/friends';
 import {
   useFriendOfFriendCandidates,
-  useMyFriends,
   usePendingInvitations,
 } from '@/presentation/queries/group-invitations';
 import { useGroupMembers } from '@/presentation/queries/groups';

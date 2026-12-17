@@ -19,7 +19,7 @@ import { GENDER_LABELS, PROFILE_UI_COLORS } from '@/presentation/constants/profi
 import { Spacing } from '@/presentation/constants/theme';
 import { useJstToday } from '@/presentation/hooks/use-jst-today';
 import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-display';
-import { useMyFriends } from '@/presentation/queries/group-invitations';
+import { useMyFriends } from '@/presentation/queries/friends';
 import { useProfileImageUrl } from '@/presentation/queries/profile-images';
 
 type ProfileDetailViewProps = {

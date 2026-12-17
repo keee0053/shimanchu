@@ -7,7 +7,7 @@ import { FriendListRow } from '@/presentation/components/profile/friend-list-row
 import { ThemedText } from '@/presentation/components/themed-text';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useMyFriends } from '@/presentation/queries/group-invitations';
+import { useMyFriends } from '@/presentation/queries/friends';
 import { useMyProfile } from '@/presentation/queries/profiles';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
