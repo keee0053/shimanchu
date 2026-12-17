@@ -53,8 +53,7 @@ export default function PresencePromptModal() {
               「見せない」を選んでも、相手には非公開であることが分からず、島に表示されないだけです。
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              • あとから「設定 →
-              島の公開設定」でいつでも変更でき、1人ずつ個別に切り替えることもできます。
+              • あとから「マイページ → 位置情報の共有」でいつでも変更できます。
             </ThemedText>
           </ThemedView>
 

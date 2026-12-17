@@ -20,6 +20,7 @@ import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
+import { useMyFriends } from '@/presentation/queries/friends';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -60,16 +61,22 @@ function GroupIslandHome({ group }: { group: Group }) {
   useIslandRealtime(group.id, isFocused);
   const authGeneration = useAuthStore((s) => s.generation);
   const presenceSettings = usePresenceSettings();
+  const needsFriendIdsForPrompt =
+    isFocused &&
+    Boolean(myUserId) &&
+    presenceSettings.data?.shareWithNonFriends === null &&
+    !promptedAuthGenerations.has(authGeneration);
+  const myFriends = useMyFriends({ enabled: needsFriendIdsForPrompt });
   // モーダルで拡大表示している島。null のときは全体を表示する
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
 
   useEffect(() => {
     if (
-      !isFocused ||
+      !needsFriendIdsForPrompt ||
       !myUserId ||
       !members.data ||
       !presenceSettings.data ||
-      promptedAuthGenerations.has(authGeneration)
+      !myFriends.data
     ) {
       return;
     }
@@ -79,13 +86,20 @@ function GroupIslandHome({ group }: { group: Group }) {
         myUserId,
         shareWithNonFriends: presenceSettings.data.shareWithNonFriends,
         groupMemberIds: members.data.map((member) => member.userId),
-        friendIds: presenceSettings.data.friends.map((friend) => friend.userId),
+        friendIds: myFriends.data.map((friend) => friend.userId),
       })
     ) {
       promptedAuthGenerations.add(authGeneration);
       router.push('/presence-prompt');
     }
-  }, [authGeneration, isFocused, members.data, myUserId, presenceSettings.data]);
+  }, [
+    authGeneration,
+    members.data,
+    myFriends.data,
+    myUserId,
+    needsFriendIdsForPrompt,
+    presenceSettings.data,
+  ]);
 
   const myIsland = useMemo<IslandType | null>(() => {
     if (membersByIsland && myUserId) {

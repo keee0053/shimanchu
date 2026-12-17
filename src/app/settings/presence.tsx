@@ -3,39 +3,21 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { resolveNonFriendVisibility } from '@/domain/services/presence-settings';
-import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { CreamToggleSwitch } from '@/presentation/components/ui/cream-toggle-switch';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import {
   usePresenceSettings,
-  useUpdateFriendSharePresence,
-  useUpdateNonFriendOverride,
+  useUpdateShareWithFriends,
   useUpdateShareWithNonFriends,
 } from '@/presentation/queries/presence-settings';
 
-type OverrideOption = {
-  label: string;
-  value: boolean | null;
-};
-
-const OVERRIDE_OPTIONS: OverrideOption[] = [
-  { label: '全体に従う', value: null },
-  { label: '共有中', value: true },
-  { label: '非公開', value: false },
-];
-
-/** 位置情報の共有設定画面（友達ごと・友達ではないメンバー全体・1人ずつの上書き） */
+/** 位置情報の共有設定画面（友達全員・友達ではないメンバー全員の 2 つのスイッチ） */
 export default function PresenceSettingsScreen() {
   const settings = usePresenceSettings();
-  const updateFriendSharePresence = useUpdateFriendSharePresence();
+  const updateShareWithFriends = useUpdateShareWithFriends();
   const updateShareWithNonFriends = useUpdateShareWithNonFriends();
-  const updateNonFriendOverride = useUpdateNonFriendOverride();
-
-  const [pendingFriendIds, setPendingFriendIds] = useState<string[]>([]);
-  const [pendingMemberIds, setPendingMemberIds] = useState<string[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const header = (
@@ -78,45 +60,32 @@ export default function PresenceSettingsScreen() {
     );
   }
 
-  const { friends, shareWithNonFriends, nonFriendMembers } = settings.data;
+  const { shareWithFriends, shareWithNonFriends } = settings.data;
+  const isNonFriendShared = shareWithNonFriends === true;
 
-  const handleToggleFriend = async (friendId: string, sharePresence: boolean) => {
-    if (pendingFriendIds.includes(friendId)) return;
+  const handleToggleFriends = (value: boolean) => {
+    if (updateShareWithFriends.isPending || shareWithFriends === value) return;
     setErrorMessage(null);
-    setPendingFriendIds((ids) => [...ids, friendId]);
-    try {
-      await updateFriendSharePresence.mutateAsync({ friendId, sharePresence });
-    } catch {
-      setErrorMessage('友達への公開設定を更新できませんでした。もう一度お試しください。');
-    } finally {
-      setPendingFriendIds((ids) => ids.filter((id) => id !== friendId));
-    }
-  };
-
-  const handleSelectGlobalNonFriend = (value: boolean) => {
-    if (updateShareWithNonFriends.isPending || shareWithNonFriends === value) return;
-    setErrorMessage(null);
-    updateShareWithNonFriends.mutate(value, {
+    updateShareWithFriends.mutate(value, {
       onError: () => {
-        setErrorMessage('全体の設定を更新できませんでした。もう一度お試しください。');
+        setErrorMessage(
+          '友達への公開設定の更新結果を確認できませんでした。現在の表示を確認して、必要ならもう一度お試しください。',
+        );
       },
     });
   };
 
-  const handleSelectMemberOverride = async (targetUserId: string, visible: boolean | null) => {
-    if (pendingMemberIds.includes(targetUserId)) return;
+  const handleSelectNonFriends = (value: boolean) => {
+    if (updateShareWithNonFriends.isPending || shareWithNonFriends === value) return;
     setErrorMessage(null);
-    setPendingMemberIds((ids) => [...ids, targetUserId]);
-    try {
-      await updateNonFriendOverride.mutateAsync({ targetUserId, visible });
-    } catch {
-      setErrorMessage('個別の設定を更新できませんでした。もう一度お試しください。');
-    } finally {
-      setPendingMemberIds((ids) => ids.filter((id) => id !== targetUserId));
-    }
+    updateShareWithNonFriends.mutate(value, {
+      onError: () => {
+        setErrorMessage(
+          '友達ではないメンバーへの公開設定の更新結果を確認できませんでした。現在の表示を確認して、必要ならもう一度お試しください。',
+        );
+      },
+    });
   };
-
-  const isGlobalNonFriendShared = shareWithNonFriends === true;
 
   return (
     <View style={styles.container}>
@@ -135,159 +104,83 @@ export default function PresenceSettingsScreen() {
             </View>
           )}
 
-          {/* 友達への共有カード */}
+          {/* 公開範囲の 2 つのスイッチ */}
           <View style={styles.card}>
-            {friends.length === 0 ? (
-              <ThemedText style={styles.emptyText}>まだ友達がいません。</ThemedText>
-            ) : (
-              friends.map((friend, index) => {
-                const isUpdating = pendingFriendIds.includes(friend.userId);
-                return (
-                  <View key={friend.userId}>
-                    {index > 0 && <View style={styles.divider} />}
-                    <View style={styles.row}>
-                      <View style={styles.iconSquare}>
-                        <AvatarPixelCanvas config={friend.avatarConfig} mode="standing" size={26} />
-                      </View>
-                      <View style={styles.personText}>
-                        <ThemedText style={styles.rowTitle} numberOfLines={1}>
-                          {friend.displayName}
-                        </ThemedText>
-                        <ThemedText style={styles.rowSubtitle}>
-                          {friend.sharePresence ? '位置情報を共有中' : '位置情報は非公開'}
-                        </ThemedText>
-                      </View>
-                      <CreamToggleSwitch
-                        accessibilityLabel={`${friend.displayName}に位置情報を共有`}
-                        value={friend.sharePresence}
-                        disabled={isUpdating}
-                        onValueChange={(value) => void handleToggleFriend(friend.userId, value)}
-                      />
-                    </View>
-                  </View>
-                );
-              })
-            )}
-          </View>
+            <View style={styles.row}>
+              <View style={styles.iconSquare}>
+                <ThemedText style={styles.iconSquareLabel}>友達</ThemedText>
+              </View>
+              <View style={styles.rowText}>
+                <ThemedText style={styles.rowTitle}>友達に見せる</ThemedText>
+                <ThemedText style={styles.rowSubtitle}>
+                  {shareWithFriends ? '友達全員に今いる島を共有中' : '友達全員に今いる島は非公開'}
+                </ThemedText>
+              </View>
+              <CreamToggleSwitch
+                accessibilityLabel="友達全員に今いる島を見せる"
+                value={shareWithFriends}
+                disabled={updateShareWithFriends.isPending}
+                onValueChange={handleToggleFriends}
+              />
+            </View>
 
-          {/* 友達ではないメンバー（全体・個別）カード */}
-          <View style={styles.card}>
-            <View style={styles.memberSection}>
+            <View style={styles.divider} />
+
+            <View style={styles.switchSection}>
               <View style={styles.row}>
                 <View style={styles.iconSquare}>
-                  <ThemedText style={styles.iconSquareLabel}>全員</ThemedText>
+                  <ThemedText style={styles.iconSquareLabel}>非友達</ThemedText>
                 </View>
-                <View style={styles.personText}>
-                  <ThemedText style={styles.rowTitle}>友達ではないメンバー</ThemedText>
+                <View style={styles.rowText}>
+                  <ThemedText style={styles.rowTitle}>友達ではないメンバーに見せる</ThemedText>
                   <ThemedText style={styles.rowSubtitle}>
                     {shareWithNonFriends === null
                       ? '未設定（現在は非公開）'
-                      : isGlobalNonFriendShared
-                        ? '位置情報を共有中'
-                        : '位置情報は非公開'}
+                      : isNonFriendShared
+                        ? '同じグループの非友達全員に共有中'
+                        : '同じグループの非友達全員に非公開'}
                   </ThemedText>
                 </View>
-                {shareWithNonFriends !== null && (
-                  <CreamToggleSwitch
-                    accessibilityLabel="友達ではないメンバーに位置情報を共有"
-                    value={isGlobalNonFriendShared}
-                    disabled={updateShareWithNonFriends.isPending}
-                    onValueChange={handleSelectGlobalNonFriend}
-                  />
-                )}
+                <CreamToggleSwitch
+                  accessibilityLabel="友達ではないグループメンバー全員に今いる島を見せる"
+                  value={isNonFriendShared}
+                  disabled={updateShareWithNonFriends.isPending}
+                  onValueChange={handleSelectNonFriends}
+                />
               </View>
 
               {shareWithNonFriends === null && (
-                <View style={styles.segmentedRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="友達ではないメンバーに位置情報を共有する"
-                    accessibilityState={{ disabled: updateShareWithNonFriends.isPending }}
-                    disabled={updateShareWithNonFriends.isPending}
-                    onPress={() => handleSelectGlobalNonFriend(true)}
-                    style={({ pressed }) => [
-                      styles.segmentButton,
-                      updateShareWithNonFriends.isPending && styles.disabled,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <ThemedText style={styles.segmentText}>共有する</ThemedText>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="友達ではないメンバーに位置情報を非公開にする"
-                    accessibilityState={{ disabled: updateShareWithNonFriends.isPending }}
-                    disabled={updateShareWithNonFriends.isPending}
-                    onPress={() => handleSelectGlobalNonFriend(false)}
-                    style={({ pressed }) => [
-                      styles.segmentButton,
-                      updateShareWithNonFriends.isPending && styles.disabled,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <ThemedText style={styles.segmentText}>非公開にする</ThemedText>
-                  </Pressable>
-                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="友達ではないメンバーに非公開のまま確定する"
+                  accessibilityState={{ disabled: updateShareWithNonFriends.isPending }}
+                  disabled={updateShareWithNonFriends.isPending}
+                  onPress={() => handleSelectNonFriends(false)}
+                  style={({ pressed }) => [
+                    styles.confirmPrivateButton,
+                    updateShareWithNonFriends.isPending && styles.disabled,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <ThemedText style={styles.confirmPrivateButtonText}>
+                    非公開のまま確定する
+                  </ThemedText>
+                </Pressable>
               )}
             </View>
+          </View>
 
-            {nonFriendMembers.map((member) => {
-              const isUpdating = pendingMemberIds.includes(member.userId);
-              const effectiveVisible = resolveNonFriendVisibility(
-                shareWithNonFriends,
-                member.overrideVisible,
-              );
-
-              return (
-                <View key={member.userId}>
-                  <View style={styles.divider} />
-                  <View style={styles.memberSection}>
-                    <View style={styles.row}>
-                      <View style={styles.iconSquare}>
-                        <AvatarPixelCanvas config={member.avatarConfig} mode="standing" size={26} />
-                      </View>
-                      <View style={styles.personText}>
-                        <ThemedText style={styles.rowTitle} numberOfLines={1}>
-                          {member.displayName}
-                        </ThemedText>
-                        <ThemedText style={styles.rowSubtitle}>
-                          {effectiveVisible ? '位置情報を共有中' : '位置情報は非公開'}
-                        </ThemedText>
-                      </View>
-                    </View>
-
-                    <View style={styles.segmentedRow}>
-                      {OVERRIDE_OPTIONS.map((option) => {
-                        const selected = member.overrideVisible === option.value;
-                        return (
-                          <Pressable
-                            key={option.label}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${member.displayName}: ${option.label}`}
-                            accessibilityState={{ selected, disabled: isUpdating }}
-                            disabled={isUpdating}
-                            onPress={() =>
-                              void handleSelectMemberOverride(member.userId, option.value)
-                            }
-                            style={({ pressed }) => [
-                              styles.segmentButton,
-                              selected && styles.segmentButtonSelected,
-                              pressed && styles.pressed,
-                            ]}
-                          >
-                            <ThemedText
-                              style={[styles.segmentText, selected && styles.segmentTextSelected]}
-                            >
-                              {option.label}
-                            </ThemedText>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
+          {/* 公開範囲・履歴の見え方についての説明 */}
+          <View style={styles.infoCard}>
+            <ThemedText style={styles.infoBullet}>
+              • オフにしても相手には分かりません。相手の島に表示されなくなるだけです。
+            </ThemedText>
+            <ThemedText style={styles.infoBullet}>
+              • オンにし直した後の分だけ履歴が見えます。オフにしていた間の履歴は見えません。
+            </ThemedText>
+            <ThemedText style={styles.infoBullet}>
+              • 「友達ではないメンバーに見せる」は、同じグループにいる友達以外の全員に適用されます。
+            </ThemedText>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -345,17 +238,15 @@ const styles = StyleSheet.create({
     backgroundColor: PROFILE_UI_COLORS.field,
     borderRadius: 24,
     paddingHorizontal: Spacing.three + 4,
-    paddingVertical: Spacing.three,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: PROFILE_UI_COLORS.textSecondary,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three + 2,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: 'rgba(92, 84, 75, 0.45)',
-    marginVertical: Spacing.three,
+    marginVertical: Spacing.three + 2,
+  },
+  switchSection: {
+    gap: Spacing.two + 2,
   },
   row: {
     flexDirection: 'row',
@@ -369,14 +260,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
   iconSquareLabel: {
     fontSize: 12,
     fontWeight: '700',
     color: PROFILE_UI_COLORS.textSecondary,
   },
-  personText: {
+  rowText: {
     flex: 1,
     gap: 2,
   },
@@ -390,33 +280,29 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: PROFILE_UI_COLORS.textSecondary,
   },
-  memberSection: {
-    gap: Spacing.two + 2,
-  },
-  segmentedRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  segmentButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  confirmPrivateButton: {
+    alignSelf: 'flex-start',
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.three,
     borderRadius: 999,
     backgroundColor: PROFILE_UI_COLORS.surfaceCard,
   },
-  segmentButtonSelected: {
-    backgroundColor: PROFILE_UI_COLORS.accent,
-  },
-  segmentText: {
+  confirmPrivateButtonText: {
     fontSize: 12,
     fontWeight: '600',
     color: PROFILE_UI_COLORS.text,
   },
-  segmentTextSelected: {
-    color: PROFILE_UI_COLORS.onAccent,
-    fontWeight: '700',
+  infoCard: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderRadius: 18,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three + 2,
+    gap: Spacing.two,
+  },
+  infoBullet: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: PROFILE_UI_COLORS.textSecondary,
   },
   disabled: {
     opacity: 0.5,
