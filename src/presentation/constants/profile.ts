@@ -7,6 +7,9 @@ export const GENDER_LABELS: Record<Exclude<Gender, 'unspecified'>, string> = {
   other: 'その他',
 };
 
+/** 生年月日の公開範囲が「非表示」のときに、行を消さずに出す文言 */
+export const BIRTH_DATE_HIDDEN_LABEL = '非表示';
+
 /**
  * プロフィール関連画面（表示・友達一覧・初回設定）のデザイン固定カラー（#140）。
  * 端末のダークモード設定に左右されず、デザインどおりのクリーム系配色で表示する

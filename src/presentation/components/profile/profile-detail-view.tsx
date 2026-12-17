@@ -15,7 +15,11 @@ import {
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
-import { GENDER_LABELS, PROFILE_UI_COLORS } from '@/presentation/constants/profile';
+import {
+  BIRTH_DATE_HIDDEN_LABEL,
+  GENDER_LABELS,
+  PROFILE_UI_COLORS,
+} from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useJstToday } from '@/presentation/hooks/use-jst-today';
 import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-display';
@@ -94,12 +98,15 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
     today,
   });
 
+  // 非表示にしているときは、行を消さずに「非表示」と出す（本人にも他の人にも）
   const birthDateAndAgeText =
-    birthDate && age !== null
-      ? `${formatBirthDateJa(birthDate)}（${age}歳）`
-      : age !== null
-        ? `${age}歳`
-        : null;
+    profile.birthDateVisibility === 'hidden'
+      ? BIRTH_DATE_HIDDEN_LABEL
+      : birthDate && age !== null
+        ? `${formatBirthDateJa(birthDate)}（${age}歳）`
+        : age !== null
+          ? `${age}歳`
+          : null;
 
   const friendCountLabel = myFriends.isError
     ? '友達'
