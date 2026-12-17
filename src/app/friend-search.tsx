@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -7,6 +7,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -20,6 +21,7 @@ import { FormErrorText, FormField } from '@/presentation/components/form/form-fi
 import { PersonRow, RowActionButton } from '@/presentation/components/friend/person-row';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
+import { CloseIcon } from '@/presentation/components/ui/cream-icons';
 import {
   FRIEND_ERROR_MESSAGE,
   FRIEND_REQUEST_FAILURE_MESSAGES,
@@ -182,15 +184,45 @@ export default function FriendSearchModal() {
     }
   };
 
+  // 戻る先がない（リンクから直接開いた）ときは、友達タブに移る
+  const handleClose = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/friends');
+  };
+
   return (
     <ThemedView style={styles.container}>
+      {/* モーダルを閉じて友達タブに戻るボタン（iOS で下にスワイプしなくても閉じられるように） */}
+      <Stack.Screen
+        options={{
+          headerLeft: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="閉じる"
+              hitSlop={Spacing.two}
+              onPress={handleClose}
+              style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
+            >
+              <CloseIcon />
+            </Pressable>
+          ),
+        }}
+      />
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <ThemedText type="small" themeColor="textSecondary">
-            相手の公開 ID を入れて探します。公開 ID は、相手のマイページのプロフィールに出ています。
+            相手の公開 ID を入れて探します。{'\n'}
+            公開 ID は、相手のマイページの @に続く文字列です。
           </ThemedText>
 
           <FormField label="公開 ID" error={errors.publicId?.message}>
@@ -268,5 +300,11 @@ const styles = StyleSheet.create({
   result: {
     gap: Spacing.two,
     marginTop: Spacing.two,
+  },
+  closeButton: {
+    padding: Spacing.one,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

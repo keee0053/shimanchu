@@ -1,4 +1,4 @@
-import { Link, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -59,14 +59,14 @@ export default function FriendsScreen() {
         >
           <View style={styles.header}>
             <ThemedText type="title">友達</ThemedText>
-            <Link href="/friend-search" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
-              >
-                <ThemedText style={styles.searchButtonText}>友達を探す</ThemedText>
-              </Pressable>
-            </Link>
+            {/* Link の asChild は子の関数の style を落とし、背景が消えて文字が見えなくなるため、router で移る */}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/friend-search')}
+              style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+            >
+              <ThemedText style={styles.searchButtonText}>友達を探す</ThemedText>
+            </Pressable>
           </View>
 
           <ReceivedFriendRequests />
