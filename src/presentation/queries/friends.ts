@@ -4,7 +4,7 @@ import { friendRepository } from '@/container';
 
 import { profileKeys } from './profiles';
 
-export const friendKeys = {
+const friendKeys = {
   all: () => ['friends'] as const,
   mine: () => ['friends', 'mine'] as const,
   received: () => ['friends', 'requests', 'received'] as const,
