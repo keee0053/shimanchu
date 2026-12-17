@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { friendRepository, groupInvitationRepository } from '@/container';
+import { groupInvitationRepository } from '@/container';
 import type { Group } from '@/domain/entities/group';
 import type { ReceivedGroupInvitation } from '@/domain/entities/group-invitation';
 
@@ -13,23 +13,11 @@ const invitationKeys = {
   dismissed: (groupId: string) => ['groupInvitations', groupId, 'dismissed'] as const,
 };
 
-const friendKeys = {
-  mine: () => ['friends', 'mine'] as const,
-};
-
 /** 自分に届いている招待（新しい順） */
 export function useReceivedInvitations() {
   return useQuery({
     queryKey: invitationKeys.received(),
     queryFn: () => groupInvitationRepository.findReceived(),
-  });
-}
-
-/** 自分の友達 */
-export function useMyFriends() {
-  return useQuery({
-    queryKey: friendKeys.mine(),
-    queryFn: () => friendRepository.findMine(),
   });
 }
 
