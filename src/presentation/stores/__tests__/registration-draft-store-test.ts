@@ -5,12 +5,16 @@ const sampleDraft: RegistrationDraft = {
   displayName: 'テストユーザー',
   publicId: 'testuser1',
   birthDate: '2000-01-01',
+  gender: 'unspecified',
+  bio: null,
 };
 
 const nextDraft: RegistrationDraft = {
   displayName: '次のユーザー',
   publicId: 'nextuser2',
   birthDate: '2001-02-03',
+  gender: 'unspecified',
+  bio: null,
 };
 
 describe('useRegistrationDraftStore', () => {

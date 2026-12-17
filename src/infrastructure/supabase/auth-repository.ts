@@ -1,4 +1,4 @@
-import { isAuthApiError } from '@supabase/supabase-js';
+import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { makeRedirectUri } from 'expo-auth-session';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -39,6 +39,19 @@ function isRateLimited(error: unknown): boolean {
   return (
     isAuthApiError(error) &&
     (error.status === 429 || (error.code != null && RATE_LIMIT_CODES.has(error.code)))
+  );
+}
+
+/**
+ * メールを送れなかったか（SMTP の設定の誤り・送信先のサーバーの拒否など）。
+ * 専用のエラーコードはなく、500 と「Error sending confirmation email」などのメッセージで返る。
+ * supabase-js は 5xx を `AuthApiError` ではなく `AuthRetryableFetchError` にする
+ */
+function isEmailSendFailed(error: unknown): boolean {
+  return (
+    isAuthRetryableFetchError(error) &&
+    error.status === 500 &&
+    /^Error sending .*email/.test(error.message)
   );
 }
 
@@ -97,6 +110,7 @@ export const supabaseAuthRepository: AuthRepository = {
     }
     if (hasCode(error, 'weak_password')) return { ok: false, reason: 'weak_password' };
     if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (isEmailSendFailed(error)) return { ok: false, reason: 'email_send_failed' };
     if (error) throw error;
     // メールアドレスの確認が必須の設定では、確認済みのアドレスで登録してもエラーにならず、
     // identities が空のユーザーが返る（登録済みかどうかを他人に知られないための Supabase の動き）。メールも送られない
@@ -116,6 +130,7 @@ export const supabaseAuthRepository: AuthRepository = {
   async resendSignUpCode(email) {
     const { error } = await supabase.auth.resend({ email, type: 'signup' });
     if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (isEmailSendFailed(error)) return { ok: false, reason: 'email_send_failed' };
     if (error) throw error;
     return { ok: true };
   },
@@ -123,6 +138,7 @@ export const supabaseAuthRepository: AuthRepository = {
   async sendPasswordResetCode(email) {
     const { error } = await supabase.auth.resetPasswordForEmail(email);
     if (isRateLimited(error)) return { ok: false, reason: 'rate_limited' };
+    if (isEmailSendFailed(error)) return { ok: false, reason: 'email_send_failed' };
     if (error) throw error;
     return { ok: true };
   },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   EYE_TYPES,
@@ -21,8 +21,8 @@ import {
   OUTFIT_OPTIONS,
   SKIN_TONE_OPTIONS,
 } from '@/presentation/constants/avatar-parts';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useTheme } from '@/presentation/hooks/use-theme';
 
 import { AvatarPixelCanvas } from './avatar-pixel-canvas';
 
@@ -34,22 +34,13 @@ interface PartsSelectorProps {
 }
 
 /**
- * アバターの各カテゴリ（髪型・髪色・目・肌色・服）を選択するUIコンポーネント
+ * アバターの各カテゴリ（顔・髪型・服装）を選択するUIコンポーネント
  */
 export function PartsSelector({ config, activeTab, onTabChange, onChange }: PartsSelectorProps) {
-  const theme = useTheme();
-  // 選択肢のカードの背景と、選んでいるときの見た目（テーマの色）
-  const card = { backgroundColor: theme.field };
-  const selectedCard = { backgroundColor: theme.accentSoft, borderColor: theme.accent };
-
   return (
     <View style={styles.container}>
-      {/* 仕様通りのカテゴリ別タブバー */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabScrollContainer}
-      >
+      {/* ミント色のピル型タブバー（顔 / 髪型 / 服装） */}
+      <View style={styles.tabTrack} accessibilityRole="tablist">
         {AVATAR_CUSTOMIZE_TABS.map((tab) => {
           const isActive = tab.id === activeTab;
           return (
@@ -58,90 +49,22 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
               accessibilityRole="tab"
               accessibilityLabel={tab.label}
               accessibilityState={{ selected: isActive }}
-              style={[styles.tabItem, { backgroundColor: isActive ? theme.accent : theme.field }]}
+              style={[styles.tabItem, isActive && styles.tabItemActive]}
               onPress={() => onTabChange(tab.id)}
             >
-              <ThemedText
-                themeColor={isActive ? 'onPrimary' : 'textSecondary'}
-                style={styles.tabLabel}
-              >
+              <ThemedText style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
                 {tab.label}
               </ThemedText>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {/* 各カテゴリの選択肢 */}
       <View style={styles.contentContainer}>
-        {/* 1. 髪型・髪色 */}
-        {activeTab === 'hair' && (
-          <View>
-            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
-              髪色を選ぶ
-            </ThemedText>
-            <View style={styles.paletteRow}>
-              {HAIR_COLORS.map((colorId) => {
-                const c = HAIR_COLOR_OPTIONS[colorId];
-                const isSelected = config.hairColor === colorId;
-                return (
-                  <Pressable
-                    key={colorId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`髪色: ${c.name}`}
-                    accessibilityState={{ selected: isSelected }}
-                    style={[
-                      styles.colorCircle,
-                      { backgroundColor: c.hex },
-                      isSelected && [styles.colorCircleSelected, { borderColor: theme.accent }],
-                    ]}
-                    onPress={() => onChange('hairColor', colorId)}
-                  >
-                    {isSelected && <View style={styles.innerDot} />}
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <ThemedText themeColor="textSecondary" style={[styles.sectionTitle, { marginTop: 16 }]}>
-              髪型を選ぶ
-            </ThemedText>
-            <View style={styles.grid}>
-              {HAIR_STYLES.map((styleId) => {
-                const name = HAIR_STYLE_LABELS[styleId];
-                const isSelected = config.hairStyle === styleId;
-                return (
-                  <Pressable
-                    key={styleId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`髪型: ${name}`}
-                    accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, card, isSelected && selectedCard]}
-                    onPress={() => onChange('hairStyle', styleId)}
-                  >
-                    <AvatarPixelCanvas config={{ ...config, hairStyle: styleId }} size={40} />
-                    <ThemedText
-                      style={[
-                        styles.cardTitle,
-                        { marginTop: 6 },
-                        isSelected && styles.cardTitleSelected,
-                      ]}
-                    >
-                      {name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* 2. 目・表情 */}
+        {/* 1. 顔（目・表情 + 肌色） */}
         {activeTab === 'face' && (
-          <View>
-            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
-              目・表情を選ぶ
-            </ThemedText>
+          <View style={styles.sectionGroup}>
             <View style={styles.grid}>
               {EYE_TYPES.map((eyeId) => {
                 const name = EYE_TYPE_LABELS[eyeId];
@@ -152,16 +75,95 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                     accessibilityRole="button"
                     accessibilityLabel={`目・表情: ${name}`}
                     accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, card, isSelected && selectedCard]}
+                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
                     onPress={() => onChange('eyeType', eyeId)}
                   >
-                    <AvatarPixelCanvas config={{ ...config, eyeType: eyeId }} size={40} />
+                    <AvatarPixelCanvas config={{ ...config, eyeType: eyeId }} size={34} />
                     <ThemedText
+                      numberOfLines={1}
+                      style={[styles.cardTitle, isSelected && styles.cardTitleSelected]}
+                    >
+                      {name}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.paletteSection}>
+              <ThemedText style={styles.sectionTitle}>肌色</ThemedText>
+              <View style={styles.paletteRow}>
+                {SKIN_TONES.map((toneId) => {
+                  const s = SKIN_TONE_OPTIONS[toneId];
+                  const isSelected = config.skinTone === toneId;
+                  return (
+                    <Pressable
+                      key={toneId}
+                      accessibilityRole="button"
+                      accessibilityLabel={`肌色: ${s.name}`}
+                      accessibilityState={{ selected: isSelected }}
                       style={[
-                        styles.cardTitle,
-                        { marginTop: 6 },
-                        isSelected && styles.cardTitleSelected,
+                        styles.colorCircle,
+                        { backgroundColor: s.hex },
+                        isSelected && styles.colorCircleSelected,
                       ]}
+                      onPress={() => onChange('skinTone', toneId)}
+                    >
+                      {isSelected && <View style={styles.innerDot} />}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* 2. 髪型（髪色 + 髪型） */}
+        {activeTab === 'hair' && (
+          <View style={styles.sectionGroup}>
+            <View style={styles.paletteSection}>
+              <ThemedText style={styles.sectionTitle}>髪色</ThemedText>
+              <View style={styles.paletteRow}>
+                {HAIR_COLORS.map((colorId) => {
+                  const c = HAIR_COLOR_OPTIONS[colorId];
+                  const isSelected = config.hairColor === colorId;
+                  return (
+                    <Pressable
+                      key={colorId}
+                      accessibilityRole="button"
+                      accessibilityLabel={`髪色: ${c.name}`}
+                      accessibilityState={{ selected: isSelected }}
+                      style={[
+                        styles.colorCircle,
+                        { backgroundColor: c.hex },
+                        isSelected && styles.colorCircleSelected,
+                      ]}
+                      onPress={() => onChange('hairColor', colorId)}
+                    >
+                      {isSelected && <View style={styles.innerDot} />}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.grid}>
+              {HAIR_STYLES.map((styleId) => {
+                const name = HAIR_STYLE_LABELS[styleId];
+                const isSelected = config.hairStyle === styleId;
+                return (
+                  <Pressable
+                    key={styleId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`髪型: ${name}`}
+                    accessibilityState={{ selected: isSelected }}
+                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
+                    onPress={() => onChange('hairStyle', styleId)}
+                  >
+                    <AvatarPixelCanvas config={{ ...config, hairStyle: styleId }} size={34} />
+                    <ThemedText
+                      numberOfLines={1}
+                      style={[styles.cardTitle, isSelected && styles.cardTitleSelected]}
                     >
                       {name}
                     </ThemedText>
@@ -172,67 +174,31 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
           </View>
         )}
 
-        {/* 3. 肌色 */}
-        {activeTab === 'skin' && (
-          <View>
-            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
-              肌色パレット（4〜5段階）
-            </ThemedText>
-            <View style={styles.skinList}>
-              {SKIN_TONES.map((toneId) => {
-                const s = SKIN_TONE_OPTIONS[toneId];
-                const isSelected = config.skinTone === toneId;
-                return (
-                  <Pressable
-                    key={toneId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`肌色: ${s.name}`}
-                    accessibilityState={{ selected: isSelected }}
-                    style={[styles.skinCard, card, isSelected && selectedCard]}
-                    onPress={() => onChange('skinTone', toneId)}
-                  >
-                    <View style={[styles.skinColorPreview, { backgroundColor: s.hex }]} />
-                    <ThemedText style={styles.skinName}>{s.name}</ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* 4. 服（胴体） */}
+        {/* 3. 服装 */}
         {activeTab === 'outfit' && (
-          <View>
-            <ThemedText themeColor="textSecondary" style={styles.sectionTitle}>
-              服（胴体）を選ぶ
-            </ThemedText>
-            <View style={styles.grid}>
-              {OUTFIT_TYPES.map((outfitId) => {
-                const o = OUTFIT_OPTIONS[outfitId];
-                const isSelected = config.outfit === outfitId;
-                return (
-                  <Pressable
-                    key={outfitId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`服: ${o.name}`}
-                    accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, card, isSelected && selectedCard]}
-                    onPress={() => onChange('outfit', outfitId)}
+          <View style={styles.grid}>
+            {OUTFIT_TYPES.map((outfitId) => {
+              const o = OUTFIT_OPTIONS[outfitId];
+              const isSelected = config.outfit === outfitId;
+              return (
+                <Pressable
+                  key={outfitId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`服: ${o.name}`}
+                  accessibilityState={{ selected: isSelected }}
+                  style={[styles.gridCard, isSelected && styles.gridCardSelected]}
+                  onPress={() => onChange('outfit', outfitId)}
+                >
+                  <AvatarPixelCanvas config={{ ...config, outfit: outfitId }} size={34} />
+                  <ThemedText
+                    numberOfLines={1}
+                    style={[styles.cardTitle, isSelected && styles.cardTitleSelected]}
                   >
-                    <AvatarPixelCanvas config={{ ...config, outfit: outfitId }} size={40} />
-                    <ThemedText
-                      style={[
-                        styles.cardTitle,
-                        { marginTop: 6 },
-                        isSelected && styles.cardTitleSelected,
-                      ]}
-                    >
-                      {o.name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
+                    {o.name}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
           </View>
         )}
       </View>
@@ -243,31 +209,48 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingHorizontal: Spacing.four,
   },
-  tabScrollContainer: {
-    paddingHorizontal: Spacing.three,
-    gap: 8,
-    paddingBottom: 8,
+  tabTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: PROFILE_UI_COLORS.accentSoft,
+    borderRadius: 999,
+    padding: 5,
+    marginBottom: Spacing.four,
   },
   tabItem: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabItemActive: {
+    backgroundColor: PROFILE_UI_COLORS.accent,
   },
   tabLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
+    color: PROFILE_UI_COLORS.accentMutedText,
+  },
+  tabLabelActive: {
+    color: PROFILE_UI_COLORS.onAccent,
+    fontWeight: '700',
   },
   contentContainer: {
-    paddingHorizontal: Spacing.three,
-    paddingTop: 12,
+    flex: 1,
+  },
+  sectionGroup: {
+    gap: Spacing.three,
+  },
+  paletteSection: {
+    gap: Spacing.two,
   },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 10,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.textSecondary,
   },
   paletteRow: {
     flexDirection: 'row',
@@ -275,9 +258,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   colorCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
@@ -285,7 +268,8 @@ const styles = StyleSheet.create({
   },
   colorCircleSelected: {
     borderWidth: 3,
-    transform: [{ scale: 1.1 }],
+    borderColor: PROFILE_UI_COLORS.accent,
+    transform: [{ scale: 1.08 }],
   },
   innerDot: {
     width: 10,
@@ -296,52 +280,32 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 12,
   },
   gridCard: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 14,
+    width: '30.5%',
+    minHeight: 104,
+    backgroundColor: PROFILE_UI_COLORS.field,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 20,
     borderWidth: 1.5,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+  },
+  gridCardSelected: {
+    borderColor: PROFILE_UI_COLORS.accent,
   },
   cardTitle: {
-    fontSize: 13,
+    fontSize: 11,
+    lineHeight: 15,
     fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
     textAlign: 'center',
   },
   cardTitleSelected: {
     fontWeight: '700',
-  },
-  skinList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  skinCard: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    gap: 10,
-  },
-  skinColorPreview: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.1)',
-  },
-  skinName: {
-    fontSize: 13,
-    fontWeight: '600',
   },
 });

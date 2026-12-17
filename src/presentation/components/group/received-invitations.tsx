@@ -5,11 +5,11 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import type { ReceivedGroupInvitation } from '@/domain/entities/group-invitation';
 import { FormErrorText } from '@/presentation/components/form/form-field';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
 import {
   GROUP_INVITATION_ERROR_MESSAGE,
   GROUP_INVITATION_FAILURE_MESSAGES,
 } from '@/presentation/constants/group-invitation';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import {
@@ -19,7 +19,7 @@ import {
 } from '@/presentation/queries/group-invitations';
 
 /**
- * 届いている招待（グループ追加の「届いている招待」タブ）。
+ * 届いている招待（グループ追加の「コードで参加」カード内に表示）。
  * 承認するとグループに参加して、そのグループの島をホームで開く。辞退もできる
  */
 export function ReceivedInvitations() {
@@ -65,7 +65,7 @@ export function ReceivedInvitations() {
   if (invitations.isError) {
     return (
       <View style={styles.message}>
-        <ThemedText themeColor="textSecondary">
+        <ThemedText style={styles.secondaryText}>
           招待を読み込めませんでした。通信状況を確認して、もう一度お試しください。
         </ThemedText>
         <Pressable
@@ -73,21 +73,21 @@ export function ReceivedInvitations() {
           onPress={() => void invitations.refetch()}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+          <ThemedText style={styles.retryText}>もう一度読み込む</ThemedText>
         </Pressable>
       </View>
     );
   }
 
   if (invitations.isPending) {
-    return <ActivityIndicator style={styles.message} />;
+    return <ActivityIndicator style={styles.message} color={PROFILE_UI_COLORS.accent} />;
   }
 
   if (invitations.data.length === 0) {
     return (
       <View style={styles.message}>
         {failure && <FormErrorText message={failure} />}
-        <ThemedText themeColor="textSecondary">
+        <ThemedText style={styles.secondaryText}>
           届いている招待はありません。グループのメンバーに招待してもらうと、ここに出ます。
         </ThemedText>
       </View>
@@ -101,12 +101,12 @@ export function ReceivedInvitations() {
         const isAccepting = accept.isPending && accept.variables?.id === invitation.id;
         const isDeclining = decline.isPending && decline.variables === invitation.id;
         return (
-          <ThemedView key={invitation.id} type="backgroundElement" style={styles.card}>
-            <ThemedText type="smallBold" numberOfLines={1}>
+          <View key={invitation.id} style={styles.card}>
+            <ThemedText style={styles.groupName} numberOfLines={1}>
               {invitation.groupName}
             </ThemedText>
             {invitation.inviterName !== '' && (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              <ThemedText style={styles.secondaryText} numberOfLines={1}>
                 {invitation.inviterName}さんからの招待
               </ThemedText>
             )}
@@ -136,33 +136,51 @@ export function ReceivedInvitations() {
                 onPress={() => handleDecline(invitation)}
                 style={({ pressed }) => [
                   styles.button,
+                  styles.declineButton,
                   busy && styles.disabled,
                   pressed && styles.pressed,
                 ]}
               >
-                <ThemedText>{isDeclining ? '辞退中...' : '辞退する'}</ThemedText>
+                <ThemedText style={styles.declineText}>
+                  {isDeclining ? '辞退中...' : '辞退する'}
+                </ThemedText>
               </Pressable>
             </View>
-          </ThemedView>
+          </View>
         );
       })}
     </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせてボタンの色を共通テーマに統一する
 const styles = StyleSheet.create({
   message: {
     gap: Spacing.two,
-    paddingVertical: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  secondaryText: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  retryText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.accent,
   },
   list: {
     gap: Spacing.three,
   },
   card: {
+    backgroundColor: PROFILE_UI_COLORS.field,
     gap: Spacing.two,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: 16,
+  },
+  groupName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.text,
   },
   actions: {
     flexDirection: 'row',
@@ -173,17 +191,23 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: Spacing.two + 2,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
+    borderRadius: 999,
   },
   acceptButton: {
-    backgroundColor: '#0284C7',
-    borderColor: '#0284C7',
+    backgroundColor: PROFILE_UI_COLORS.accent,
   },
   acceptText: {
-    color: '#FFFFFF',
-    fontWeight: 700,
+    color: PROFILE_UI_COLORS.onAccent,
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  declineButton: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+  },
+  declineText: {
+    color: PROFILE_UI_COLORS.text,
+    fontWeight: '600',
+    fontSize: 14,
   },
   disabled: {
     opacity: 0.45,

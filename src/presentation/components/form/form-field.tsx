@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/presentation/components/themed-text';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 
 type FormFieldProps = {
@@ -31,6 +32,18 @@ export function FormField({ label, required = false, hint, error, children }: Fo
   );
 }
 
+/** 固定クリーム背景画面用の入力欄枠 */
+export function CreamFormField({ label, hint, error, children }: Omit<FormFieldProps, 'required'>) {
+  return (
+    <View style={styles.creamField}>
+      <ThemedText style={styles.creamLabel}>{label}</ThemedText>
+      {children}
+      {hint && <ThemedText style={styles.creamHint}>{hint}</ThemedText>}
+      {error && <FormErrorText message={error} />}
+    </View>
+  );
+}
+
 /** フォームのエラーメッセージ */
 export function FormErrorText({ message }: { message: string }) {
   return (
@@ -40,17 +53,29 @@ export function FormErrorText({ message }: { message: string }) {
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
 const styles = StyleSheet.create({
   field: {
     gap: Spacing.two,
   },
   requiredMark: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
     fontSize: 12,
     fontWeight: 700,
   },
+  creamField: {
+    gap: 6,
+  },
+  creamLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: PROFILE_UI_COLORS.text,
+  },
+  creamHint: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
   errorText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
   },
 });

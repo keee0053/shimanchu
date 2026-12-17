@@ -7,9 +7,14 @@ import type {
 } from '../entities/friend';
 import type { InviteePerson } from '../entities/group-invitation';
 
+export type FriendPerson = InviteePerson & {
+  publicId: string;
+  imagePath: string | null;
+};
+
 export type FriendRepository = {
   /** ログイン中のユーザーの友達 */
-  findMine(): Promise<InviteePerson[]>;
+  findMine(): Promise<FriendPerson[]>;
   /** 公開 ID で人を探す。見つからない（いない・退会を申請中）ときは null */
   findByPublicId(publicId: string): Promise<FoundUser | null>;
   /** 自分に届いている友達申請（申請中のもの。新しい順） */

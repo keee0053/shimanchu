@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { AvatarConfig } from '@/domain/entities/avatar';
 import { AvatarEditor } from '@/presentation/components/avatar';
 import { StateMessage } from '@/presentation/components/state-message';
-import { useTheme } from '@/presentation/hooks/use-theme';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useMyAvatarConfig, useUpdateMyAvatarConfig } from '@/presentation/queries/avatar';
 
 /**
@@ -12,7 +12,6 @@ import { useMyAvatarConfig, useUpdateMyAvatarConfig } from '@/presentation/queri
  */
 export default function AvatarEditScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { data: savedConfig, isPending, isError, isRefetchError, refetch } = useMyAvatarConfig();
   const updateAvatar = useUpdateMyAvatarConfig();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -68,11 +67,18 @@ export default function AvatarEditScreen() {
     <>
       {/* ヘッダーも画面の背景と同じ色にする（プロフィール編集と同じ） */}
       <Stack.Screen
-        options={{ headerStyle: { backgroundColor: theme.surface }, headerShadowVisible: false }}
+        options={{
+          title: 'アバターをつくる',
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+        }}
       />
       <AvatarEditor
         initialConfig={savedConfig}
-        submitLabel="保存する"
+        submitLabel="決定"
         submittingLabel="保存中..."
         isSubmitting={updateAvatar.isPending}
         errorMessage={

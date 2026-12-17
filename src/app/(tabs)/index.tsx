@@ -1,23 +1,28 @@
 import { router, useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Group, GroupMember } from '@/domain/entities/group';
-import type { IslandType } from '@/domain/entities/island';
+import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
 import { shouldPromptNonFriendPresence } from '@/domain/services/presence-settings';
+import { EmptyIslandHome } from '@/presentation/components/island/empty-island-home';
 import { FocusedIsland } from '@/presentation/components/island/focused-island';
 import { GroupIslandScene } from '@/presentation/components/island/group-island-scene';
-import { MemberList } from '@/presentation/components/island/member-list';
+import {
+  ChevronIcon,
+  MapPinOutlineIcon,
+  UserPlusOutlineIcon,
+} from '@/presentation/components/island/island-illustration';
 import { StateMessage } from '@/presentation/components/state-message';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
-import { Spacing } from '@/presentation/constants/theme';
+import { ISLAND_LABELS } from '@/presentation/constants/island';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
+import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 // スワイプなどで未選択のまま閉じても同じログインセッション中は繰り返し出さない
 const promptedAuthGenerations = new Set<number>();
@@ -40,12 +45,7 @@ export default function HomeScreen() {
   }
 
   if (group === null) {
-    return (
-      <StateMessage
-        message="まだグループに参加していません。グループを作るか、届いている招待から参加しましょう。"
-        action={{ label: 'グループを追加', onPress: () => router.push('/group-add') }}
-      />
-    );
+    return <EmptyIslandHome />;
   }
 
   // グループを切り替えたら、前のグループの表示の状態を残さない
@@ -55,13 +55,13 @@ export default function HomeScreen() {
 /** 開いているグループの島（#32） */
 function GroupIslandHome({ group }: { group: Group }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
+  const latestEvaluation = usePresenceEvaluationStore((s) => s.latestEvaluation);
   const isFocused = useIsFocused();
   useIslandRealtime(group.id, isFocused);
   const authGeneration = useAuthStore((s) => s.generation);
   const presenceSettings = usePresenceSettings();
-  // 大きく表示している島。null のときは全体を表示する
+  // モーダルで拡大表示している島。null のときは全体を表示する
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
-  const [showsMembers, setShowsMembers] = useState(false);
 
   useEffect(() => {
     if (
@@ -87,172 +87,270 @@ function GroupIslandHome({ group }: { group: Group }) {
     }
   }, [authGeneration, isFocused, members.data, myUserId, presenceSettings.data]);
 
+  const myIsland = useMemo<IslandType | null>(() => {
+    if (membersByIsland && myUserId) {
+      for (const type of ISLAND_TYPES) {
+        if (membersByIsland[type].some((member) => member.userId === myUserId)) {
+          return type;
+        }
+      }
+    }
+    return latestEvaluation?.islandType ?? null;
+  }, [latestEvaluation?.islandType, membersByIsland, myUserId]);
+
   const openPreview = (member: GroupMember) =>
     router.push({ pathname: '/users/[userId]/preview', params: { userId: member.userId } });
 
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['top']} style={styles.container}>
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${group.name}、グループを切り替える`}
-            onPress={() => router.push('/group-switcher')}
-            style={({ pressed }) => [styles.groupName, pressed && styles.pressed]}
-          >
-            <ThemedText type="subtitle" numberOfLines={1} style={styles.groupNameText}>
-              {group.name}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary">▼</ThemedText>
-          </Pressable>
-        </View>
-        {/* 開発ビルドでは右上に開発用メニューのボタンが重なるので、操作は左に寄せる */}
-        <View style={styles.actions}>
-          <HeaderButton
-            label={showsMembers ? 'メンバーを閉じる' : 'メンバー'}
-            selected={showsMembers}
-            onPress={() => setShowsMembers((shows) => !shows)}
-          />
-          <HeaderButton
-            label="招待する"
-            // 招待は、グループ管理（#28）の中で行う（#27）
-            onPress={() =>
-              router.push({ pathname: '/groups/[groupId]/manage', params: { groupId: group.id } })
-            }
-          />
-        </View>
+  const handlePressCurrentLocation = () => {
+    if (myIsland && membersByIsland) {
+      setFocusedIsland(myIsland);
+      return;
+    }
+    router.push('/settings/places');
+  };
 
-        <ScrollView
-          // タブバーに隠れないよう、下に余白を足す
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={styles.content}
+  return (
+    <SafeAreaView edges={['top']} style={styles.container}>
+      {/* ヘッダー: 左「< グループ名」ピル / 右「人+」招待・管理アイコン */}
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${group.name}、グループを切り替える`}
+          onPress={() => router.push('/group-switcher')}
+          style={({ pressed }) => [styles.groupPill, pressed && styles.pressed]}
         >
-          {members.isError && members.data && (
-            // 前に読み込めたメンバーで島は出したまま、読み直せなかったことを知らせる
-            <View style={styles.notice}>
-              <ThemedText type="small" themeColor="textSecondary">
-                最新のメンバーを読み込めませんでした。通信状況を確認して、もう一度お試しください。
-              </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void members.refetch()}
-                style={({ pressed }) => pressed && styles.pressed}
-              >
-                <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
-              </Pressable>
-            </View>
-          )}
+          <ChevronIcon direction="left" size={16} color={PROFILE_UI_COLORS.text} />
+          <Text numberOfLines={1} style={styles.groupNameText}>
+            {group.name}
+          </Text>
+        </Pressable>
 
-          {membersByIsland && focusedIsland ? (
-            <FocusedIsland
-              type={focusedIsland}
-              members={membersByIsland[focusedIsland]}
-              myUserId={myUserId}
-              onPressMember={openPreview}
-              onClose={() => setFocusedIsland(null)}
-            />
-          ) : membersByIsland ? (
-            <GroupIslandScene
-              membersByIsland={membersByIsland}
-              myUserId={myUserId}
-              onPressMember={openPreview}
-              onPressIsland={setFocusedIsland}
-            />
-          ) : members.isError ? (
-            <View style={styles.message}>
-              <ThemedText themeColor="textSecondary">
-                メンバーを読み込めませんでした。通信状況を確認して、もう一度お試しください。
-              </ThemedText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void members.refetch()}
-                style={({ pressed }) => pressed && styles.pressed}
-              >
-                <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
-              </Pressable>
-            </View>
-          ) : (
-            <ActivityIndicator style={styles.message} />
-          )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="メンバー管理・招待"
+          onPress={() =>
+            router.push({ pathname: '/groups/[groupId]/manage', params: { groupId: group.id } })
+          }
+          style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+        >
+          <UserPlusOutlineIcon size={24} color={PROFILE_UI_COLORS.text} />
+        </Pressable>
+      </View>
 
-          {showsMembers && members.data && (
-            <MemberList members={members.data} myUserId={myUserId} onPressMember={openPreview} />
-          )}
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
-  );
-}
-
-function HeaderButton({
-  label,
-  selected = false,
-  onPress,
-}: {
-  label: string;
-  selected?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
-      <ThemedView
-        type={selected ? 'backgroundSelected' : 'backgroundElement'}
-        style={styles.headerButton}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
       >
-        <ThemedText type="small">{label}</ThemedText>
-      </ThemedView>
-    </Pressable>
+        {members.isError && members.data && (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>
+              最新のメンバーを読み込めませんでした。通信状況を確認して、もう一度お試しください。
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void members.refetch()}
+              style={({ pressed }) => pressed && styles.pressed}
+            >
+              <Text style={styles.retryLink}>もう一度読み込む</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {membersByIsland && focusedIsland ? (
+          <FocusedIsland
+            type={focusedIsland}
+            members={membersByIsland[focusedIsland]}
+            myUserId={myUserId}
+            onPressMember={openPreview}
+            onClose={() => setFocusedIsland(null)}
+          />
+        ) : membersByIsland ? (
+          <GroupIslandScene
+            membersByIsland={membersByIsland}
+            myUserId={myUserId}
+            onPressMember={openPreview}
+            onPressIsland={setFocusedIsland}
+          />
+        ) : members.isError ? (
+          <View style={styles.message}>
+            <Text style={styles.noticeText}>
+              メンバーを読み込めませんでした。通信状況を確認して、もう一度お試しください。
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void members.refetch()}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.retryButtonText}>もう一度読み込む</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <ActivityIndicator color={PROFILE_UI_COLORS.accent} style={styles.loader} />
+        )}
+
+        {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル */}
+        {!focusedIsland && (
+          <View style={styles.bottomBar}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
+              onPress={handlePressCurrentLocation}
+              style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+            >
+              <Text style={styles.locationCaption}>いまの場所</Text>
+              <View style={styles.locationValueRow}>
+                <MapPinOutlineIcon size={16} color={PROFILE_UI_COLORS.text} />
+                <Text style={styles.locationValue}>
+                  {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
+                </Text>
+              </View>
+            </Pressable>
+
+            {membersByIsland && membersByIsland.drifting.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
+                onPress={() => setFocusedIsland('drifting')}
+                style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
+              >
+                <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
+                <ChevronIcon direction="right" size={12} color={PROFILE_UI_COLORS.textSecondary} />
+              </Pressable>
+            )}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 6,
+    gap: 12,
   },
-  groupName: {
-    flex: 1,
+  groupPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: 8,
+    maxWidth: '76%',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: '#EBD0A4',
   },
   groupNameText: {
     flexShrink: 1,
+    fontSize: 15,
+    fontWeight: 600,
+    color: PROFILE_UI_COLORS.text,
   },
-  actions: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.two,
-  },
-  headerButton: {
-    paddingVertical: Spacing.one + 2,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 999,
+  iconButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
-    gap: Spacing.four,
-    paddingBottom: Spacing.four,
-  },
-  message: {
-    gap: Spacing.two,
-    padding: Spacing.four,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingBottom: 24,
   },
   notice: {
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    gap: 4,
+  },
+  noticeText: {
+    fontSize: 13,
+    color: PROFILE_UI_COLORS.textSecondary,
+    lineHeight: 18,
+  },
+  retryLink: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: PROFILE_UI_COLORS.accentMutedText,
+  },
+  message: {
+    gap: 14,
+    padding: 24,
+    alignItems: 'center',
+  },
+  retryButton: {
+    backgroundColor: PROFILE_UI_COLORS.accent,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+  },
+  retryButtonText: {
+    fontSize: 14,
+    fontWeight: 700,
+    color: PROFILE_UI_COLORS.onAccent,
+  },
+  loader: {
+    marginVertical: 48,
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    gap: 12,
+  },
+  locationPill: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: '#EBD0A4',
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    gap: 3,
+  },
+  locationCaption: {
+    fontSize: 11,
+    color: PROFILE_UI_COLORS.textSecondary,
+    paddingLeft: 2,
+  },
+  locationValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  locationValue: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: PROFILE_UI_COLORS.text,
+  },
+  driftingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: '#EBD0A4',
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  driftingText: {
+    fontSize: 12,
+    fontWeight: 600,
+    color: PROFILE_UI_COLORS.textSecondary,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.72,
   },
 });

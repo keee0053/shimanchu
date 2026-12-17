@@ -1,13 +1,12 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { GroupMember } from '@/domain/entities/group';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { confirmAction } from '@/presentation/components/confirm-dialog';
 import { FormErrorText } from '@/presentation/components/form/form-field';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
-import { Spacing } from '@/presentation/constants/theme';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useRemoveGroupMember, useTransferGroupOwnership } from '@/presentation/queries/groups';
 
 type GroupMemberListProps = {
@@ -45,7 +44,6 @@ export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMe
 
   const handleRemove = (member: GroupMember) => {
     if (busy) return;
-    // 誤操作を防ぐため、確認してから削除する（#66）
     confirmAction({
       title: `${member.displayName}をグループから削除しますか？`,
       message: '削除した人は、メンバーの誰でもあとからもう一度招待できます。',
@@ -64,44 +62,49 @@ export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMe
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.card}>
       {message && <FormErrorText message={message} />}
       {members.map((member) => {
         const isMe = member.userId === myUserId;
         return (
-          <ThemedView key={member.userId} type="backgroundElement" style={styles.row}>
-            <View style={styles.avatar}>
-              <AvatarPixelCanvas config={member.avatarConfig} size={16} />
-            </View>
-            <View style={styles.person}>
-              <ThemedText numberOfLines={1}>
-                {member.displayName}
-                {isMe && <ThemedText themeColor="textSecondary">（あなた）</ThemedText>}
-              </ThemedText>
-              {member.role === 'owner' && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  オーナー
-                </ThemedText>
-              )}
-            </View>
+          <View key={member.userId} style={styles.row}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push({ pathname: '/users/[userId]', params: { userId: member.userId } })
+              }
+              style={({ pressed }) => [styles.personTap, pressed && styles.pressed]}
+            >
+              <View style={styles.avatarCircle}>
+                <AvatarPixelCanvas config={member.avatarConfig} size={20} />
+              </View>
+              <View style={styles.person}>
+                <Text numberOfLines={1} style={styles.nameText}>
+                  {member.displayName}
+                  {isMe ? '（あなた）' : ''}
+                </Text>
+                {member.role === 'owner' && <Text style={styles.ownerLabel}>オーナー</Text>}
+              </View>
+            </Pressable>
+
             {isOwner && !isMe && (
-              <RowButton
-                label="オーナーにする"
-                accessibilityLabel={`${member.displayName}をオーナーにする`}
-                disabled={busy}
-                onPress={() => handleTransfer(member)}
-              />
+              <View style={styles.actions}>
+                <RowButton
+                  label="オーナーに"
+                  accessibilityLabel={`${member.displayName}をオーナーにする`}
+                  disabled={busy}
+                  onPress={() => handleTransfer(member)}
+                />
+                <RowButton
+                  label="削除"
+                  accessibilityLabel={`${member.displayName}をグループから削除する`}
+                  destructive
+                  disabled={busy}
+                  onPress={() => handleRemove(member)}
+                />
+              </View>
             )}
-            {isOwner && !isMe && (
-              <RowButton
-                label="削除"
-                accessibilityLabel={`${member.displayName}をグループから削除する`}
-                destructive
-                disabled={busy}
-                onPress={() => handleRemove(member)}
-              />
-            )}
-          </ThemedView>
+          </View>
         );
       })}
     </View>
@@ -136,45 +139,73 @@ function RowButton({
         pressed && styles.pressed,
       ]}
     >
-      <ThemedText type="small" style={destructive && styles.destructiveText}>
-        {label}
-      </ThemedText>
+      <Text style={[styles.rowButtonText, destructive && styles.destructiveText]}>{label}</Text>
     </Pressable>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせてボタンの色を共通テーマに統一する
 const styles = StyleSheet.create({
-  container: {
-    gap: Spacing.two,
+  card: {
+    backgroundColor: PROFILE_UI_COLORS.field,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 12,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    gap: 10,
   },
-  avatar: {
-    height: 30,
+  personTap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  avatarCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
   },
   person: {
     flex: 1,
+    gap: 2,
+  },
+  nameText: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: PROFILE_UI_COLORS.text,
+  },
+  ownerLabel: {
+    fontSize: 11,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   rowButton: {
-    paddingVertical: Spacing.one + 2,
-    paddingHorizontal: Spacing.three,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+  },
+  rowButtonText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
   },
   destructiveButton: {
-    borderColor: '#DC2626',
+    backgroundColor: 'rgba(220, 38, 38, 0.12)',
   },
   destructiveText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
   },
   disabled: {
     opacity: 0.45,

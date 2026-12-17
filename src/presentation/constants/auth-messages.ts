@@ -24,6 +24,8 @@ export const AUTH_FAILURE_MESSAGES: Record<AuthFailureReason, string> = {
   weak_password: 'このパスワードは使えません。別のパスワードにしてください。',
   same_password: '今のパスワードと同じです。別のパスワードにしてください。',
   invalid_code: '確認コードが違うか、有効期限が切れています。',
+  email_send_failed:
+    '確認コードのメールを送れませんでした。時間をおいてもう一度お試しください。続くときはお問い合わせください。',
   rate_limited:
     '短い間に何度も試したため、受け付けられませんでした。しばらく待ってからお試しください。',
 };
