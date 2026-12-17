@@ -1,18 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, Stack } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput,
   View,
 } from 'react-native';
 
-import { PROFILE_RULES, type BirthDateVisibility, type Gender } from '@/domain/entities/profile';
+import {
+  PROFILE_RULES,
+  type EditableGender,
+  type Gender,
+  type Profile,
+} from '@/domain/entities/profile';
 import { REGISTRATION_RULES } from '@/domain/entities/registration';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { BirthDateField } from '@/presentation/components/form/birth-date-field';
@@ -23,18 +27,33 @@ import { useMyAvatarConfig } from '@/presentation/queries/avatar';
 import { useMyProfile, useUpdateMyProfile } from '@/presentation/queries/profiles';
 import { profileFormSchema, type ProfileFormData } from '@/presentation/schemas/profile';
 
-const BIRTH_DATE_VISIBILITY_OPTIONS: { value: BirthDateVisibility; label: string }[] = [
-  { value: 'full', label: '生年月日と年齢' },
-  { value: 'age', label: '年齢のみ' },
-  { value: 'hidden', label: '非公開' },
-];
-
-const GENDER_OPTIONS: { value: Gender; label: string }[] = [
+const GENDER_OPTIONS: { value: EditableGender; label: string }[] = [
   { value: 'male', label: '男性' },
   { value: 'female', label: '女性' },
   { value: 'other', label: 'その他' },
-  { value: 'unspecified', label: '回答しない' },
 ];
+
+const DEFAULT_PROFILE_FORM_VALUES: ProfileFormData = {
+  displayName: '',
+  publicId: '',
+  bio: '',
+  birthDate: '',
+  gender: 'other',
+};
+
+function normalizeGenderForForm(gender: Gender): EditableGender {
+  return gender === 'unspecified' ? 'other' : gender;
+}
+
+function toProfileFormValues(profile: Profile): ProfileFormData {
+  return {
+    displayName: profile.displayName,
+    publicId: profile.publicId,
+    bio: profile.bio ?? '',
+    birthDate: profile.birthDate ?? '',
+    gender: normalizeGenderForForm(profile.gender),
+  };
+}
 
 const { PUBLIC_ID_MIN_LENGTH, PUBLIC_ID_MAX_LENGTH } = REGISTRATION_RULES;
 
@@ -44,24 +63,30 @@ export default function ProfileEditScreen() {
   const avatarConfig = useMyAvatarConfig();
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const initializedProfileIdRef = useRef<string | null>(profile?.id ?? null);
 
   const {
     control,
     handleSubmit,
+    reset,
     setError,
     formState: { errors },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileFormSchema),
-    values: {
-      displayName: profile?.displayName ?? '',
-      publicId: profile?.publicId ?? '',
-      bio: profile?.bio ?? '',
-      birthDate: profile?.birthDate ?? '',
-      birthDateVisibility: profile?.birthDateVisibility ?? 'age',
-      gender: profile?.gender ?? 'unspecified',
-      discoverable: profile?.discoverable ?? true,
-    },
+    defaultValues: profile ? toProfileFormValues(profile) : DEFAULT_PROFILE_FORM_VALUES,
   });
+
+  useEffect(() => {
+    if (!profile) {
+      initializedProfileIdRef.current = null;
+      return;
+    }
+    if (initializedProfileIdRef.current === profile.id) {
+      return;
+    }
+    initializedProfileIdRef.current = profile.id;
+    reset(toProfileFormValues(profile));
+  }, [profile, reset]);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -72,6 +97,7 @@ export default function ProfileEditScreen() {
   };
 
   const onSubmit = (data: ProfileFormData) => {
+    if (!profile) return;
     setSaveStatus('idle');
     updateMutation.mutate(
       {
@@ -79,9 +105,9 @@ export default function ProfileEditScreen() {
         publicId: data.publicId,
         bio: data.bio || null,
         birthDate: data.birthDate,
-        birthDateVisibility: data.birthDateVisibility,
+        birthDateVisibility: profile.birthDateVisibility,
         gender: data.gender,
-        discoverable: data.discoverable,
+        discoverable: profile.discoverable,
       },
       {
         onSuccess: (result) => {
@@ -226,7 +252,7 @@ export default function ProfileEditScreen() {
         />
       </Field>
 
-      {/* 生年月日と、その公開範囲 */}
+      {/* 生年月日 */}
       <Field label="生年月日" error={errors.birthDate?.message}>
         <Controller
           control={control}
@@ -237,22 +263,8 @@ export default function ProfileEditScreen() {
               onChange={onChange}
               onBlur={onBlur}
               hasError={Boolean(errors.birthDate)}
+              displayFormat="slash"
               style={[styles.input, styles.birthDateInput, { backgroundColor: theme.field }]}
-            />
-          )}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          ほかの人に見せる範囲
-        </ThemedText>
-        <Controller
-          control={control}
-          name="birthDateVisibility"
-          render={({ field: { onChange, value } }) => (
-            <RadioGroup
-              label="生年月日の公開範囲"
-              options={BIRTH_DATE_VISIBILITY_OPTIONS}
-              value={value}
-              onChange={onChange}
             />
           )}
         />
@@ -291,25 +303,6 @@ export default function ProfileEditScreen() {
           )}
         />
       </Field>
-
-      {/* グループ候補に表示する */}
-      <View style={styles.switchField}>
-        <ThemedText type="smallBold" style={styles.switchLabel}>
-          友達の友達としてグループ候補に表示する
-        </ThemedText>
-        <Controller
-          control={control}
-          name="discoverable"
-          render={({ field: { onChange, value } }) => (
-            <Switch
-              accessibilityLabel="友達の友達としてグループ候補に表示する"
-              value={value}
-              onValueChange={onChange}
-              trackColor={{ true: theme.accent }}
-            />
-          )}
-        />
-      </View>
 
       {saveStatus === 'success' && (
         <View
@@ -570,15 +563,6 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-  },
-  switchField: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
-  },
-  switchLabel: {
-    flex: 1,
   },
   statusBanner: {
     borderRadius: 10,

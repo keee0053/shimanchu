@@ -31,6 +31,7 @@ type BirthDateFieldProps = {
   hasError?: boolean;
   /** 入力欄の見た目を画面に合わせて上書きする（エラーの枠線より前に当てる） */
   style?: StyleProp<ViewStyle>;
+  displayFormat?: 'ja' | 'slash';
 };
 
 // ピッカーとは端末のタイムゾーンの Date でやりとりし、年月日だけを取り出す
@@ -46,9 +47,13 @@ function fromLocalDate(date: Date): string {
   });
 }
 
-function formatLabel(value: string): string | null {
+function formatLabel(value: string, displayFormat: 'ja' | 'slash'): string | null {
   const parsed = parseIsoDate(value);
-  return parsed ? `${parsed.year}年${parsed.month}月${parsed.day}日` : null;
+  if (!parsed) return null;
+  if (displayFormat === 'slash') {
+    return `${parsed.year}/${String(parsed.month).padStart(2, '0')}/${String(parsed.day).padStart(2, '0')}`;
+  }
+  return `${parsed.year}年${parsed.month}月${parsed.day}日`;
 }
 
 /**
@@ -61,6 +66,7 @@ export function BirthDateField({
   onBlur,
   hasError = false,
   style,
+  displayFormat = 'ja',
 }: BirthDateFieldProps) {
   const theme = useTheme();
   const [isOpen, setIsOpen] = useState(false);
@@ -92,7 +98,8 @@ export function BirthDateField({
     onBlur?.();
   };
 
-  const label = formatLabel(value);
+  const label = formatLabel(value, displayFormat);
+  const placeholderText = displayFormat === 'slash' ? 'xxxx/xx/xx' : '選んでください';
 
   return (
     <>
@@ -113,7 +120,7 @@ export function BirthDateField({
         ]}
       >
         <ThemedText themeColor={label ? 'text' : 'textSecondary'}>
-          {label ?? '選んでください'}
+          {label ?? placeholderText}
         </ThemedText>
       </Pressable>
 
