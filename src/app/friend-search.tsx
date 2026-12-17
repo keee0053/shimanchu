@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -108,8 +109,15 @@ export default function FriendSearchModal() {
           setFailure(FRIEND_REQUEST_FAILURE_MESSAGES[result.reason]);
           return;
         }
-        // 相手からも申請が届いていたときは友達になっている（友達一覧に出る）
         router.back();
+        if (result.status === 'accepted') {
+          // 相手からも申請が届いていたので、承認を待たずにその場で友達になった。
+          // 友達に見せる設定の島が相手に見えるようになるので、申請を送っただけではないことを伝える
+          Alert.alert(
+            `${user.displayName}と友達になりました`,
+            '相手からも友達申請が届いていたので、そのまま友達になりました。',
+          );
+        }
       },
       onError: () => setFailure(FRIEND_ERROR_MESSAGE),
     });
