@@ -1,6 +1,14 @@
-import { router, useIsFocused } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Group, GroupMember } from '@/domain/entities/group';
@@ -64,6 +72,14 @@ function GroupIslandHome({ group }: { group: Group }) {
   // モーダルで拡大表示している島。null のときは全体を表示する
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  // タブは離れても画面が残り、スクロール位置も残る。ホームに来たときは一番上から見せる
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, []),
+  );
 
   useEffect(() => {
     if (
@@ -140,6 +156,7 @@ function GroupIslandHome({ group }: { group: Group }) {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
