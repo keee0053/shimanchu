@@ -8,21 +8,29 @@ type AuthSubmitButtonProps = {
   label: string;
   onPress: () => void;
   isPending?: boolean;
+  /** ほかの操作の途中などで押せないとき（送っている間でなくても押せなくする） */
+  disabled?: boolean;
 };
 
 /** ログイン・新規登録・パスワード再設定のフォームを送るボタン。送っている間は押せない */
-export function AuthSubmitButton({ label, onPress, isPending = false }: AuthSubmitButtonProps) {
+export function AuthSubmitButton({
+  label,
+  onPress,
+  isPending = false,
+  disabled = false,
+}: AuthSubmitButtonProps) {
   const theme = useTheme();
+  const isDisabled = isPending || disabled;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: isPending, busy: isPending }}
-      disabled={isPending}
+      accessibilityState={{ disabled: isDisabled, busy: isPending }}
+      disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: theme.accent },
-        isPending && styles.disabled,
+        isDisabled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >

@@ -58,7 +58,11 @@ export default function FriendSearchModal() {
     defaultValues: { publicId: '' },
   });
 
+  // 申請・承認の途中は別の人を探させない（終わったときの結果が、あとから探した人の行に出てしまうため）
+  const busy = send.isPending || accept.isPending;
+
   const onSearch = ({ publicId }: FriendSearchOutput) => {
+    if (busy) return;
     setFound(undefined);
     setFailure(null);
     find.mutate(publicId, {
@@ -80,7 +84,6 @@ export default function FriendSearchModal() {
   const receivedRequest = found
     ? received.data?.find((request) => request.requesterId === found.userId)
     : undefined;
-  const busy = send.isPending || accept.isPending;
 
   const handleSend = (user: FoundUser) => {
     setFailure(null);
@@ -184,6 +187,7 @@ export default function FriendSearchModal() {
           <AuthSubmitButton
             label="探す"
             isPending={find.isPending}
+            disabled={busy}
             onPress={() => void handleSubmit(onSearch)()}
           />
 
