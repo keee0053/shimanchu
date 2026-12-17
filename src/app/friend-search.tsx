@@ -188,7 +188,11 @@ export default function FriendSearchModal() {
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <ThemedText type="small" themeColor="textSecondary">
             相手の公開 ID を入れて探します。公開 ID は、相手のマイページのプロフィールに出ています。
           </ThemedText>
