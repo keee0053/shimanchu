@@ -185,7 +185,7 @@ export default function GroupManageScreen() {
             {showInviteCandidates && <InviteCandidates groupId={groupId} />}
           </View>
 
-          {/* プライバシー（公開設定は全グループ・友達ごとの設定画面で管理するため専用画面へ案内） */}
+          {/* プライバシー（公開設定は友達全員・友達ではないメンバー全員の設定画面で管理するため専用画面へ案内） */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>プライバシー</Text>
             <Pressable
