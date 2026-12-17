@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -31,7 +32,10 @@ import {
 } from '@/presentation/schemas/friend-search';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
-/** 友達を探す（モーダル、#151）: 公開 ID で相手を見つけて、友達申請を送る */
+/**
+ * 友達を探す（モーダル、#151）: 公開 ID で相手を見つけて、友達申請を送る。
+ * 申請を送った・承認したら閉じて友達タブに戻る（結果は友達タブの「送った申請」・友達一覧に出る）
+ */
 export default function FriendSearchModal() {
   const myUserId = useAuthStore((s) => s.userId);
   const find = useFindUserByPublicId();
@@ -42,7 +46,6 @@ export default function FriendSearchModal() {
   const accept = useAcceptFriendRequest();
   // 見つけた人。null は「見つからなかった」、undefined は「まだ探していない」
   const [found, setFound] = useState<FoundUser | null | undefined>(undefined);
-  const [notice, setNotice] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
   const {
@@ -57,7 +60,6 @@ export default function FriendSearchModal() {
 
   const onSearch = ({ publicId }: FriendSearchOutput) => {
     setFound(undefined);
-    setNotice(null);
     setFailure(null);
     find.mutate(publicId, {
       onSuccess: (user) => setFound(user),
@@ -81,7 +83,6 @@ export default function FriendSearchModal() {
   const busy = send.isPending || accept.isPending;
 
   const handleSend = (user: FoundUser) => {
-    setNotice(null);
     setFailure(null);
     send.mutate(user.userId, {
       onSuccess: (result) => {
@@ -89,19 +90,15 @@ export default function FriendSearchModal() {
           setFailure(FRIEND_REQUEST_FAILURE_MESSAGES[result.reason]);
           return;
         }
-        setNotice(
-          result.status === 'accepted'
-            ? `${user.displayName}さんからも申請が届いていたので、友達になりました。`
-            : `${user.displayName}さんに友達申請を送りました。承認されると友達になります。`,
-        );
+        // 相手からも申請が届いていたときは友達になっている（友達一覧に出る）
+        router.back();
       },
       onError: () => setFailure(FRIEND_ERROR_MESSAGE),
     });
   };
 
-  const handleAccept = (user: FoundUser) => {
+  const handleAccept = () => {
     if (!receivedRequest) return;
-    setNotice(null);
     setFailure(null);
     accept.mutate(
       { id: receivedRequest.id, requesterId: receivedRequest.requesterId },
@@ -111,7 +108,7 @@ export default function FriendSearchModal() {
             setFailure(FRIEND_REQUEST_FAILURE_MESSAGES[result.reason]);
             return;
           }
-          setNotice(`${user.displayName}さんと友達になりました。`);
+          router.back();
         },
         onError: () => setFailure(FRIEND_ERROR_MESSAGE),
       },
@@ -137,7 +134,7 @@ export default function FriendSearchModal() {
             accessibilityLabel={`${user.displayName}の友達申請を承認する`}
             primary
             disabled={busy || !receivedRequest}
-            onPress={() => handleAccept(user)}
+            onPress={handleAccept}
           />
         );
       case 'sent':
@@ -205,11 +202,6 @@ export default function FriendSearchModal() {
               >
                 {renderAction(found)}
               </PersonRow>
-              {notice && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {notice}
-                </ThemedText>
-              )}
               {failure && <FormErrorText message={failure} />}
             </View>
           )}
