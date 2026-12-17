@@ -1,4 +1,5 @@
 import type { IslandType, PlaceIslandType, PlaceRadius } from '@/domain/entities/island';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
 /**
  * 島の表示情報（画面表示用）
@@ -31,13 +32,13 @@ export const PLACE_ISLAND_LABELS: Record<
 > = {
   home: {
     label: '家',
-    accentColor: '#16A34A',
-    fillColor: 'rgba(22, 163, 74, 0.18)',
+    accentColor: PROFILE_UI_COLORS.primary,
+    fillColor: PROFILE_UI_COLORS.primaryFill,
   },
   school: {
     label: '学校',
-    accentColor: '#0284C7',
-    fillColor: 'rgba(2, 132, 199, 0.18)',
+    accentColor: PROFILE_UI_COLORS.accent,
+    fillColor: PROFILE_UI_COLORS.accentFill,
   },
 };
 
@@ -45,7 +46,7 @@ export const PLACE_ISLAND_LABELS: Record<
  * 判定半径の選択肢の表示情報
  */
 export const PLACE_RADIUS_LABELS: Record<PlaceRadius, { label: string }> = {
-  100: { label: '小（100m）' },
-  200: { label: '中（200m）' },
-  500: { label: '大（500m）' },
+  100: { label: '100m' },
+  200: { label: '200m' },
+  500: { label: '500m' },
 };
