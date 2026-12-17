@@ -20,7 +20,7 @@ import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
-import { useMyFriends } from '@/presentation/queries/group-invitations';
+import { useMyFriends } from '@/presentation/queries/friends';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
