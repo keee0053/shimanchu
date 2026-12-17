@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import type { InviteePerson } from '@/domain/entities/group-invitation';
@@ -11,13 +10,14 @@ import {
   FRIEND_REQUEST_FAILURE_MESSAGES,
 } from '@/presentation/constants/friend';
 import { Spacing } from '@/presentation/constants/theme';
+import { useListActionFailure } from '@/presentation/hooks/use-list-action-failure';
 import { useMyFriends, useRemoveFriend } from '@/presentation/queries/friends';
 
 /** 友達一覧。押すとプロフィールを開く。友達をやめることもできる */
 export function FriendList() {
   const friends = useMyFriends();
   const remove = useRemoveFriend();
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useListActionFailure(friends.dataUpdatedAt);
 
   const confirmRemove = (friend: InviteePerson) => {
     Alert.alert(

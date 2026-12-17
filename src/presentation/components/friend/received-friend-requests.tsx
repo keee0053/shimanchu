@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { ReceivedFriendRequest } from '@/domain/entities/friend';
@@ -10,6 +9,7 @@ import {
   FRIEND_REQUEST_FAILURE_MESSAGES,
 } from '@/presentation/constants/friend';
 import { Spacing } from '@/presentation/constants/theme';
+import { useListActionFailure } from '@/presentation/hooks/use-list-action-failure';
 import {
   useAcceptFriendRequest,
   useReceivedFriendRequests,
@@ -21,7 +21,7 @@ export function ReceivedFriendRequests() {
   const requests = useReceivedFriendRequests();
   const accept = useAcceptFriendRequest();
   const reject = useRejectFriendRequest();
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useListActionFailure(requests.dataUpdatedAt);
   const busy = accept.isPending || reject.isPending;
 
   const handleAccept = (request: ReceivedFriendRequest) => {

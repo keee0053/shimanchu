@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import type { SentFriendRequest } from '@/domain/entities/friend';
@@ -10,6 +9,7 @@ import {
   FRIEND_REQUEST_FAILURE_MESSAGES,
 } from '@/presentation/constants/friend';
 import { Spacing } from '@/presentation/constants/theme';
+import { useListActionFailure } from '@/presentation/hooks/use-list-action-failure';
 import { useCancelFriendRequest, useSentFriendRequests } from '@/presentation/queries/friends';
 
 /**
@@ -19,7 +19,7 @@ import { useCancelFriendRequest, useSentFriendRequests } from '@/presentation/qu
 export function SentFriendRequests() {
   const requests = useSentFriendRequests();
   const cancel = useCancelFriendRequest();
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useListActionFailure(requests.dataUpdatedAt);
 
   const handleCancel = (request: SentFriendRequest) => {
     setFailure(null);
