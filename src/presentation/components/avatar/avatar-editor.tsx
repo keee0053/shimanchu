@@ -4,10 +4,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AvatarConfig, AvatarPreviewMode } from '@/domain/entities/avatar';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
 import type { AvatarCustomizeTab } from '@/presentation/constants/avatar-customize-tabs';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useTheme } from '@/presentation/hooks/use-theme';
 
 import { AvatarPreviewSection } from './avatar-preview-section';
 import { PartsSelector } from './parts-selector';
@@ -33,10 +32,9 @@ export function AvatarEditor({
   errorMessage,
   onSubmit,
 }: AvatarEditorProps) {
-  const theme = useTheme();
   const [config, setConfig] = useState<AvatarConfig>(initialConfig);
   const [previewMode, setPreviewMode] = useState<AvatarPreviewMode>('standing');
-  const [activeTab, setActiveTab] = useState<AvatarCustomizeTab>('hair');
+  const [activeTab, setActiveTab] = useState<AvatarCustomizeTab>('face');
 
   const handlePartChange = <K extends keyof AvatarConfig>(key: K, value: AvatarConfig[K]) => {
     if (isSubmitting) return;
@@ -44,7 +42,7 @@ export function AvatarEditor({
   };
 
   return (
-    <ThemedView style={[styles.container, { backgroundColor: theme.surface }]}>
+    <View style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         {/* スクロールコンテンツ */}
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
@@ -67,7 +65,7 @@ export function AvatarEditor({
         </ScrollView>
 
         {/* フッター固定: 決定ボタン */}
-        <View style={[styles.footer, { backgroundColor: theme.surface }]}>
+        <View style={styles.footer}>
           {errorMessage && (
             <ThemedText type="small" accessibilityRole="alert" style={styles.errorText}>
               {errorMessage}
@@ -79,25 +77,25 @@ export function AvatarEditor({
             disabled={isSubmitting}
             style={({ pressed }) => [
               styles.submitButton,
-              { backgroundColor: theme.primary, shadowColor: theme.primary },
               isSubmitting && styles.disabled,
               pressed && styles.pressed,
             ]}
             onPress={() => onSubmit(config)}
           >
-            <ThemedText themeColor="onPrimary" style={styles.submitButtonText}>
+            <ThemedText style={styles.submitButtonText}>
               {isSubmitting ? submittingLabel : submitLabel}
             </ThemedText>
           </Pressable>
         </View>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
   },
   safeArea: {
     flex: 1,
@@ -109,29 +107,28 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   footer: {
+    backgroundColor: PROFILE_UI_COLORS.surface,
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(0, 0, 0, 0.08)',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.four,
   },
-  // TODO(#14): テーマカラーの整備にあわせてエラー色を共通テーマに統一する
   errorText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
     textAlign: 'center',
   },
   submitButton: {
+    alignSelf: 'center',
+    minWidth: 180,
+    backgroundColor: PROFILE_UI_COLORS.primary,
     paddingVertical: 14,
+    paddingHorizontal: Spacing.five,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 3,
   },
   submitButtonText: {
+    color: PROFILE_UI_COLORS.onPrimary,
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.5,

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { GroupMember } from '@/domain/entities/group';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import type { Point } from '@/presentation/constants/group-island';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
 type MemberAvatarProps = {
   member: GroupMember;
@@ -69,7 +70,6 @@ export function fitAvatarSize(slots: Point[], rx: number, ry: number, maxSize: n
 
 const NAME_TAG_HEIGHT = 18;
 
-// TODO(#14): 初期デザインに合わせて色をテーマにそろえる
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
@@ -82,18 +82,21 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     paddingHorizontal: 6,
     borderRadius: 9,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: '#EBD0A4',
     justifyContent: 'center',
   },
   myNameTag: {
-    backgroundColor: '#F59E0B',
+    backgroundColor: PROFILE_UI_COLORS.accent,
+    borderColor: PROFILE_UI_COLORS.accent,
   },
   name: {
-    fontSize: 11,
-    color: '#1F2937',
+    fontSize: 10,
+    color: PROFILE_UI_COLORS.text,
   },
   myName: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
     fontWeight: 700,
   },
 });

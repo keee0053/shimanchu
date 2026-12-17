@@ -26,10 +26,11 @@ export function useReceivedInvitations() {
 }
 
 /** 自分の友達 */
-export function useMyFriends() {
+export function useMyFriends({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: friendKeys.mine(),
     queryFn: () => friendRepository.findMine(),
+    enabled,
   });
 }
 

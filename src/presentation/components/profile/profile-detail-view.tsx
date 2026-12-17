@@ -1,6 +1,9 @@
-import { router } from 'expo-router';
+import { Image } from 'expo-image';
+import { type Href, router, Stack } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import type { IslandType } from '@/domain/entities/island';
 import type { UserProfileView } from '@/domain/entities/profile';
@@ -10,125 +13,80 @@ import {
   resolveVisibleBirthDateAndAge,
 } from '@/domain/services/profile-display';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
-import { ProfileImage } from '@/presentation/components/profile/profile-image';
-import { StateMessage } from '@/presentation/components/state-message';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
-import { GENDER_LABELS } from '@/presentation/constants/profile';
+import { GENDER_LABELS, PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useJstToday } from '@/presentation/hooks/use-jst-today';
 import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-display';
+import { useMyFriends } from '@/presentation/queries/group-invitations';
+import { useProfileImageUrl } from '@/presentation/queries/profile-images';
 
 type ProfileDetailViewProps = {
   userId: string;
 };
 
 /**
- * 自分・他人共通のプロフィール表示画面用ビュー（#23）。
+ * 自分・他人共通のプロフィール表示画面用ビュー（#23 #140）。
  * 画面全体の読み込み・エラー表示とスクロールを担当する
  */
 export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
   const { query, isMe, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
+  const myFriends = useMyFriends({ enabled: isMe });
+  const { today } = useJstToday();
 
-  if (query.isError && query.data === undefined) {
-    return (
-      <StateMessage
-        message="プロフィールを読み込めませんでした。通信状況を確認して、もう一度お試しください。"
-        action={{ label: 'もう一度読み込む', onPress: () => void query.refetch() }}
-      />
-    );
-  }
-
-  if (query.isPending || query.data === undefined) {
-    return <StateMessage />;
-  }
-
-  if (query.data === null) {
-    return <StateMessage message="プロフィールが見つかりませんでした。" />;
-  }
-
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView edges={['bottom']} style={styles.container}>
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={styles.scrollContent}
-        >
-          <ProfileDetailBody
-            profile={query.data}
-            isMe={isMe}
-            effectivePresence={effectivePresence}
-            displayedIsland={displayedIsland}
-          />
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+  const header = (
+    <Stack.Screen
+      options={{
+        title: 'プロフィール',
+        headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+        contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+        headerShadowVisible: false,
+        headerTintColor: PROFILE_UI_COLORS.text,
+        headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+      }}
+    />
   );
-}
-
-/**
- * マイページなど既存の ScrollView の中に埋め込むためのプロフィールカード群（#23）。
- * 読み込み中やエラー時も親画面の設定・ログアウト欄を隠さず、カード枠内で案内する
- */
-export function ProfileDetailCards({ userId }: ProfileDetailViewProps) {
-  const { query, isMe, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
 
   if (query.isError && query.data === undefined) {
     return (
-      <ThemedView type="backgroundElement" style={styles.card}>
-        <ThemedText themeColor="textSecondary">
+      <View style={styles.surfaceState}>
+        {header}
+        <ThemedText style={[styles.stateMessage, styles.designText]}>
           プロフィールを読み込めませんでした。通信状況を確認して、もう一度お試しください。
         </ThemedText>
         <Pressable
           accessibilityRole="button"
           onPress={() => void query.refetch()}
-          style={({ pressed }) => pressed && styles.pressed}
+          style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
         >
-          <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+          <ThemedText style={styles.retryButtonText}>もう一度読み込む</ThemedText>
         </Pressable>
-      </ThemedView>
+      </View>
     );
   }
 
   if (query.isPending || query.data === undefined) {
     return (
-      <ThemedView type="backgroundElement" style={styles.card}>
-        <ActivityIndicator />
-      </ThemedView>
+      <View style={styles.surfaceState}>
+        {header}
+        <ActivityIndicator size="large" color={PROFILE_UI_COLORS.accent} />
+      </View>
     );
   }
 
   if (query.data === null) {
     return (
-      <ThemedView type="backgroundElement" style={styles.card}>
-        <ThemedText themeColor="textSecondary">プロフィールが見つかりませんでした。</ThemedText>
-      </ThemedView>
+      <View style={styles.surfaceState}>
+        {header}
+        <ThemedText style={[styles.stateMessage, styles.designText]}>
+          プロフィールが見つかりませんでした。
+        </ThemedText>
+      </View>
     );
   }
 
-  return (
-    <ProfileDetailBody
-      profile={query.data}
-      isMe={isMe}
-      effectivePresence={effectivePresence}
-      displayedIsland={displayedIsland}
-    />
-  );
-}
-
-function ProfileDetailBody({
-  profile,
-  isMe,
-  effectivePresence,
-  displayedIsland,
-}: {
-  profile: UserProfileView;
-  isMe: boolean;
-  effectivePresence: UserProfileView['presence'];
-  displayedIsland: IslandType | null;
-}) {
-  const { today } = useJstToday();
+  const profile = query.data;
   const { birthDate, age } = resolveVisibleBirthDateAndAge({
     birthDate: profile.birthDate,
     age: profile.age,
@@ -143,145 +101,277 @@ function ProfileDetailBody({
         ? `${age}歳`
         : null;
 
+  const friendCountLabel = myFriends.isError
+    ? '友達'
+    : `${myFriends.data ? myFriends.data.length : '…'} 友達`;
+
+  const currentLocationText =
+    displayedIsland && effectivePresence
+      ? `${ISLAND_LABELS[displayedIsland].label}（${formatRelativeUpdatedAt(effectivePresence.updatedAt)}）`
+      : null;
+
   return (
-    <View style={styles.cards}>
-      <ThemedView type="backgroundElement" style={styles.card}>
-        <View style={styles.headerRow}>
-          <ProfileImage imagePath={profile.imagePath} size={84} />
+    <View style={styles.designContainer}>
+      {header}
+      <SafeAreaView edges={['bottom']} style={styles.designContainer}>
+        <ScrollView
+          style={styles.designContainer}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.redesignContent}
+        >
+          <ProfileHeroCard profile={profile} displayedIsland={displayedIsland} isMe={isMe} />
+
+          {isMe ? (
+            <View style={styles.metaRow}>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={Spacing.two}
+                onPress={() =>
+                  router.push(`/users/${encodeURIComponent(profile.id)}/friends` as Href)
+                }
+                style={({ pressed }) => [styles.friendsButton, pressed && styles.pressed]}
+              >
+                <ThemedText type="smallBold" style={styles.designText}>
+                  {friendCountLabel}
+                </ThemedText>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="プロフィールを編集"
+                hitSlop={Spacing.two}
+                onPress={() => router.push('/profile-edit')}
+                style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
+              >
+                <EditPencilIcon color={PROFILE_UI_COLORS.text} />
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.friendDetailGap} />
+          )}
+
+          <View style={styles.detailCard}>
+            {birthDateAndAgeText && (
+              <ProfileCardDetailRow label="生年月日" value={birthDateAndAgeText} />
+            )}
+            {profile.gender !== 'unspecified' && (
+              <ProfileCardDetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
+            )}
+            <ProfileCardDetailRow label="ひとこと" value={profile.bio || '未設定'} />
+            {!isMe && currentLocationText && (
+              <ProfileCardDetailRow label="現在地" value={currentLocationText} />
+            )}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function ProfileHeroCard({
+  profile,
+  displayedIsland,
+  isMe,
+}: {
+  profile: UserProfileView;
+  displayedIsland: IslandType | null;
+  isMe: boolean;
+}) {
+  const signedUrlQuery = useProfileImageUrl(profile.imagePath);
+  const signedUrl = signedUrlQuery.data ?? null;
+  const imageKey = profile.imagePath && signedUrl ? `${profile.imagePath}:${signedUrl}` : null;
+  const [failedImageKey, setFailedImageKey] = useState<string | null>(null);
+  const hasImage = Boolean(imageKey && failedImageKey !== imageKey);
+
+  return (
+    <View style={[styles.heroCard, !isMe && styles.friendHeroCard]}>
+      {hasImage && signedUrl ? (
+        <Image
+          source={{ uri: signedUrl, cacheKey: profile.imagePath ?? undefined }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+          onError={() => setFailedImageKey(imageKey)}
+          accessibilityLabel="プロフィール画像"
+        />
+      ) : (
+        <View style={styles.heroAvatarWrap}>
           <AvatarPixelCanvas
             config={profile.avatarConfig}
             mode={displayedIsland === 'drifting' ? 'drifting' : 'standing'}
-            size={40}
+            size={84}
           />
         </View>
-
-        <View style={styles.identity}>
-          <ThemedText type="subtitle">{profile.displayName}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            @{profile.publicId}
-          </ThemedText>
-        </View>
-
-        {isMe && (
-          <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/profile-edit')}
-              style={({ pressed }) => [
-                styles.actionButton,
-                styles.primaryButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <ThemedText type="smallBold" style={styles.primaryButtonText}>
-                プロフィールを編集
-              </ThemedText>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/avatar-edit')}
-              style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
-            >
-              <ThemedView type="backgroundSelected" style={styles.secondaryButtonInner}>
-                <ThemedText type="smallBold">アバターを編集</ThemedText>
-              </ThemedView>
-            </Pressable>
-          </View>
-        )}
-      </ThemedView>
-
-      {displayedIsland && effectivePresence && (
-        <ThemedView type="backgroundElement" style={styles.card}>
-          <ThemedText type="small" themeColor="textSecondary">
-            今いる島
-          </ThemedText>
-          <View style={styles.islandRow}>
-            <ThemedText type="smallBold">{ISLAND_LABELS[displayedIsland].label}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {formatRelativeUpdatedAt(effectivePresence.updatedAt)}
-            </ThemedText>
-          </View>
-        </ThemedView>
       )}
 
-      <ThemedView type="backgroundElement" style={styles.card}>
-        <DetailRow label="自己紹介" value={profile.bio || '未設定'} />
-        {profile.gender !== 'unspecified' && (
-          <DetailRow label="性別" value={GENDER_LABELS[profile.gender]} />
-        )}
-        {birthDateAndAgeText && <DetailRow label="生年月日・年齢" value={birthDateAndAgeText} />}
-      </ThemedView>
+      <View style={[styles.heroOverlay, hasImage && styles.heroScrim]}>
+        <ThemedText
+          numberOfLines={1}
+          style={[styles.heroName, hasImage ? styles.heroTextLight : styles.designText]}
+        >
+          {profile.displayName}
+        </ThemedText>
+        <ThemedText
+          numberOfLines={1}
+          style={[
+            styles.heroPublicId,
+            hasImage ? styles.heroSubtextLight : styles.designTextSecondary,
+          ]}
+        >
+          @{profile.publicId}
+        </ThemedText>
+      </View>
     </View>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function ProfileCardDetailRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.detailRow}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText>{value}</ThemedText>
+      <ThemedText style={styles.cardDetailLabel}>{label}</ThemedText>
+      <ThemedText style={styles.cardDetailValue}>{value}</ThemedText>
     </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
+function EditPencilIcon({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M16.862 3.487a2.121 2.121 0 1 1 3 3L7.5 18.85 3 20l1.15-4.5L16.862 3.487Z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="m14.5 5.85 3 3"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
+  designContainer: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
   },
-  scrollContent: {
+  designText: {
+    color: PROFILE_UI_COLORS.text,
+  },
+  designTextSecondary: {
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  surfaceState: {
+    flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
     padding: Spacing.four,
   },
-  cards: {
-    gap: Spacing.three,
+  stateMessage: {
+    textAlign: 'center',
   },
-  card: {
-    borderRadius: 16,
-    padding: Spacing.three,
-    gap: Spacing.three,
+  retryButton: {
+    backgroundColor: PROFILE_UI_COLORS.primary,
+    paddingVertical: Spacing.two + 4,
+    paddingHorizontal: Spacing.four,
+    borderRadius: 999,
   },
-  headerRow: {
-    flexDirection: 'row',
+  retryButtonText: {
+    color: PROFILE_UI_COLORS.onPrimary,
+    fontWeight: '700',
+  },
+  redesignContent: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.six,
+  },
+  heroCard: {
+    width: '100%',
+    aspectRatio: 320 / 235,
+    backgroundColor: PROFILE_UI_COLORS.card,
+    borderRadius: 28,
+    overflow: 'hidden',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: Spacing.four,
   },
-  identity: {
-    gap: Spacing.half,
+  friendHeroCard: {
+    backgroundColor: PROFILE_UI_COLORS.field,
   },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
+  friendDetailGap: {
+    height: 36,
   },
-  actionButton: {
-    flexGrow: 1,
-  },
-  primaryButton: {
-    backgroundColor: '#0284C7',
+  heroAvatarWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.two + 2,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    paddingBottom: 56,
   },
-  primaryButtonText: {
+  heroOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    gap: 2,
+  },
+  heroName: {
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '700',
+  },
+  heroPublicId: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  heroScrim: {
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+  },
+  heroTextLight: {
     color: '#FFFFFF',
   },
-  secondaryButtonInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: Spacing.two + 2,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+  heroSubtextLight: {
+    color: 'rgba(255, 255, 255, 0.88)',
   },
-  islandRow: {
+  metaRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: Spacing.two,
+    minHeight: 48,
+    paddingHorizontal: Spacing.one,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.two + 4,
+  },
+  friendsButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: Spacing.half,
+  },
+  editButton: {
+    alignSelf: 'flex-end',
+    padding: Spacing.one,
+  },
+  detailCard: {
+    backgroundColor: PROFILE_UI_COLORS.field,
+    borderRadius: 28,
+    padding: Spacing.four,
+    gap: 20,
+    minHeight: 210,
+  },
+  cardDetailLabel: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  cardDetailValue: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: PROFILE_UI_COLORS.text,
   },
   detailRow: {
     gap: Spacing.one,

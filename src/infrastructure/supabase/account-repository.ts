@@ -22,12 +22,14 @@ export const supabaseAccountRepository: AccountRepository = {
   async register(draft, avatarConfig) {
     const myUserId = await requireCurrentUserId('アカウントの登録');
 
-    // 自己紹介・性別・画像・生年月日の公開範囲は DB の初期値のまま作る
+    // 画像・生年月日の公開範囲・グループ候補表示は DB の初期値のまま作る
     const { error } = await supabase.from('profiles').insert({
       id: myUserId,
       public_id: draft.publicId,
       display_name: draft.displayName,
       birth_date: draft.birthDate,
+      gender: draft.gender,
+      bio: draft.bio,
       avatar_config: avatarConfig,
     });
 

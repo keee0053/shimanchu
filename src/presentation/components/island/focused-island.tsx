@@ -1,21 +1,18 @@
 import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Ellipse } from 'react-native-svg';
 
 import type { GroupMember } from '@/domain/entities/group';
 import type { IslandType } from '@/domain/entities/island';
 import { placeMembersOnSlots } from '@/domain/services/group-island';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import {
   FOCUSED_ISLAND_RADIUS,
   FOCUSED_ISLAND_SLOTS,
-  ISLAND_SHAPES,
-  SEA_COLOR,
+  ISLAND_LAYOUTS,
 } from '@/presentation/constants/group-island';
-import { ISLAND_LABELS } from '@/presentation/constants/island';
-import { Spacing } from '@/presentation/constants/theme';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
+import { ChevronIcon, ISLAND_TOP_PADDING_RATIO, IslandIllustration } from './island-illustration';
 import {
   fitAvatarSize,
   MemberAvatar,
@@ -32,8 +29,8 @@ type FocusedIslandProps = {
   onClose: () => void;
 };
 
-/** アバターの幅の上限。画面が狭いときは、置く位置どうしで重ならない大きさまで小さくする */
-const MAX_AVATAR_SIZE = 28;
+/** アバターの幅の上限 */
+const MAX_AVATAR_SIZE = 26;
 
 /**
  * 1つの島を大きく表示する（#29: 島を押すとその島を大きく表示する）。
@@ -49,18 +46,23 @@ export function FocusedIsland({
   const [width, setWidth] = useState(0);
   const handleLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
+  const drifting = type === 'drifting';
+  const title = drifting ? '漂流中' : ISLAND_LAYOUTS[type].shortLabel;
+
   const rx = FOCUSED_ISLAND_RADIUS.x * width;
   const ry = FOCUSED_ISLAND_RADIUS.y * width;
+  const islandWidth = rx * 2;
+  const islandHeight = ry * 2;
+  const topPadding = islandHeight * ISLAND_TOP_PADDING_RATIO;
+
   const avatarSize = fitAvatarSize(FOCUSED_ISLAND_SLOTS, rx, ry, MAX_AVATAR_SIZE);
   const avatarWidth = memberAvatarWidth(avatarSize);
   const avatarHeight = memberAvatarHeight(avatarSize);
-  // 上の段のアバターが島からはみ出しても切れないよう、島の上に余白を取る
-  const cx = width / 2;
-  const cy = avatarHeight + ry * 0.4;
-  const height = cy + ry + Spacing.four;
 
-  const drifting = type === 'drifting';
-  const shape = drifting ? null : ISLAND_SHAPES[type];
+  const cx = width / 2;
+  const cy = Math.max(avatarHeight, topPadding) + ry;
+  const height = cy + ry + 16;
+
   const { placed } = placeMembersOnSlots(members, myUserId, FOCUSED_ISLAND_SLOTS.length);
 
   // 自分を先頭に、あとは名前順で一覧にする
@@ -77,29 +79,40 @@ export function FocusedIsland({
           accessibilityRole="button"
           onPress={onClose}
           hitSlop={8}
-          style={({ pressed }) => pressed && styles.pressed}
+          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
         >
-          <ThemedText type="linkPrimary">‹ 全体に戻る</ThemedText>
+          <ChevronIcon direction="left" size={14} color={PROFILE_UI_COLORS.accentMutedText} />
+          <Text style={styles.backText}>全体に戻る</Text>
         </Pressable>
-        <ThemedText type="smallBold">
-          {ISLAND_LABELS[type].label} {members.length}人
-        </ThemedText>
+        <Text style={styles.title}>
+          {title} {members.length}人
+        </Text>
       </View>
 
-      <View style={[styles.sea, { height: height || undefined }]} onLayout={handleLayout}>
+      <View
+        style={[
+          styles.stage,
+          drifting && styles.driftingStage,
+          { height: width > 0 ? height : 180 },
+        ]}
+        onLayout={handleLayout}
+      >
         {width > 0 && (
           <>
-            {shape && (
-              <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-                <Ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={shape.sandColor} />
-                <Ellipse
-                  cx={cx}
-                  cy={cy - ry * 0.08}
-                  rx={rx * 0.88}
-                  ry={ry * 0.82}
-                  fill={shape.grassColor}
-                />
-              </Svg>
+            {!drifting && (
+              <View
+                style={[
+                  styles.absolute,
+                  {
+                    left: cx - rx,
+                    top: cy - ry - topPadding,
+                    width: islandWidth,
+                    height: islandHeight + topPadding,
+                  },
+                ]}
+              >
+                <IslandIllustration type={type} width={islandWidth} height={islandHeight} />
+              </View>
             )}
             {placed.map(({ member, slot }) => (
               <View
@@ -128,28 +141,26 @@ export function FocusedIsland({
 
       <View style={styles.list}>
         {listed.length === 0 ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            この島にはだれもいません。
-          </ThemedText>
+          <Text style={styles.emptyText}>この島にはだれもいません。</Text>
         ) : (
           listed.map((member) => (
             <Pressable
               key={member.userId}
               accessibilityRole="button"
               onPress={() => onPressMember(member)}
-              style={({ pressed }) => pressed && styles.pressed}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
-              <ThemedView type="backgroundElement" style={styles.row}>
-                <Text numberOfLines={1} style={styles.rowName}>
-                  <ThemedText>{member.displayName}</ThemedText>
-                  {member.userId === myUserId && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {' '}
-                      （あなた）
-                    </ThemedText>
-                  )}
-                </Text>
-              </ThemedView>
+              <View style={styles.rowAvatar}>
+                <AvatarPixelCanvas
+                  config={member.avatarConfig}
+                  mode={drifting ? 'drifting' : 'standing'}
+                  size={18}
+                />
+              </View>
+              <Text numberOfLines={1} style={styles.rowName}>
+                {member.displayName}
+                {member.userId === myUserId ? '（あなた）' : ''}
+              </Text>
             </Pressable>
           ))
         )}
@@ -160,35 +171,78 @@ export function FocusedIsland({
 
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.two,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 8,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
+    justifyContent: 'space-between',
   },
-  sea: {
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  backText: {
+    fontSize: 14,
+    fontWeight: 600,
+    color: PROFILE_UI_COLORS.accentMutedText,
+  },
+  title: {
+    fontSize: 15,
+    fontWeight: 700,
+    color: PROFILE_UI_COLORS.text,
+  },
+  stage: {
     width: '100%',
-    backgroundColor: SEA_COLOR,
+    borderRadius: 20,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: '#EBD0A4',
     overflow: 'hidden',
+  },
+  driftingStage: {
+    backgroundColor: '#C5E6F3',
   },
   absolute: {
     position: 'absolute',
   },
   list: {
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
+    gap: 8,
+  },
+  emptyText: {
+    fontSize: 13,
+    color: PROFILE_UI_COLORS.textSecondary,
+    textAlign: 'center',
+    paddingVertical: 12,
   },
   row: {
-    paddingVertical: Spacing.two + 2,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: PROFILE_UI_COLORS.field,
+  },
+  rowAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   rowName: {
-    flexShrink: 1,
+    flex: 1,
+    fontSize: 14,
+    fontWeight: 500,
+    color: PROFILE_UI_COLORS.text,
   },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.72,
   },
 });

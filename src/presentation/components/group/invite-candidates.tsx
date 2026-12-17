@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { GroupMember } from '@/domain/entities/group';
 import type { GroupInvitationResult, InviteCandidate } from '@/domain/entities/group-invitation';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { FormErrorText } from '@/presentation/components/form/form-field';
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
 import {
   GROUP_INVITATION_ERROR_MESSAGE,
   GROUP_INVITATION_FAILURE_MESSAGES,
 } from '@/presentation/constants/group-invitation';
-import { Spacing } from '@/presentation/constants/theme';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useInviteCandidates } from '@/presentation/hooks/use-invite-candidates';
 import {
   useCancelInvitation,
@@ -24,7 +22,6 @@ import {
 /**
  * グループへの招待（グループ管理の中に置く。#27）。
  * 自分の友達と、グループの「友達の友達」の候補に招待を送れる。自分が送った招待は取り消せる。
- * 友達の友達の候補は非表示にでき、非表示はグループのメンバー全員に効く（取り消せる）
  */
 export function InviteCandidates({ groupId }: { groupId: string }) {
   const { candidates, pendingInvitations, members, myUserId, isError, refetch } =
@@ -36,7 +33,6 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
 
   const busy = send.isPending || cancel.isPending || dismiss.isPending;
 
-  // 操作の結果を一覧の上に出す（相手の状態が変わって一覧から消えることがあるので、行の中には出さない）
   const handleResult = (result: GroupInvitationResult) => {
     if (!result.ok) setMessage(GROUP_INVITATION_FAILURE_MESSAGES[result.reason]);
   };
@@ -62,23 +58,27 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
 
   if (isError) {
     return (
-      <View style={styles.message}>
-        <ThemedText themeColor="textSecondary">
+      <View style={styles.card}>
+        <Text style={styles.secondaryText}>
           招待できる人を読み込めませんでした。通信状況を確認して、もう一度お試しください。
-        </ThemedText>
+        </Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => void refetch()}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+          <Text style={styles.linkText}>もう一度読み込む</Text>
         </Pressable>
       </View>
     );
   }
 
   if (!candidates || !pendingInvitations) {
-    return <ActivityIndicator style={styles.message} />;
+    return (
+      <View style={styles.card}>
+        <ActivityIndicator color={PROFILE_UI_COLORS.accent} style={styles.loader} />
+      </View>
+    );
   }
 
   const friends = candidates.filter((candidate) => candidate.isMyFriend);
@@ -87,26 +87,25 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
   const renderRow = (candidate: InviteCandidate) => {
     const invitation = candidate.pendingInvitation;
     return (
-      <ThemedView key={candidate.userId} type="backgroundElement" style={styles.row}>
-        <View style={styles.avatar}>
-          <AvatarPixelCanvas config={candidate.avatarConfig} size={16} />
+      <View key={candidate.userId} style={styles.row}>
+        <View style={styles.avatarCircle}>
+          <AvatarPixelCanvas config={candidate.avatarConfig} size={18} />
         </View>
         <View style={styles.person}>
-          <ThemedText numberOfLines={1}>{candidate.displayName}</ThemedText>
+          <Text numberOfLines={1} style={styles.nameText}>
+            {candidate.displayName}
+          </Text>
           {candidate.mutualFriendIds.length > 0 && (
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+            <Text style={styles.secondaryText} numberOfLines={1}>
               {formatMutualFriends(candidate.mutualFriendIds, members)}
-            </ThemedText>
+            </Text>
           )}
         </View>
-        {/* 取り消しは「招待中」の欄でまとめて行う */}
         {invitation ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            招待中
-          </ThemedText>
+          <Text style={styles.secondaryText}>招待中</Text>
         ) : (
           <RowButton
-            label="招待する"
+            label="招待"
             accessibilityLabel={`${candidate.displayName}を招待する`}
             primary
             disabled={busy}
@@ -121,29 +120,30 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
             onPress={() => handleDismiss(candidate)}
           />
         )}
-      </ThemedView>
+      </View>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.card}>
       {message && <FormErrorText message={message} />}
 
       {pendingInvitations.length > 0 && (
         <View style={styles.section}>
-          <ThemedText type="smallBold">招待中</ThemedText>
+          <Text style={styles.subHeading}>招待中</Text>
           {pendingInvitations.map((invitation) => {
             const name = invitation.inviteeName || '招待した人';
             const sentByMe = invitation.inviterId === myUserId;
             return (
-              <ThemedView key={invitation.id} type="backgroundElement" style={styles.row}>
+              <View key={invitation.id} style={styles.row}>
                 <View style={styles.person}>
-                  <ThemedText numberOfLines={1}>{name}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
+                  <Text numberOfLines={1} style={styles.nameText}>
+                    {name}
+                  </Text>
+                  <Text style={styles.secondaryText}>
                     {sentByMe ? 'あなたが招待' : 'メンバーが招待'}
-                  </ThemedText>
+                  </Text>
                 </View>
-                {/* 取り消せるのは、自分が送った招待だけ（DB の cancel_group_invitation と同じ） */}
                 {sentByMe && (
                   <RowButton
                     label="取り消す"
@@ -152,32 +152,25 @@ export function InviteCandidates({ groupId }: { groupId: string }) {
                     onPress={() => handleCancel(invitation.id)}
                   />
                 )}
-              </ThemedView>
+              </View>
             );
           })}
         </View>
       )}
 
       <View style={styles.section}>
-        <ThemedText type="smallBold">友達</ThemedText>
+        <Text style={styles.subHeading}>友達</Text>
         {friends.length === 0 ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            招待できる友達はいません。
-          </ThemedText>
+          <Text style={styles.secondaryText}>招待できる友達はいません。</Text>
         ) : (
           friends.map(renderRow)
         )}
       </View>
 
       <View style={styles.section}>
-        <ThemedText type="smallBold">友達の友達</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          メンバーの友達です。非表示にすると、グループのメンバー全員の候補から消えます。
-        </ThemedText>
+        <Text style={styles.subHeading}>友達の友達</Text>
         {friendsOfFriends.length === 0 ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            候補はいません。
-          </ThemedText>
+          <Text style={styles.secondaryText}>候補はいません。</Text>
         ) : (
           friendsOfFriends.map(renderRow)
         )}
@@ -194,19 +187,16 @@ function DismissedCandidates({ groupId, onError }: { groupId: string; onError: (
   const restore = useRestoreCandidate(groupId);
   const [open, setOpen] = useState(false);
 
-  // 読み込めなかったときは、非表示にした候補がないのと区別して、戻せる候補があるかもしれないことを知らせる
   if (dismissed.isError) {
     return (
       <View style={styles.section}>
-        <ThemedText type="small" themeColor="textSecondary">
-          非表示にした候補を読み込めませんでした。
-        </ThemedText>
+        <Text style={styles.secondaryText}>非表示にした候補を読み込めませんでした。</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => void dismissed.refetch()}
           style={({ pressed }) => pressed && styles.pressed}
         >
-          <ThemedText type="linkPrimary">もう一度読み込む</ThemedText>
+          <Text style={styles.linkText}>もう一度読み込む</Text>
         </Pressable>
       </View>
     );
@@ -222,18 +212,20 @@ function DismissedCandidates({ groupId, onError }: { groupId: string; onError: (
         onPress={() => setOpen((value) => !value)}
         style={({ pressed }) => pressed && styles.pressed}
       >
-        <ThemedText type="linkPrimary">
+        <Text style={styles.linkText}>
           非表示にした候補（{dismissed.data.length}人）{open ? '▲' : '▼'}
-        </ThemedText>
+        </Text>
       </Pressable>
       {open &&
         dismissed.data.map((person) => (
-          <ThemedView key={person.userId} type="backgroundElement" style={styles.row}>
-            <View style={styles.avatar}>
-              <AvatarPixelCanvas config={person.avatarConfig} size={16} />
+          <View key={person.userId} style={styles.row}>
+            <View style={styles.avatarCircle}>
+              <AvatarPixelCanvas config={person.avatarConfig} size={18} />
             </View>
             <View style={styles.person}>
-              <ThemedText numberOfLines={1}>{person.displayName}</ThemedText>
+              <Text numberOfLines={1} style={styles.nameText}>
+                {person.displayName}
+              </Text>
             </View>
             <RowButton
               label="戻す"
@@ -241,7 +233,7 @@ function DismissedCandidates({ groupId, onError }: { groupId: string; onError: (
               disabled={restore.isPending}
               onPress={() => restore.mutate(person.userId, { onError })}
             />
-          </ThemedView>
+          </View>
         ))}
     </View>
   );
@@ -275,9 +267,7 @@ function RowButton({
         pressed && styles.pressed,
       ]}
     >
-      <ThemedText type="small" style={primary && styles.primaryText}>
-        {label}
-      </ThemedText>
+      <Text style={[styles.rowButtonText, primary && styles.primaryText]}>{label}</Text>
     </Pressable>
   );
 }
@@ -292,47 +282,77 @@ function formatMutualFriends(userIds: string[], members: GroupMember[] | undefin
   return names.length > 2 ? `${shown}ほか${names.length - 2}人の友達` : `${shown}の友達`;
 }
 
-// TODO(#14): テーマカラーの整備にあわせてボタンの色を共通テーマに統一する
 const styles = StyleSheet.create({
-  container: {
-    gap: Spacing.four,
+  card: {
+    backgroundColor: PROFILE_UI_COLORS.field,
+    borderRadius: 20,
+    padding: 16,
+    gap: 14,
   },
-  message: {
-    gap: Spacing.two,
-    paddingVertical: Spacing.three,
+  loader: {
+    paddingVertical: 12,
   },
   section: {
-    gap: Spacing.two,
+    gap: 10,
+  },
+  subHeading: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.text,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    gap: 10,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
-  avatar: {
-    height: 30,
+  avatarCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
     overflow: 'hidden',
   },
   person: {
     flex: 1,
+    gap: 2,
+  },
+  nameText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: PROFILE_UI_COLORS.text,
+  },
+  secondaryText: {
+    fontSize: 12,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  linkText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.accentMutedText,
   },
   rowButton: {
-    paddingVertical: Spacing.one + 2,
-    paddingHorizontal: Spacing.three,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#94A3B8',
+    backgroundColor: PROFILE_UI_COLORS.field,
+  },
+  rowButtonText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
   },
   primaryButton: {
-    backgroundColor: '#0284C7',
-    borderColor: '#0284C7',
+    backgroundColor: PROFILE_UI_COLORS.accent,
   },
   primaryText: {
-    color: '#FFFFFF',
-    fontWeight: 700,
+    color: PROFILE_UI_COLORS.onAccent,
+    fontWeight: '700',
   },
   disabled: {
     opacity: 0.45,

@@ -6,3 +6,23 @@ export const GENDER_LABELS: Record<Exclude<Gender, 'unspecified'>, string> = {
   female: '女性',
   other: 'その他',
 };
+
+/**
+ * プロフィール関連画面（表示・友達一覧・初回設定）のデザイン固定カラー（#140）。
+ * 端末のダークモード設定に左右されず、デザインどおりのクリーム系配色で表示する
+ */
+export const PROFILE_UI_COLORS = {
+  surface: '#FBEBD0',
+  surfaceCard: '#FFF8EB',
+  card: '#D9D9D9',
+  field: '#F4D5A6',
+  accent: '#37B1BB',
+  accentSoft: '#A9D9D7',
+  accentMutedText: '#2A8D97',
+  onAccent: '#FFFFFF',
+  primary: '#EF8A6F',
+  onPrimary: '#FFFFFF',
+  text: '#000000',
+  textSecondary: '#5C544B',
+  error: '#DC2626',
+} as const;
