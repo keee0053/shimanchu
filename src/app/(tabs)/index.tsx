@@ -222,7 +222,7 @@ function GroupIslandHome({ group }: { group: Group }) {
           >
             <Text style={styles.locationCaption}>いまの場所</Text>
             <View style={styles.locationValueRow}>
-              <MapPinOutlineIcon size={16} color={PROFILE_UI_COLORS.text} />
+              <MapPinOutlineIcon size={20} color={PROFILE_UI_COLORS.text} />
               <Text style={styles.locationValue}>
                 {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
               </Text>
@@ -237,7 +237,7 @@ function GroupIslandHome({ group }: { group: Group }) {
               style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
             >
               <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
-              <ChevronIcon direction="right" size={12} color={PROFILE_UI_COLORS.textSecondary} />
+              <ChevronIcon direction="right" size={14} color={PROFILE_UI_COLORS.textSecondary} />
             </Pressable>
           )}
         </View>
@@ -337,13 +337,13 @@ const styles = StyleSheet.create({
     backgroundColor: PROFILE_UI_COLORS.surfaceCard,
     borderWidth: 1,
     borderColor: '#EBD0A4',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    gap: 3,
+    borderRadius: 24,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    gap: 4,
   },
   locationCaption: {
-    fontSize: 11,
+    fontSize: 13,
     color: PROFILE_UI_COLORS.textSecondary,
     paddingLeft: 2,
   },
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   locationValue: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: 600,
     color: PROFILE_UI_COLORS.text,
   },
@@ -365,11 +365,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EBD0A4',
     borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
   },
   driftingText: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: 600,
     color: PROFILE_UI_COLORS.textSecondary,
   },
