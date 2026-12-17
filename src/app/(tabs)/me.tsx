@@ -88,12 +88,6 @@ export default function MyPageScreen() {
 
           <SettingsSection title="プライバシー">
             <SettingsLinkRow href="/settings/presence" title="位置情報の共有" />
-            <View style={styles.readOnlyRow}>
-              <ThemedText style={styles.rowText}>プロフィール公開</ThemedText>
-              <ThemedText style={styles.rowSubText}>
-                グループ内全員に公開（変更できません）
-              </ThemedText>
-            </View>
             <SettingsLinkRow href={'/settings/places' as Href} title="家・学校の場所登録" isLast />
           </SettingsSection>
 
@@ -134,24 +128,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.four,
     paddingBottom: BottomTabInset + Spacing.five,
     gap: Spacing.four + 4,
-  },
-  readOnlyRow: {
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: 2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(92, 84, 75, 0.16)',
-  },
-  rowText: {
-    fontSize: 15,
-    lineHeight: 21,
-    color: PROFILE_UI_COLORS.text,
-    fontWeight: '500',
-  },
-  rowSubText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: PROFILE_UI_COLORS.textSecondary,
   },
   error: {
     color: PROFILE_UI_COLORS.error,
