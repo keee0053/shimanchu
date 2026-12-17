@@ -43,7 +43,7 @@ export default function ProfileEditScreen() {
   const { data: profile, isLoading, isError, isFetching, refetch } = useMyProfile();
   const avatarConfig = useMyAvatarConfig();
   const updateMutation = useUpdateMyProfile();
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'error'>('idle');
 
   const {
     control,
@@ -93,7 +93,8 @@ export default function ProfileEditScreen() {
             );
             return;
           }
-          setSaveStatus('success');
+          // 保存できたら前の画面に戻る（変更はプロフィールのキャッシュから反映される）
+          handleBack();
         },
         onError: () => {
           setSaveStatus('error');
@@ -310,27 +311,6 @@ export default function ProfileEditScreen() {
           )}
         />
       </View>
-
-      {saveStatus === 'success' && (
-        <View
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={[styles.statusBanner, styles.successBanner]}
-        >
-          <ThemedText type="smallBold" style={[styles.bannerText, styles.successText]}>
-            プロフィールを更新しました
-          </ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            style={styles.bannerActionButton}
-            onPress={handleBack}
-          >
-            <ThemedText type="smallBold" style={[styles.bannerAction, styles.successText]}>
-              前の画面に戻る
-            </ThemedText>
-          </Pressable>
-        </View>
-      )}
 
       {saveStatus === 'error' && (
         <View
@@ -589,19 +569,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.three,
   },
-  successBanner: {
-    backgroundColor: '#ebfbee',
-    borderColor: '#69db7c',
-  },
   errorBanner: {
     backgroundColor: '#fff5f5',
     borderColor: '#ffa8a8',
   },
   bannerText: {
     flex: 1,
-  },
-  successText: {
-    color: '#2b8a3e',
   },
   bannerActionButton: {
     paddingHorizontal: Spacing.two,
