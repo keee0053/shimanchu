@@ -172,22 +172,63 @@ export default function PresenceSettingsScreen() {
 
           {/* 友達ではないメンバー（全体・個別）カード */}
           <View style={styles.card}>
-            <View style={styles.row}>
-              <View style={styles.iconSquare}>
-                <ThemedText style={styles.iconSquareLabel}>全員</ThemedText>
+            <View style={styles.memberSection}>
+              <View style={styles.row}>
+                <View style={styles.iconSquare}>
+                  <ThemedText style={styles.iconSquareLabel}>全員</ThemedText>
+                </View>
+                <View style={styles.personText}>
+                  <ThemedText style={styles.rowTitle}>友達ではないメンバー</ThemedText>
+                  <ThemedText style={styles.rowSubtitle}>
+                    {shareWithNonFriends === null
+                      ? '未設定（現在は非公開）'
+                      : isGlobalNonFriendShared
+                        ? '位置情報を共有中'
+                        : '位置情報は非公開'}
+                  </ThemedText>
+                </View>
+                {shareWithNonFriends !== null && (
+                  <CreamToggleSwitch
+                    accessibilityLabel="友達ではないメンバーに位置情報を共有"
+                    value={isGlobalNonFriendShared}
+                    disabled={updateShareWithNonFriends.isPending}
+                    onValueChange={handleSelectGlobalNonFriend}
+                  />
+                )}
               </View>
-              <View style={styles.personText}>
-                <ThemedText style={styles.rowTitle}>友達ではないメンバー</ThemedText>
-                <ThemedText style={styles.rowSubtitle}>
-                  {isGlobalNonFriendShared ? '位置情報を共有中' : '位置情報は非公開'}
-                </ThemedText>
-              </View>
-              <CreamToggleSwitch
-                accessibilityLabel="友達ではないメンバーに位置情報を共有"
-                value={isGlobalNonFriendShared}
-                disabled={updateShareWithNonFriends.isPending}
-                onValueChange={handleSelectGlobalNonFriend}
-              />
+
+              {shareWithNonFriends === null && (
+                <View style={styles.segmentedRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="友達ではないメンバーに位置情報を共有する"
+                    accessibilityState={{ disabled: updateShareWithNonFriends.isPending }}
+                    disabled={updateShareWithNonFriends.isPending}
+                    onPress={() => handleSelectGlobalNonFriend(true)}
+                    style={({ pressed }) => [
+                      styles.segmentButton,
+                      updateShareWithNonFriends.isPending && styles.disabled,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <ThemedText style={styles.segmentText}>共有する</ThemedText>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="友達ではないメンバーに位置情報を非公開にする"
+                    accessibilityState={{ disabled: updateShareWithNonFriends.isPending }}
+                    disabled={updateShareWithNonFriends.isPending}
+                    onPress={() => handleSelectGlobalNonFriend(false)}
+                    style={({ pressed }) => [
+                      styles.segmentButton,
+                      updateShareWithNonFriends.isPending && styles.disabled,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <ThemedText style={styles.segmentText}>非公開にする</ThemedText>
+                  </Pressable>
+                </View>
+              )}
             </View>
 
             {nonFriendMembers.map((member) => {

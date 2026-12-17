@@ -43,7 +43,7 @@ export const ISLAND_LAYOUTS: Record<LandIslandType, IslandLayout> = {
 };
 
 /** 島シーン全体の高さ（キャンバス幅を 1 とした比率） */
-export const ISLAND_SCENE_HEIGHT_RATIO = 1.2;
+export const ISLAND_SCENE_HEIGHT_RATIO = 1.24;
 
 /**
  * 島の中でアバターを置く位置（島の中心からの比率。島の半径を 1 とした大きさ）。
@@ -56,12 +56,12 @@ export const ISLAND_SLOTS: Point[] = [
   { x: 0.6, y: 0.65 },
 ];
 
-/** 漂流中のメンバーを島の周りの空き領域に浮かべる位置（キャンバス幅を 1 とした比率。幅 320px でも島・吹き出しと重ならない） */
+/** 漂流中のメンバーを島の周りの空き領域に浮かべる位置（キャンバス幅を 1 とした比率。幅 320px でも島・吹き出し・超過バッジと重ならない） */
 export const DRIFTING_SLOTS: Point[] = [
   { x: 0.18, y: 0.2 },
-  { x: 0.11, y: 1 },
-  { x: 0.27, y: 1 },
-  { x: 0.18, y: 1.18 },
+  { x: 0.11, y: 1.04 },
+  { x: 0.27, y: 1.04 },
+  { x: 0.18, y: 1.22 },
 ];
 
 /** 拡大表示内の島の横・縦の半径（表示幅を 1 とした比率） */

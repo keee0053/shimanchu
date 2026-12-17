@@ -44,6 +44,7 @@ const LANDS: readonly LandIslandType[] = ['home', 'school', 'outside'];
 const BUBBLE_WIDTH = 128;
 const BUBBLE_HEIGHT = 60;
 const POINTER_HEIGHT = 10;
+const OVERFLOW_BADGE_HALF_WIDTH = 20;
 
 /**
  * グループの島（全体）。右上（家）・左中（学校）・右下（その他）に3つの島を配置し、
@@ -190,7 +191,7 @@ export function GroupIslandScene({
                     ),
                   )}
 
-                  {/* 収まりきらない人数のバッジ */}
+                  {/* 収まりきらない人数のバッジ（島の下の空き領域に置き、アバターと重ねない） */}
                   {overflow.length > 0 && (
                     <Pressable
                       accessibilityRole="button"
@@ -200,7 +201,7 @@ export function GroupIslandScene({
                       style={({ pressed }) => [
                         styles.absolute,
                         styles.overflow,
-                        { left: cx + rx * 0.68, top: cy + ry * 0.25 },
+                        { left: cx - OVERFLOW_BADGE_HALF_WIDTH, top: cy + ry + 2 },
                         pressed && styles.pressed,
                       ]}
                     >
@@ -230,7 +231,7 @@ export function GroupIslandScene({
                 style={({ pressed }) => [
                   styles.absolute,
                   styles.overflow,
-                  { left: width * 0.08, top: width * 0.04 },
+                  { left: width * 0.3, top: 12 },
                   pressed && styles.pressed,
                 ]}
               >
