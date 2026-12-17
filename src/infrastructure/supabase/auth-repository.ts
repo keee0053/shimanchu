@@ -1,4 +1,4 @@
-import { isAuthApiError } from '@supabase/supabase-js';
+import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { makeRedirectUri } from 'expo-auth-session';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -44,10 +44,15 @@ function isRateLimited(error: unknown): boolean {
 
 /**
  * メールを送れなかったか（SMTP の設定の誤り・送信先のサーバーの拒否など）。
- * 専用のエラーコードはなく、500 と「Error sending confirmation email」などのメッセージで返る
+ * 専用のエラーコードはなく、500 と「Error sending confirmation email」などのメッセージで返る。
+ * supabase-js は 5xx を `AuthApiError` ではなく `AuthRetryableFetchError` にする
  */
 function isEmailSendFailed(error: unknown): boolean {
-  return isAuthApiError(error) && error.status === 500 && /^Error sending .*email/.test(error.message);
+  return (
+    isAuthRetryableFetchError(error) &&
+    error.status === 500 &&
+    /^Error sending .*email/.test(error.message)
+  );
 }
 
 /** Supabase Auth の API がこのエラーコードで断ったか */
