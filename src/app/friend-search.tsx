@@ -2,7 +2,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import type { FoundUser } from '@/domain/entities/friend';
 import { findFriendRelation } from '@/domain/services/friend';
@@ -71,16 +78,24 @@ export default function FriendSearchModal() {
     });
   };
 
+  // 友達・申請を読み込めるまでは関係を決めない（読めていないのを「何もない」として「申請する」を出さないため）
+  const relationQueries = [friends, received, sent];
+  const relationsFailed = relationQueries.some((query) => query.isError && query.data == null);
   const relation =
-    found && myUserId
+    found && myUserId && friends.data && received.data && sent.data
       ? findFriendRelation({
           userId: found.userId,
           myUserId,
-          friendIds: friends.data?.map((friend) => friend.userId) ?? [],
-          receivedFromIds: received.data?.map((request) => request.requesterId) ?? [],
-          sentToIds: sent.data?.map((request) => request.recipientId) ?? [],
+          friendIds: friends.data.map((friend) => friend.userId),
+          receivedFromIds: received.data.map((request) => request.requesterId),
+          sentToIds: sent.data.map((request) => request.recipientId),
         })
       : null;
+  const refetchFailedRelations = () => {
+    for (const query of relationQueries) {
+      if (query.isError) void query.refetch();
+    }
+  };
   const receivedRequest = found
     ? received.data?.find((request) => request.requesterId === found.userId)
     : undefined;
@@ -147,7 +162,15 @@ export default function FriendSearchModal() {
       case 'self':
         return <StatusLabel text="あなたです" />;
       default:
-        return null;
+        return relationsFailed ? (
+          <RowActionButton
+            label="再読み込み"
+            accessibilityLabel="友達・申請の状況を読み込み直す"
+            onPress={refetchFailedRelations}
+          />
+        ) : (
+          <ActivityIndicator accessibilityLabel="友達・申請の状況を読み込んでいます" />
+        );
     }
   };
 
@@ -206,6 +229,9 @@ export default function FriendSearchModal() {
               >
                 {renderAction(found)}
               </PersonRow>
+              {relation == null && relationsFailed && (
+                <FormErrorText message="友達・申請の状況を読み込めませんでした。読み込み直してください。" />
+              )}
               {failure && <FormErrorText message={failure} />}
             </View>
           )}
