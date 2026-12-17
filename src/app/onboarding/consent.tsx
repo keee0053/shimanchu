@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -51,25 +51,30 @@ export default function ConsentScreen() {
           <Text style={styles.sectionEyebrow}>DOCUMENTS</Text>
           <Text style={styles.sectionTitle}>ご利用にあたって</Text>
 
-          <Link href="/onboarding/terms" asChild>
-            <Pressable style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}>
-              <View style={styles.linkIcon}>
-                <Text style={styles.linkIconText}>T</Text>
-              </View>
-              <Text style={styles.policyLinkText}>利用規約</Text>
-              <Text style={styles.arrow}>›</Text>
-            </Pressable>
-          </Link>
+          {/* Link の asChild は子の関数の style を落とし、行レイアウトや枠線が崩れるため router.push で移る */}
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/onboarding/terms')}
+            style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}
+          >
+            <View style={styles.linkIcon}>
+              <Text style={styles.linkIconText}>T</Text>
+            </View>
+            <Text style={styles.policyLinkText}>利用規約</Text>
+            <Text style={styles.arrow}>›</Text>
+          </Pressable>
 
-          <Link href="/onboarding/privacy" asChild>
-            <Pressable style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}>
-              <View style={[styles.linkIcon, styles.privacyIcon]}>
-                <Text style={[styles.linkIconText, styles.privacyIconText]}>P</Text>
-              </View>
-              <Text style={styles.policyLinkText}>プライバシーポリシー</Text>
-              <Text style={styles.arrow}>›</Text>
-            </Pressable>
-          </Link>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/onboarding/privacy')}
+            style={({ pressed }) => [styles.policyLink, pressed && styles.pressed]}
+          >
+            <View style={[styles.linkIcon, styles.privacyIcon]}>
+              <Text style={[styles.linkIconText, styles.privacyIconText]}>P</Text>
+            </View>
+            <Text style={styles.policyLinkText}>プライバシーポリシー</Text>
+            <Text style={styles.arrow}>›</Text>
+          </Pressable>
           <Text style={styles.linkCaption}>タップすると各ページを表示します</Text>
         </View>
 
