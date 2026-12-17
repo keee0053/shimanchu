@@ -194,7 +194,8 @@ export default function FriendSearchModal() {
           keyboardShouldPersistTaps="handled"
         >
           <ThemedText type="small" themeColor="textSecondary">
-            相手の公開 ID を入れて探します。公開 ID は、相手のマイページのプロフィールに出ています。
+            相手の公開 ID を入れて探します。{'\n'}
+            公開 ID は、相手のマイページの @に続く文字列です。
           </ThemedText>
 
           <FormField label="公開 ID" error={errors.publicId?.message}>
