@@ -20,6 +20,7 @@ export const PROFILE_UI_COLORS = {
   surfaceCard: '#FFF8EB',
   card: '#D9D9D9',
   field: '#F4D5A6',
+  border: 'rgba(92, 84, 75, 0.22)',
   accent: '#37B1BB',
   accentSoft: '#A9D9D7',
   accentMutedText: '#2A8D97',
