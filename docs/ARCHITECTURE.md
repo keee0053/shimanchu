@@ -167,10 +167,8 @@ shimanchu/
 │   │   ├── settings/             # presence.tsx = 島の公開設定、places.tsx = 家・学校の場所登録（設定の項目はマイページに直接並べる）
 │   │   ├── group-switcher.tsx    # グループの切り替え（シート）
 │   │   └── group-add.tsx / friend-search.tsx / presence-prompt.tsx # モーダル
-│   │   # 画面の中身は仮（PlaceholderScreen）。各画面の Issue で置き換える
 │   ├── presentation/             # [presentation] 画面以外の UI まわり
 │   │   ├── components/           # 再利用する UI コンポーネント
-│   │   │   ├── placeholder-screen.tsx # 実装前の仮の画面（各画面を実装したら使わなくなる）
 │   │   │   ├── themed-text.tsx   # 🧪 ライト/ダーク対応の Text
 │   │   │   └── themed-view.tsx   # 🧪 ライト/ダーク対応の View
 │   │   ├── hooks/                # UI 用のフック
