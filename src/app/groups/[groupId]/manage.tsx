@@ -202,7 +202,6 @@ export default function GroupManageScreen() {
             <LeaveGroupButton
               groupId={groupId}
               groupName={group.name}
-              iconPath={group.iconPath}
               isOwner={isOwner}
               memberCount={members.data.length}
             />
