@@ -638,7 +638,10 @@ export type Database = {
         Args: { p_request_id: string }
         Returns: undefined
       }
-      remove_friend: { Args: { p_friend_id: string }; Returns: undefined }
+      remove_friend: {
+        Args: { p_created_at?: string; p_friend_id: string }
+        Returns: undefined
+      }
       remove_group_member: {
         Args: { p_group_id: string; p_user_id: string }
         Returns: undefined
