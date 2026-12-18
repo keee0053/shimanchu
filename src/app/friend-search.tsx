@@ -10,22 +10,22 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { FoundUser } from '@/domain/entities/friend';
 import { findFriendRelation } from '@/domain/services/friend';
-import { AuthSubmitButton } from '@/presentation/components/auth/auth-submit-button';
-import { AuthTextInput } from '@/presentation/components/auth/auth-text-input';
-import { FormErrorText, FormField } from '@/presentation/components/form/form-field';
+import { CreamFormField, FormErrorText } from '@/presentation/components/form/form-field';
 import { PersonRow, RowActionButton } from '@/presentation/components/friend/person-row';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
 import { CloseIcon } from '@/presentation/components/ui/cream-icons';
 import {
   FRIEND_ERROR_MESSAGE,
   FRIEND_REQUEST_FAILURE_MESSAGES,
 } from '@/presentation/constants/friend';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import {
   useAcceptFriendRequest,
@@ -43,7 +43,7 @@ import {
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
- * 友達を探す（モーダル、#151）: 公開 ID で相手を見つけて、友達申請を送る。
+ * 友達を探す（モーダル、#151 #164）: 公開 ID で相手を見つけて、友達申請を送る。
  * 申請を送った・承認したら閉じて友達タブに戻る（結果は友達タブの「送った申請」・友達一覧に出る）
  */
 export default function FriendSearchModal() {
@@ -179,7 +179,10 @@ export default function FriendSearchModal() {
             onPress={refetchFailedRelations}
           />
         ) : (
-          <ActivityIndicator accessibilityLabel="友達・申請の状況を読み込んでいます" />
+          <ActivityIndicator
+            color={PROFILE_UI_COLORS.accent}
+            accessibilityLabel="友達・申請の状況を読み込んでいます"
+          />
         );
     }
   };
@@ -193,11 +196,19 @@ export default function FriendSearchModal() {
     router.replace('/friends');
   };
 
+  const submitDisabled = find.isPending || busy;
+
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
       {/* モーダルを閉じて友達タブに戻るボタン（iOS で下にスワイプしなくても閉じられるように） */}
       <Stack.Screen
         options={{
+          title: '友達を探す',
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
@@ -206,105 +217,179 @@ export default function FriendSearchModal() {
               onPress={handleClose}
               style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}
             >
-              <CloseIcon />
+              <CloseIcon color={PROFILE_UI_COLORS.text} />
             </Pressable>
           ),
         }}
       />
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
+      <SafeAreaView edges={['bottom']} style={styles.flex}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <ThemedText type="small" themeColor="textSecondary">
-            相手の公開 ID を入れて探します。{'\n'}
-            公開 ID は、相手のマイページの @に続く文字列です。
-          </ThemedText>
-
-          <FormField label="公開 ID" error={errors.publicId?.message}>
-            <Controller
-              control={control}
-              name="publicId"
-              render={({ field: { onChange, onBlur, value, ref } }) => (
-                <AuthTextInput
-                  ref={ref}
-                  accessibilityLabel="公開 ID"
-                  placeholder="例: shimanchu01"
-                  returnKeyType="search"
-                  onSubmitEditing={() => void handleSubmit(onSearch)()}
-                  value={value}
-                  onChangeText={onChange}
-                  onBlur={onBlur}
-                  hasError={errors.publicId != null}
-                />
-              )}
-            />
-          </FormField>
-
-          {errors.root?.message && <FormErrorText message={errors.root.message} />}
-
-          <AuthSubmitButton
-            label="探す"
-            isPending={find.isPending}
-            disabled={busy}
-            onPress={() => void handleSubmit(onSearch)()}
-          />
-
-          {found === null && (
-            <ThemedText themeColor="textSecondary">
-              この公開 ID の人は見つかりませんでした。入力を確かめてください。
+          <ScrollView
+            style={styles.flex}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+          >
+            <ThemedText style={styles.helperText}>
+              相手の公開 ID（マイページの @ に続く文字）を入力してください。
             </ThemedText>
-          )}
 
-          {found && (
-            <View style={styles.result}>
-              <PersonRow
-                displayName={found.displayName}
-                avatarConfig={found.avatarConfig}
-                subtitle={`@${found.publicId}`}
-              >
-                {renderAction(found)}
-              </PersonRow>
-              {relation == null && relationsFailed && (
-                <FormErrorText message="友達・申請の状況を読み込めませんでした。読み込み直してください。" />
+            <CreamFormField label="公開 ID" error={errors.publicId?.message}>
+              <Controller
+                control={control}
+                name="publicId"
+                render={({ field: { onChange, onBlur, value, ref } }) => (
+                  <TextInput
+                    ref={ref}
+                    accessibilityLabel="公開 ID"
+                    placeholder="例: shimanchu01"
+                    placeholderTextColor={PROFILE_UI_COLORS.textSecondary}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="search"
+                    onSubmitEditing={() => void handleSubmit(onSearch)()}
+                    value={value}
+                    onChangeText={onChange}
+                    onBlur={onBlur}
+                    style={[styles.input, errors.publicId != null && styles.inputError]}
+                  />
+                )}
+              />
+            </CreamFormField>
+
+            {errors.root?.message && <FormErrorText message={errors.root.message} />}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: submitDisabled, busy: find.isPending }}
+              disabled={submitDisabled}
+              onPress={() => void handleSubmit(onSearch)()}
+              style={({ pressed }) => [
+                styles.submitButton,
+                submitDisabled && styles.disabled,
+                pressed && styles.pressed,
+              ]}
+            >
+              {find.isPending ? (
+                <ActivityIndicator color={PROFILE_UI_COLORS.onAccent} />
+              ) : (
+                <ThemedText style={styles.submitButtonText}>探す</ThemedText>
               )}
-              {failure && <FormErrorText message={failure} />}
-            </View>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </ThemedView>
+            </Pressable>
+
+            {found === null && (
+              <View style={styles.emptyCard}>
+                <ThemedText style={styles.emptyText}>
+                  この公開 ID の人は見つかりませんでした。
+                </ThemedText>
+              </View>
+            )}
+
+            {found && (
+              <View style={styles.result}>
+                <PersonRow
+                  displayName={found.displayName}
+                  avatarConfig={found.avatarConfig}
+                  subtitle={`@${found.publicId}`}
+                >
+                  {renderAction(found)}
+                </PersonRow>
+                {relation == null && relationsFailed && (
+                  <FormErrorText message="友達・申請の状況を読み込めませんでした。読み込み直してください。" />
+                )}
+                {failure && <FormErrorText message={failure} />}
+              </View>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 function StatusLabel({ text }: { text: string }) {
-  return (
-    <ThemedText type="small" themeColor="textSecondary">
-      {text}
-    </ThemedText>
-  );
+  return <ThemedText style={styles.statusLabel}>{text}</ThemedText>;
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+  },
+  flex: {
+    flex: 1,
   },
   content: {
-    padding: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.six,
     gap: Spacing.three,
+  },
+  helperText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  input: {
+    backgroundColor: PROFILE_UI_COLORS.field,
+    color: PROFILE_UI_COLORS.text,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    borderRadius: 14,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three + 2,
+    fontSize: 16,
+  },
+  inputError: {
+    borderColor: PROFILE_UI_COLORS.error,
+  },
+  submitButton: {
+    minHeight: 48,
+    paddingHorizontal: Spacing.four,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+    backgroundColor: PROFILE_UI_COLORS.accent,
+  },
+  submitButtonText: {
+    color: PROFILE_UI_COLORS.onAccent,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  emptyCard: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: PROFILE_UI_COLORS.border,
+    borderRadius: 18,
+    paddingVertical: Spacing.three + 2,
+    paddingHorizontal: Spacing.four,
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: PROFILE_UI_COLORS.textSecondary,
   },
   result: {
     gap: Spacing.two,
-    marginTop: Spacing.two,
+    marginTop: Spacing.one,
+  },
+  statusLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.textSecondary,
+    paddingHorizontal: Spacing.one,
   },
   closeButton: {
     padding: Spacing.one,
   },
+  disabled: {
+    opacity: 0.45,
+  },
   pressed: {
-    opacity: 0.6,
+    opacity: 0.75,
   },
 });

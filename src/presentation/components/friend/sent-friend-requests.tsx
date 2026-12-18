@@ -8,6 +8,7 @@ import {
   FRIEND_ERROR_MESSAGE,
   FRIEND_REQUEST_FAILURE_MESSAGES,
 } from '@/presentation/constants/friend';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useListActionFailure } from '@/presentation/hooks/use-list-action-failure';
 import { useCancelFriendRequest, useSentFriendRequests } from '@/presentation/queries/friends';
@@ -34,7 +35,7 @@ export function SentFriendRequests() {
   if (requests.isError) {
     return (
       <View style={styles.section}>
-        <ThemedText type="subtitle">送った申請</ThemedText>
+        <ThemedText style={styles.sectionTitle}>送った申請</ThemedText>
         <FormErrorText message="送った申請を読み込めませんでした。引っ張って更新してください。" />
       </View>
     );
@@ -45,7 +46,7 @@ export function SentFriendRequests() {
 
   return (
     <View style={styles.section}>
-      <ThemedText type="subtitle">送った申請</ThemedText>
+      <ThemedText style={styles.sectionTitle}>送った申請（{requests.data.length}件）</ThemedText>
       {failure && <FormErrorText message={failure} />}
       {requests.data.map((request) => (
         <PersonRow
@@ -69,5 +70,12 @@ export function SentFriendRequests() {
 const styles = StyleSheet.create({
   section: {
     gap: Spacing.two,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.textSecondary,
+    paddingHorizontal: Spacing.one,
   },
 });

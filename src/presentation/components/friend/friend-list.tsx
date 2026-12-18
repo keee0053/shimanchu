@@ -9,6 +9,7 @@ import {
   FRIEND_ERROR_MESSAGE,
   FRIEND_REQUEST_FAILURE_MESSAGES,
 } from '@/presentation/constants/friend';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useListActionFailure } from '@/presentation/hooks/use-list-action-failure';
 import { useMyFriends, useRemoveFriend } from '@/presentation/queries/friends';
@@ -49,24 +50,28 @@ export function FriendList() {
 
   return (
     <View style={styles.section}>
-      <ThemedText type="subtitle">
+      <ThemedText style={styles.sectionTitle}>
         友達{friends.data ? `（${friends.data.length}人）` : ''}
       </ThemedText>
       {failure && <FormErrorText message={failure} />}
       {friends.isError ? (
         <FormErrorText message="友達を読み込めませんでした。引っ張って更新してください。" />
       ) : friends.isPending ? (
-        <ActivityIndicator style={styles.message} />
+        <ActivityIndicator color={PROFILE_UI_COLORS.accent} style={styles.message} />
       ) : sorted.length === 0 ? (
-        <ThemedText themeColor="textSecondary" style={styles.message}>
-          まだ友達がいません。「友達を探す」から、相手の公開 ID で友達申請を送ってみましょう。
-        </ThemedText>
+        <View style={styles.emptyCard}>
+          <ThemedText style={styles.emptyText}>
+            まだ友達がいません。「友達を探す」から公開 ID で探せます。
+          </ThemedText>
+        </View>
       ) : (
         sorted.map((friend) => (
           <PersonRow
             key={friend.userId}
             displayName={friend.displayName}
             avatarConfig={friend.avatarConfig}
+            imagePath={friend.imagePath}
+            subtitle={`@${friend.publicId}`}
             onPress={() =>
               router.push({ pathname: '/users/[userId]', params: { userId: friend.userId } })
             }
@@ -89,7 +94,27 @@ const styles = StyleSheet.create({
   section: {
     gap: Spacing.two,
   },
+  sectionTitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.textSecondary,
+    paddingHorizontal: Spacing.one,
+  },
   message: {
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three,
+  },
+  emptyCard: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: PROFILE_UI_COLORS.border,
+    borderRadius: 18,
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.four,
+  },
+  emptyText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: PROFILE_UI_COLORS.textSecondary,
   },
 });
