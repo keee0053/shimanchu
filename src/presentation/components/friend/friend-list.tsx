@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
-import type { InviteePerson } from '@/domain/entities/group-invitation';
+import type { FriendPerson } from '@/domain/repositories/friend-repository';
 import { FormErrorText } from '@/presentation/components/form/form-field';
 import { PersonRow, RowActionButton } from '@/presentation/components/friend/person-row';
 import { ThemedText } from '@/presentation/components/themed-text';
@@ -20,7 +20,7 @@ export function FriendList() {
   const remove = useRemoveFriend();
   const [failure, setFailure] = useListActionFailure(friends.dataUpdatedAt);
 
-  const confirmRemove = (friend: InviteePerson) => {
+  const confirmRemove = (friend: FriendPerson) => {
     Alert.alert(
       `${friend.displayName}と友達をやめますか？`,
       'お互いの友達一覧から消えます。相手には通知されません。また友達になるには、もう一度申請が必要です。',
@@ -31,12 +31,15 @@ export function FriendList() {
           style: 'destructive',
           onPress: () => {
             setFailure(null);
-            remove.mutate(friend.userId, {
-              onSuccess: (result) => {
-                if (!result.ok) setFailure(FRIEND_REQUEST_FAILURE_MESSAGES[result.reason]);
+            remove.mutate(
+              { friendId: friend.userId, createdAt: friend.friendedAt },
+              {
+                onSuccess: (result) => {
+                  if (!result.ok) setFailure(FRIEND_REQUEST_FAILURE_MESSAGES[result.reason]);
+                },
+                onError: () => setFailure(FRIEND_ERROR_MESSAGE),
               },
-              onError: () => setFailure(FRIEND_ERROR_MESSAGE),
-            });
+            );
           },
         },
       ],
