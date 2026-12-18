@@ -51,6 +51,8 @@ export const supabaseGroupJoinRequestRepository: GroupJoinRequestRepository = {
     const { data, error } = await supabase.rpc('group_pending_join_requests', {
       p_group_id: groupId,
     });
+    // 抜けた・外されたグループには、扱える申請がない。エラーにすると読み直しを繰り返すので空にする
+    if (error?.message === 'not a member of the group') return [];
     if (error) throw error;
 
     return data.map((row) => ({
