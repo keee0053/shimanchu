@@ -7,10 +7,6 @@
     "scripts/**/*.js",
     // Supabase CLI が Deno で実行するサーバー関数
     "supabase/functions/**/*.ts",
-    // 【一時的】プロフィール画像の部品。プロフィール編集画面（#85）で使う予定。
-    // ここに入れておくと、これらが使っている container の export や expo-image も「使用中」として扱われる
-    "src/presentation/components/profile/*.tsx",
-    "src/presentation/queries/profile-images.ts",
   ],
   // npm run gen:types で生成するファイル
   "ignore": ["src/infrastructure/supabase/database.types.ts"],
