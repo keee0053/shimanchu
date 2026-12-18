@@ -252,41 +252,44 @@ export default function ProfileEditScreen() {
         </View>
       ) : (
         <View style={styles.avatarSection}>
-          {/* 枠を押しても画像を選べる */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={imagePath ? 'アイコンを変更' : 'アイコンを設定'}
-            accessibilityState={{ disabled: iconPicker.isBusy, busy: iconPicker.isBusy }}
-            disabled={iconPicker.isBusy}
-            onPress={() => void iconPicker.pickImage()}
-            style={({ pressed }) => [
-              styles.avatarFrame,
-              { backgroundColor: theme.placeholder },
-              pressed && styles.pressed,
-            ]}
-          >
-            {shownIconUri ? (
-              <Image
-                source={
-                  iconPicker.localPreviewUri || !imagePath
-                    ? { uri: shownIconUri }
-                    : { uri: shownIconUri, cacheKey: imagePath }
-                }
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                transition={150}
-                onError={() => setFailedIconUri(shownIconUri)}
-                accessibilityLabel="アイコン"
-              />
-            ) : (
-              <ThemedText type="small" themeColor="textSecondary">
-                {!imagePath
-                  ? 'アイコンは未設定です'
-                  : iconLoadFailed
-                    ? 'アイコンを読み込めませんでした'
-                    : '読込中'}
-              </ThemedText>
-            )}
+          {/* 枠を押しても画像を選べる。「削除」は枠のボタンの中に入れると VoiceOver で選べないので、枠の外に重ねる */}
+          <View style={styles.iconFrameWrap}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={imagePath ? 'アイコンを変更' : 'アイコンを設定'}
+              accessibilityState={{ disabled: iconPicker.isBusy, busy: iconPicker.isBusy }}
+              disabled={iconPicker.isBusy}
+              onPress={() => void iconPicker.pickImage()}
+              style={({ pressed }) => [
+                styles.avatarFrame,
+                styles.iconFrame,
+                { backgroundColor: theme.placeholder },
+                pressed && styles.pressed,
+              ]}
+            >
+              {shownIconUri ? (
+                <Image
+                  source={
+                    iconPicker.localPreviewUri || !imagePath
+                      ? { uri: shownIconUri }
+                      : { uri: shownIconUri, cacheKey: imagePath }
+                  }
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  transition={150}
+                  onError={() => setFailedIconUri(shownIconUri)}
+                  accessibilityLabel="アイコン"
+                />
+              ) : (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {!imagePath
+                    ? 'アイコンは未設定です'
+                    : iconLoadFailed
+                      ? 'アイコンを読み込めませんでした'
+                      : '読込中'}
+                </ThemedText>
+              )}
+            </Pressable>
             {/* 削除は枠の右上に重ねる（枠の下に置くと、アバター側とユーザーネームまでの余白が変わるため） */}
             {imagePath && (
               <Pressable
@@ -307,7 +310,7 @@ export default function ProfileEditScreen() {
                 </ThemedText>
               </Pressable>
             )}
-          </Pressable>
+          </View>
           <Pressable
             accessibilityRole="button"
             disabled={iconPicker.isBusy}
@@ -671,6 +674,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  // アイコン側の枠。中のボタンを枠いっぱいに広げ、「削除」を重ねる
+  iconFrameWrap: {
+    width: '85%',
+    aspectRatio: 354 / 252,
+  },
+  iconFrame: {
+    width: '100%',
   },
   avatarEditButton: {
     position: 'absolute',
