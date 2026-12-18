@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { groupRepository } from '@/container';
+import { groupRepository, removeGroupIcon } from '@/container';
 import type { Group, GroupMember } from '@/domain/entities/group';
 
 export const groupKeys = {
@@ -100,18 +100,51 @@ export function useTransferGroupOwnership(groupId: string) {
   });
 }
 
+type LeaveGroupInput = {
+  /** 最後の1人（オーナー）として退出するときに、退出前に消しておくアイコン画像のパス */
+  iconPathToDelete?: string | null;
+};
+
 /** グループから退出する */
 export function useLeaveGroup(groupId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => groupRepository.leave(groupId),
-    onSuccess: () => {
+    mutationFn: async (input?: LeaveGroupInput) => {
+      // 最後の1人が退出すると DB トリガーでグループ自体が消え、退出後は Storage の DELETE RLS を通せないため先に削除する。
+      // 削除に失敗しても退出自体は止めず、残ったファイルはサーバー側の定期掃除（#197）に任せる
+      if (input?.iconPathToDelete) {
+        try {
+          await removeGroupIcon({ groupId, currentIconPath: input.iconPathToDelete });
+        } catch {
+          // 定期掃除に任せて退出を続行する
+        }
+      }
+      await groupRepository.leave(groupId);
+    },
+    onSuccess: (_, input) => {
+      if (input?.iconPathToDelete) {
+        // キーは queries/group-icons.ts の groupIconKeys.signedUrl と同じ（循環 import を避けて書き下す）
+        queryClient.removeQueries({
+          queryKey: ['group-icons', 'signed-url', input.iconPathToDelete],
+          exact: true,
+        });
+      }
       // 抜けたグループを先に一覧から除く。ホームは残りのグループから開き直す（selectGroupToOpen）
       queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
         groups?.filter((group) => group.id !== groupId),
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
+    onError: (_, input) => {
+      // 先にアイコン設定だけ解除されていた場合に画面とサーバーの状態を揃える
+      if (input?.iconPathToDelete) {
+        queryClient.removeQueries({
+          queryKey: ['group-icons', 'signed-url', input.iconPathToDelete],
+          exact: true,
+        });
+        void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+      }
     },
   });
 }

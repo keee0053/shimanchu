@@ -10,6 +10,7 @@ import { useLeaveGroup } from '@/presentation/queries/groups';
 type LeaveGroupButtonProps = {
   groupId: string;
   groupName: string;
+  iconPath: string | null;
   isOwner: boolean;
   /** 自分を含むメンバーの人数 */
   memberCount: number;
@@ -19,6 +20,7 @@ type LeaveGroupButtonProps = {
 export function LeaveGroupButton({
   groupId,
   groupName,
+  iconPath,
   isOwner,
   memberCount,
 }: LeaveGroupButtonProps) {
@@ -41,14 +43,17 @@ export function LeaveGroupButton({
       destructive: true,
       onConfirm: () => {
         setMessage(null);
-        leave.mutate(undefined, {
-          // ホームに戻る。ホームでは残りのグループが開く
-          onSuccess: () => router.back(),
-          onError: () =>
-            setMessage(
-              'グループから退出できませんでした。通信状況を確認して、もう一度お試しください。',
-            ),
-        });
+        leave.mutate(
+          { iconPathToDelete: isOwner && memberCount <= 1 ? iconPath : null },
+          {
+            // ホームに戻る。ホームでは残りのグループが開く
+            onSuccess: () => router.back(),
+            onError: () =>
+              setMessage(
+                'グループから退出できませんでした。通信状況を確認して、もう一度お試しください。',
+              ),
+          },
+        );
       },
     });
   };
