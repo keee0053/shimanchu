@@ -5,6 +5,7 @@ import { groupJoinRequestRepository } from '@/container';
 import { groupKeys } from './groups';
 
 const joinRequestKeys = {
+  mine: () => ['groupJoinRequests', 'mine'] as const,
   inviteCode: (groupId: string) => ['groupJoinRequests', groupId, 'inviteCode'] as const,
   pending: (groupId: string) => ['groupJoinRequests', groupId, 'pending'] as const,
 };
@@ -61,5 +62,31 @@ export function useRejectJoinRequest(groupId: string) {
   return useMutation({
     mutationFn: (requestId: string) => groupJoinRequestRepository.reject(requestId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.pending(groupId) }),
+  });
+}
+
+/** 自分が送っている参加申請（承認・却下の前）。承認されたかどうかは、画面を開いたときに読み直して分かる */
+export function useMyJoinRequests() {
+  return useQuery({
+    queryKey: joinRequestKeys.mine(),
+    queryFn: () => groupJoinRequestRepository.findMine(),
+  });
+}
+
+/** 招待コードで参加申請を送る。コードは groupInviteCodeSchema で整えてから渡す */
+export function useRequestJoinByCode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => groupJoinRequestRepository.requestByCode(code),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+  });
+}
+
+/** 自分が送った参加申請を取り消す */
+export function useCancelJoinRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: string) => groupJoinRequestRepository.cancel(requestId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
   });
 }
