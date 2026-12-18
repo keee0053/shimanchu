@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { groupMembersByIsland } from '@/domain/services/group-island';
 import { useGroupMembers } from '@/presentation/queries/groups';
@@ -12,6 +13,12 @@ import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evalu
 const NOW_REFRESH_INTERVAL_MS = 60 * 1000;
 
 /**
+ * アプリに戻ってきたあと、メンバーを読み直せないときに時刻を止めておく長さ。
+ * 読み直しに失敗し続けても、この時間がたったら時刻を進める
+ */
+const RESUME_REFETCH_TIMEOUT_MS = 30 * 1000;
+
+/**
  * グループの島に出すメンバー。どの島に置くかは domain の groupMembersByIsland で決める。
  * 自分の島は、サーバーに保存した値より新しい端末の判定があればそちらを使う（移動したらすぐ自分のアバターが動くように）
  */
@@ -19,7 +26,7 @@ export function useGroupIsland(groupId: string) {
   const myUserId = useAuthStore((s) => s.userId) ?? null;
   const members = useGroupMembers(groupId);
   const latestEvaluation = usePresenceEvaluationStore((s) => s.latestEvaluation);
-  const now = useNow(NOW_REFRESH_INTERVAL_MS);
+  const now = useInactivityNow(members.dataUpdatedAt);
 
   const membersByIsland = useMemo(() => {
     if (!members.data) return undefined;
@@ -37,7 +44,15 @@ export function useGroupIsland(groupId: string) {
           }
         : member,
     );
-    return groupMembersByIsland(withMyLatest, now);
+    // 自分はアプリを開いて島を見ているので、更新は止まっていない（開いている間は15分ごとに送り直す）。
+    // 戻ってきた直後、最初の位置の判定が終わる前に自分が海に落ちないよう、自分には「1時間更新がない」を当てない
+    // （位置が取れないときは、判定の結果そのものが漂流になる）
+    const withMeActive = withMyLatest.map((member) =>
+      member.userId === myUserId && member.presence
+        ? { ...member, presence: { ...member.presence, updatedAt: now.toISOString() } }
+        : member,
+    );
+    return groupMembersByIsland(withMeActive, now);
   }, [members.data, myUserId, latestEvaluation, now]);
 
   return {
@@ -52,12 +67,49 @@ function isLater(a: string, b: string) {
   return new Date(a).getTime() > new Date(b).getTime();
 }
 
-/** 現在時刻。intervalMs ごとに進める */
-function useNow(intervalMs: number) {
+/**
+ * 漂流（1時間以上更新がない）かを決めるための現在時刻。画面を開いている間は1分ごとに進める（#220）。
+ * アプリを離れている間は Realtime を受け取れず、メンバーの最終更新が古いままになる。
+ * そのまま時刻だけ進めると、戻ってきた直後に動いていた友達まで海に落ちるので、
+ * 離れている間と、戻ってきてメンバーを読み直すまでは時刻を進めない
+ */
+function useInactivityNow(membersUpdatedAt: number) {
   const [now, setNow] = useState(() => new Date());
+  // アプリに戻ってきた時刻。読み直しを待っている間だけ入れる
+  const [resumedAt, setResumedAt] = useState<number | null>(null);
+  const activeRef = useRef(AppState.currentState === 'active');
+
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), intervalMs);
+    const subscription = AppState.addEventListener('change', (state) => {
+      const wasActive = activeRef.current;
+      activeRef.current = state === 'active';
+      if (!wasActive && state === 'active') setResumedAt(Date.now());
+    });
+    return () => subscription.remove();
+  }, []);
+
+  // 戻ってきたあとに読み直せたら（読み直せないまま時間がたったら）、時刻を進める
+  useEffect(() => {
+    if (resumedAt === null) return;
+    const resume = () => {
+      setResumedAt(null);
+      setNow(new Date());
+    };
+    if (membersUpdatedAt > resumedAt) {
+      resume();
+      return;
+    }
+    const timer = setTimeout(resume, RESUME_REFETCH_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [membersUpdatedAt, resumedAt]);
+
+  useEffect(() => {
+    if (resumedAt !== null) return;
+    const timer = setInterval(() => {
+      if (activeRef.current) setNow(new Date());
+    }, NOW_REFRESH_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [intervalMs]);
+  }, [resumedAt]);
+
   return now;
 }
