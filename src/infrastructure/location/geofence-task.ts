@@ -2,23 +2,17 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { AppState } from 'react-native';
 
-import { PLACE_ISLAND_TYPES, type PlaceIslandType } from '@/domain/entities/island';
 import { decideIslandFromGeofence } from '@/domain/services/island';
 import { findCurrentUserId } from '@/infrastructure/supabase/current-user';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
 
 import { GEOFENCE_TASK_NAME } from './constants';
+import { parseRegionIdentifier } from './expo-geofence-repository';
 
 type GeofenceTaskData = {
   eventType: Location.GeofencingEventType;
   region: Location.LocationRegion;
 };
-
-function toPlace(identifier: string | undefined): PlaceIslandType | null {
-  return (PLACE_ISLAND_TYPES as readonly string[]).includes(identifier ?? '')
-    ? (identifier as PlaceIslandType)
-    : null;
-}
 
 /**
  * 家・学校の出入りを受け取るタスク（#71）。
@@ -30,8 +24,9 @@ TaskManager.defineTask<GeofenceTaskData>(GEOFENCE_TASK_NAME, async ({ data, erro
   // アプリを開いている間は、アプリの判定（出るときに余裕を持たせている）に任せる。
   // 両方で保存すると、範囲の境目で食い違ったときにあとから届いた方で島が変わってしまう
   if (AppState.currentState === 'active') return;
-  const place = toPlace(data.region.identifier);
-  if (!place) return;
+  const region = parseRegionIdentifier(data.region.identifier);
+  if (!region) return;
+  const { place } = region;
   const type =
     data.eventType === Location.GeofencingEventType.Enter
       ? 'enter'
@@ -41,8 +36,10 @@ TaskManager.defineTask<GeofenceTaskData>(GEOFENCE_TASK_NAME, async ({ data, erro
   if (!type) return;
 
   try {
+    // ログイン中の人の見張りの知らせだけ反映する。止められずに残った前の人の見張り（同じ端末で別のアカウントに
+    // 切り替えたときなど）の出入りを、今の人の島や移動履歴にしない
     const userId = await findCurrentUserId();
-    if (!userId) return;
+    if (!userId || userId !== region.userId) return;
     // 出たときは、今の島がその場所のときだけ外出中にする（範囲が重なっているときのため）
     const current = type === 'exit' ? await supabasePresenceRepository.findMyPresence() : null;
     const island = decideIslandFromGeofence({ type, place }, current?.islandType ?? null);

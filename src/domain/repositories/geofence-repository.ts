@@ -12,10 +12,11 @@ export type GeofenceRepository = {
   /** 「常に許可」を求める。先に「使用中のみ許可」も求める。許可されたら true */
   requestBackgroundPermission(): Promise<boolean>;
   /**
-   * 登録した家・学校を見張る（登録し直す）。場所がなければ見張りをやめる。
+   * `userId` の人が登録した家・学校を見張る（登録し直す）。場所がなければ見張りをやめる。
+   * 見張りには `userId` の人のものだと分かる印を付け、出入りの知らせはその人がログインしているときだけ島に反映する。
    * 「常に許可」がなければ何もしない
    */
-  startMonitoring(places: RegisteredPlaces): Promise<void>;
+  startMonitoring(userId: string, places: RegisteredPlaces): Promise<void>;
   /** 家・学校を見張っているか（アプリで判定した島の更新元を決めるのに使う） */
   isMonitoring(): Promise<boolean>;
   /** 見張りをやめる（ログアウトしたときなど） */

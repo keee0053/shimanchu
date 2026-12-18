@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
-import { PLACE_ISLAND_TYPES } from '@/domain/entities/island';
+import { PLACE_ISLAND_TYPES, type PlaceIslandType } from '@/domain/entities/island';
 import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
 
 import { GEOFENCE_TASK_NAME } from './constants';
@@ -23,6 +23,25 @@ function enqueue(operation: () => Promise<void>): Promise<void> {
   const next = operationQueue.then(operation, operation);
   operationQueue = next.catch(() => undefined);
   return next;
+}
+
+/**
+ * 見張る場所に付ける名前。'home:<ユーザー ID>' のように、どの場所か・誰の場所かを入れる。
+ * 知らせを受け取ったタスクで、ログイン中の人の見張りかを確かめる（前の人の見張りが残っていても、次の人の島にしない）
+ */
+function toRegionIdentifier(place: PlaceIslandType, userId: string): string {
+  return `${place}:${userId}`;
+}
+
+/** 見張る場所の名前から、どの場所か・誰の場所かを取り出す。読めなければ null */
+export function parseRegionIdentifier(
+  identifier: string | undefined,
+): { place: PlaceIslandType; userId: string } | null {
+  const [place, userId, ...rest] = (identifier ?? '').split(':');
+  if (rest.length > 0 || !userId || !(PLACE_ISLAND_TYPES as readonly string[]).includes(place)) {
+    return null;
+  }
+  return { place: place as PlaceIslandType, userId };
 }
 
 /** 見張る場所を比べるための文字列（同じ場所・半径なら同じになる） */
@@ -81,18 +100,17 @@ export const expoGeofenceRepository: GeofenceRepository = {
     }
   },
 
-  startMonitoring(places) {
+  startMonitoring(userId, places) {
     return enqueue(async () => {
       try {
         const { granted } = await Location.getBackgroundPermissionsAsync();
         if (!granted) return;
-        // identifier は 'home' / 'school'（受け取るタスクでどの場所かを見分ける）
         const regions: Location.LocationRegion[] = PLACE_ISLAND_TYPES.flatMap((type) => {
           const place = places[type];
           return place
             ? [
                 {
-                  identifier: type,
+                  identifier: toRegionIdentifier(type, userId),
                   latitude: place.coordinates.latitude,
                   longitude: place.coordinates.longitude,
                   radius: place.radius,

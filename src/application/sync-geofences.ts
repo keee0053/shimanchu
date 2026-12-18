@@ -34,7 +34,7 @@ export function createSyncGeofences(deps: SyncGeofencesDeps) {
     const request = ++requestCount;
     const places = await deps.placeRepository.getRegisteredPlaces(userId);
     if (request !== requestCount || ticket !== stopCount) return false;
-    await deps.geofenceRepository.startMonitoring(places);
+    await deps.geofenceRepository.startMonitoring(userId, places);
     return true;
   };
 
