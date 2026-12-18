@@ -1,7 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 
 type StateMessageProps = {
@@ -13,11 +12,11 @@ type StateMessageProps = {
 /** 読み込み中・エラー・データがないときに、画面の中央に出すメッセージ */
 export function StateMessage({ message, action }: StateMessageProps) {
   return (
-    <ThemedView style={styles.container}>
+    <View style={styles.container}>
       {message ? (
-        <ThemedText style={styles.message}>{message}</ThemedText>
+        <Text style={styles.message}>{message}</Text>
       ) : (
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={PROFILE_UI_COLORS.accentMutedText} />
       )}
       {action && (
         <Pressable
@@ -25,14 +24,13 @@ export function StateMessage({ message, action }: StateMessageProps) {
           onPress={action.onPress}
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         >
-          <ThemedText style={styles.buttonText}>{action.label}</ThemedText>
+          <Text style={styles.buttonText}>{action.label}</Text>
         </Pressable>
       )}
-    </ThemedView>
+    </View>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -40,18 +38,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.three,
     padding: Spacing.four,
+    backgroundColor: PROFILE_UI_COLORS.surface,
   },
   message: {
+    color: PROFILE_UI_COLORS.text,
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: 500,
     textAlign: 'center',
   },
   button: {
-    backgroundColor: '#0284C7',
+    backgroundColor: PROFILE_UI_COLORS.accent,
     paddingVertical: Spacing.two + 4,
     paddingHorizontal: Spacing.four,
     borderRadius: 12,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
+    fontSize: 16,
+    lineHeight: 24,
     fontWeight: 700,
   },
   pressed: {

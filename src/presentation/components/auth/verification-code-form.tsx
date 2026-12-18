@@ -9,6 +9,7 @@ import { AuthSubmitButton } from '@/presentation/components/auth/auth-submit-but
 import { AuthTextInput } from '@/presentation/components/auth/auth-text-input';
 import { FormErrorText, FormField } from '@/presentation/components/form/form-field';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import {
   AUTH_FAILURE_MESSAGES,
@@ -130,7 +131,6 @@ export function VerificationCodeForm({
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせてリンクの色を共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.four,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   link: {
-    color: '#0284C7',
+    color: PROFILE_UI_COLORS.accentMutedText,
     textDecorationLine: 'underline',
   },
   centerText: {
