@@ -127,6 +127,22 @@ export function resolveDisplayedPresence(
 }
 
 /**
+ * 自分の島として表示する値を、端末の最新の判定とサーバーに保存されている値のうち新しい方から選ぶ（#71）。
+ * アプリを閉じている間にジオフェンスで保存した島や、ほかの端末で保存した島は、サーバーの方が新しくなる。
+ * 同じ時刻ならサーバーの値を使う。どちらもなければ null
+ */
+export function pickLatestPresence<
+  Device extends { updatedAt: string | Date },
+  Server extends { updatedAt: string | Date },
+>(device: Device | null, server: Server | null): Device | Server | null {
+  if (!device) return server;
+  if (!server) return device;
+  return new Date(device.updatedAt).getTime() > new Date(server.updatedAt).getTime()
+    ? device
+    : server;
+}
+
+/**
  * アプリで判定した島を保存するときの更新元を決める（#71）。
  * 家・学校をジオフェンスで見張っている間に、その場所の半径の中にいると判定したら 'geofence' にする。
  * 家でアプリを閉じても、出たときはジオフェンスの知らせが来るので、1時間で漂流にしなくてよい。

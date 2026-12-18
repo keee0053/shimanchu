@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { groupMembersByIsland } from '@/domain/services/group-island';
+import { pickLatestPresence } from '@/domain/services/island';
 import { useGroupMembers } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -30,19 +31,10 @@ export function useGroupIsland(groupId: string) {
 
   const membersByIsland = useMemo(() => {
     if (!members.data) return undefined;
+    // ほかの端末であとから保存した島のほうが新しいときは、サーバーの値を使う
     const withMyLatest = members.data.map((member) =>
-      member.userId === myUserId &&
-      latestEvaluation &&
-      // ほかの端末であとから保存した島のほうが新しいときは、サーバーの値を使う
-      (!member.presence || isLater(latestEvaluation.updatedAt, member.presence.updatedAt))
-        ? {
-            ...member,
-            presence: {
-              islandType: latestEvaluation.islandType,
-              updatedAt: latestEvaluation.updatedAt,
-              source: latestEvaluation.source,
-            },
-          }
+      member.userId === myUserId
+        ? { ...member, presence: pickLatestPresence(latestEvaluation, member.presence) }
         : member,
     );
     // 自分はアプリを開いて島を見ているので、更新は止まっていない（開いている間は15分ごとに送り直す）。
@@ -62,10 +54,6 @@ export function useGroupIsland(groupId: string) {
     /** 島ごとのメンバー。読み込み中・読み込めなかったときは undefined */
     membersByIsland,
   };
-}
-
-function isLater(a: string, b: string) {
-  return new Date(a).getTime() > new Date(b).getTime();
 }
 
 /**

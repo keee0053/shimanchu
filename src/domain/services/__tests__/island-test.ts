@@ -13,6 +13,7 @@ import {
   type GeofenceEvent,
   detectIsland,
   isDriftingByInactivity,
+  pickLatestPresence,
   resolveDisplayedIsland,
   resolveDisplayedPresence,
 } from '@/domain/services/island';
@@ -288,6 +289,52 @@ describe('decideIslandFromGeofence', () => {
     },
   ])('$name', ({ event, currentIsland, expected }) => {
     expect(decideIslandFromGeofence(event, currentIsland)).toBe(expected);
+  });
+});
+
+describe('pickLatestPresence', () => {
+  const earlier = '2026-12-19T09:00:00.000Z';
+  const later = '2026-12-19T09:30:00.000Z';
+
+  it.each<{
+    name: string;
+    device: { from: 'device'; updatedAt: string } | null;
+    server: { from: 'server'; updatedAt: string } | null;
+    expected: 'device' | 'server' | null;
+  }>([
+    {
+      name: '端末の判定の方が新しければ端末の判定',
+      device: { from: 'device', updatedAt: later },
+      server: { from: 'server', updatedAt: earlier },
+      expected: 'device',
+    },
+    {
+      name: 'サーバーの値の方が新しければサーバーの値（アプリを閉じている間にジオフェンスで保存したなど）',
+      device: { from: 'device', updatedAt: earlier },
+      server: { from: 'server', updatedAt: later },
+      expected: 'server',
+    },
+    {
+      name: '同じ時刻ならサーバーの値',
+      device: { from: 'device', updatedAt: later },
+      server: { from: 'server', updatedAt: later },
+      expected: 'server',
+    },
+    {
+      name: 'サーバーに値がなければ端末の判定',
+      device: { from: 'device', updatedAt: earlier },
+      server: null,
+      expected: 'device',
+    },
+    {
+      name: '端末で判定していなければサーバーの値',
+      device: null,
+      server: { from: 'server', updatedAt: earlier },
+      expected: 'server',
+    },
+    { name: 'どちらもなければ null', device: null, server: null, expected: null },
+  ])('$name', ({ device, server, expected }) => {
+    expect(pickLatestPresence(device, server)?.from ?? null).toBe(expected);
   });
 });
 

@@ -1,4 +1,4 @@
-import { resolveDisplayedIsland } from '@/domain/services/island';
+import { pickLatestPresence, resolveDisplayedIsland } from '@/domain/services/island';
 import { useMyPresence } from '@/presentation/queries/presence';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
@@ -10,15 +10,7 @@ import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evalu
 export function useDisplayedIsland() {
   const latestEvaluation = usePresenceEvaluationStore((s) => s.latestEvaluation);
   const myPresenceQuery = useMyPresence();
-  const serverPresence = myPresenceQuery.data;
-
-  const latest =
-    latestEvaluation &&
-    (!serverPresence ||
-      new Date(latestEvaluation.updatedAt).getTime() >=
-        new Date(serverPresence.updatedAt).getTime())
-      ? latestEvaluation
-      : (serverPresence ?? null);
+  const latest = pickLatestPresence(latestEvaluation, myPresenceQuery.data ?? null);
 
   const displayedIsland = latest
     ? resolveDisplayedIsland(latest.islandType, latest.updatedAt, new Date(), latest.source)
