@@ -68,10 +68,12 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
 
       const places = await deps.placeRepository.getRegisteredPlaces(input.userId);
       const islandType = detectIsland(coords, places, lastResolvedIsland);
-      const source = decidePresenceSourceFromApp(
+      const source = decidePresenceSourceFromApp({
         islandType,
-        await deps.geofenceRepository.isMonitoring(),
-      );
+        coords,
+        places,
+        isWatchingPlaces: await deps.geofenceRepository.isMonitoring(),
+      });
       const presence = await deps.presenceRepository.saveMyIsland(input.userId, islandType, source);
       // 保存できたときだけ覚える。保存されなかった（判定の間に別の人に替わっていた）ときに覚えると、
       // reset のあとに前の人の島が残り、次の人の判定に使われてしまう

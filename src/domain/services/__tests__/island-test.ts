@@ -292,43 +292,71 @@ describe('decideIslandFromGeofence', () => {
 });
 
 describe('decidePresenceSourceFromApp', () => {
+  // 家は東京駅、学校は北に 1km の場所。どちらも半径 100m
+  const places: RegisteredPlaces = {
+    home: { coordinates: TOKYO_STATION, radius: 100 },
+    school: { coordinates: offsetNorthMeters(TOKYO_STATION, 1000), radius: 100 },
+  };
+
   it.each<{
     name: string;
     islandType: IslandType;
+    coords: Coordinates | null;
     isWatchingPlaces: boolean;
     expected: PresenceSource;
   }>([
     {
-      name: '見張っている間に家にいたらジオフェンス',
+      name: '見張っている間に家の半径の中にいたらジオフェンス',
       islandType: 'home',
+      coords: offsetNorthMeters(TOKYO_STATION, 50),
       isWatchingPlaces: true,
       expected: 'geofence',
     },
     {
-      name: '見張っている間に学校にいたらジオフェンス',
+      name: '見張っている間に学校の半径の中にいたらジオフェンス',
       islandType: 'school',
+      coords: offsetNorthMeters(TOKYO_STATION, 1000),
       isWatchingPlaces: true,
       expected: 'geofence',
+    },
+    {
+      name: '家の半径のすぐ内側ならジオフェンス',
+      islandType: 'home',
+      coords: offsetNorthMeters(TOKYO_STATION, 99.9),
+      isWatchingPlaces: true,
+      expected: 'geofence',
+    },
+    {
+      name: '出るときの余裕の中だけで家にいるときはアプリ（OS はもう出たとみなしている）',
+      islandType: 'home',
+      coords: offsetNorthMeters(TOKYO_STATION, 120),
+      isWatchingPlaces: true,
+      expected: 'app',
     },
     {
       name: '見張っていても外出中ならアプリ',
       islandType: 'outside',
+      coords: offsetNorthMeters(TOKYO_STATION, 500),
       isWatchingPlaces: true,
       expected: 'app',
     },
     {
       name: '見張っていても漂流ならアプリ',
       islandType: 'drifting',
+      coords: null,
       isWatchingPlaces: true,
       expected: 'app',
     },
     {
-      name: '見張っていなければ家でもアプリ',
+      name: '見張っていなければ家の中でもアプリ',
       islandType: 'home',
+      coords: offsetNorthMeters(TOKYO_STATION, 50),
       isWatchingPlaces: false,
       expected: 'app',
     },
-  ])('$name', ({ islandType, isWatchingPlaces, expected }) => {
-    expect(decidePresenceSourceFromApp(islandType, isWatchingPlaces)).toBe(expected);
+  ])('$name', ({ islandType, coords, isWatchingPlaces, expected }) => {
+    expect(decidePresenceSourceFromApp({ islandType, coords, places, isWatchingPlaces })).toBe(
+      expected,
+    );
   });
 });

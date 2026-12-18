@@ -128,15 +128,24 @@ export function resolveDisplayedPresence(
 
 /**
  * アプリで判定した島を保存するときの更新元を決める（#71）。
- * 家・学校をジオフェンスで見張っている間に家・学校にいると判定したら 'geofence' にする。
+ * 家・学校をジオフェンスで見張っている間に、その場所の半径の中にいると判定したら 'geofence' にする。
  * 家でアプリを閉じても、出たときはジオフェンスの知らせが来るので、1時間で漂流にしなくてよい。
- * それ以外（外出中・漂流・見張っていない）は 'app'
+ * 出るときの余裕（ISLAND_EXIT_MARGIN_METERS）の中だけで家・学校にいるときは 'app' にする。
+ * OS は半径で見張っていて、もう出たとみなしているので、このあと出ても知らせが来ないため。
+ * それ以外（外出中・漂流・見張っていない）も 'app'
  */
-export function decidePresenceSourceFromApp(
-  islandType: IslandType,
-  isWatchingPlaces: boolean,
-): PresenceSource {
-  return isWatchingPlaces && (islandType === 'home' || islandType === 'school')
+export function decidePresenceSourceFromApp(input: {
+  islandType: IslandType;
+  coords: Coordinates | null;
+  places: RegisteredPlaces;
+  isWatchingPlaces: boolean;
+}): PresenceSource {
+  const { islandType, coords, places, isWatchingPlaces } = input;
+  if (!isWatchingPlaces || !coords || (islandType !== 'home' && islandType !== 'school')) {
+    return 'app';
+  }
+  const place = places[islandType];
+  return place && calculateDistanceMeters(coords, place.coordinates) <= place.radius
     ? 'geofence'
     : 'app';
 }
