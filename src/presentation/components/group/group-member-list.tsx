@@ -63,11 +63,15 @@ export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMe
 
   return (
     <View style={styles.card}>
-      {message && <FormErrorText message={message} />}
-      {members.map((member) => {
+      {message && (
+        <View style={styles.errorWrap}>
+          <FormErrorText message={message} />
+        </View>
+      )}
+      {members.map((member, index) => {
         const isMe = member.userId === myUserId;
         return (
-          <View key={member.userId} style={styles.row}>
+          <View key={member.userId} style={[styles.memberItem, index > 0 && styles.memberDivider]}>
             <Pressable
               accessibilityRole="button"
               onPress={() =>
@@ -90,7 +94,7 @@ export function GroupMemberList({ groupId, members, myUserId, isOwner }: GroupMe
             {isOwner && !isMe && (
               <View style={styles.actions}>
                 <RowButton
-                  label="オーナーに"
+                  label="オーナーにする"
                   accessibilityLabel={`${member.displayName}をオーナーにする`}
                   disabled={busy}
                   onPress={() => handleTransfer(member)}
@@ -150,15 +154,21 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    gap: 12,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  errorWrap: {
+    marginBottom: 12,
+  },
+  memberItem: {
+    gap: 8,
+  },
+  memberDivider: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: PROFILE_UI_COLORS.border,
   },
   personTap: {
-    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
@@ -171,9 +181,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    flexShrink: 0,
   },
   person: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   nameText: {
@@ -187,17 +199,21 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'flex-end',
+    paddingLeft: 54,
+    gap: 8,
   },
   rowButton: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    flexShrink: 0,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 999,
     backgroundColor: PROFILE_UI_COLORS.surfaceCard,
   },
   rowButtonText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     color: PROFILE_UI_COLORS.text,
   },
