@@ -13,6 +13,8 @@ comment on column public.user_presence.source is
   'app: アプリを開いている間の判定 / geofence: ジオフェンスの出入り（アプリを閉じていても届く）。'
   '更新が止まったときに何時間で漂流とみなすかは、表示する側（domain）のルールで決める';
 
--- 本人が upsert で送れる列に足す（他人の行の書き換えは、今までどおり UPDATE ポリシーの with check で防ぐ）
+-- 本人が upsert で送れる列に足す（他人の行の書き換えは、今までどおり UPDATE ポリシーの with check で防ぐ）。
+-- source は本人の申告で、本人なら 'geofence' にもできる。island_type も本人が端末で判定して送る作りなので、
+-- source だけをサーバーで確かめることはしない
 grant insert (source) on public.user_presence to authenticated;
 grant update (source) on public.user_presence to authenticated;
