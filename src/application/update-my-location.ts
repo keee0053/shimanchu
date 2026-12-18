@@ -72,7 +72,7 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
         islandType,
         coords,
         places,
-        isWatchingPlaces: await deps.geofenceRepository.isMonitoring(),
+        isWatchingPlaces: await deps.geofenceRepository.isMonitoring(input.userId, places),
       });
       const presence = await deps.presenceRepository.saveMyIsland(input.userId, islandType, source);
       // 保存できたときだけ覚える。保存されなかった（判定の間に別の人に替わっていた）ときに覚えると、

@@ -2,7 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 
-import { PLACE_ISLAND_TYPES, type PlaceIslandType } from '@/domain/entities/island';
+import {
+  PLACE_ISLAND_TYPES,
+  type PlaceIslandType,
+  type RegisteredPlaces,
+} from '@/domain/entities/island';
 import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
 
 import { GEOFENCE_TASK_NAME } from './constants';
@@ -42,6 +46,25 @@ export function parseRegionIdentifier(
     return null;
   }
   return { place: place as PlaceIslandType, userId };
+}
+
+/** `userId` の人の家・学校のうち、登録してある場所を見張る範囲にする */
+function toRegions(userId: string, places: RegisteredPlaces): Location.LocationRegion[] {
+  return PLACE_ISLAND_TYPES.flatMap((type) => {
+    const place = places[type];
+    return place
+      ? [
+          {
+            identifier: toRegionIdentifier(type, userId),
+            latitude: place.coordinates.latitude,
+            longitude: place.coordinates.longitude,
+            radius: place.radius,
+            notifyOnEnter: true,
+            notifyOnExit: true,
+          },
+        ]
+      : [];
+  });
 }
 
 /** 見張る場所を比べるための文字列（同じ場所・半径なら同じになる） */
@@ -105,21 +128,7 @@ export const expoGeofenceRepository: GeofenceRepository = {
       try {
         const { granted } = await Location.getBackgroundPermissionsAsync();
         if (!granted) return;
-        const regions: Location.LocationRegion[] = PLACE_ISLAND_TYPES.flatMap((type) => {
-          const place = places[type];
-          return place
-            ? [
-                {
-                  identifier: toRegionIdentifier(type, userId),
-                  latitude: place.coordinates.latitude,
-                  longitude: place.coordinates.longitude,
-                  radius: place.radius,
-                  notifyOnEnter: true,
-                  notifyOnExit: true,
-                },
-              ]
-            : [];
-        });
+        const regions = toRegions(userId, places);
         if (regions.length === 0) {
           await stopIfStarted();
           return;
@@ -128,14 +137,17 @@ export const expoGeofenceRepository: GeofenceRepository = {
         // 同じタスク名で呼び直すと、見張る場所が置き換わる
         await Location.startGeofencingAsync(GEOFENCE_TASK_NAME, regions);
       } catch {
-        // 見張りを始められなくても、アプリを開いている間の判定はこれまでどおり動く
+        // 置き換えられなかったときは、前の場所（変える前・消した家や学校）の見張りが残らないよう止める。
+        // 見張りがなくても、アプリを開いている間の判定はこれまでどおり動く
+        await stopIfStarted().catch(() => undefined);
       }
     });
   },
 
-  async isMonitoring() {
+  async isMonitoring(userId, places) {
     try {
-      return await Location.hasStartedGeofencingAsync(GEOFENCE_TASK_NAME);
+      const regions = toRegions(userId, places);
+      return regions.length > 0 && (await isAlreadyMonitoring(regions));
     } catch {
       return false;
     }
