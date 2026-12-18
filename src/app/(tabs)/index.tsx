@@ -25,6 +25,7 @@ import {
 import { IslandMembersCard } from '@/presentation/components/island/island-members-card';
 import { OceanBackdrop } from '@/presentation/components/island/ocean-backdrop';
 import { StateMessage } from '@/presentation/components/state-message';
+import { CountBadge } from '@/presentation/components/ui/count-badge';
 import { OCEAN_UI_COLORS } from '@/presentation/constants/group-island';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
@@ -32,6 +33,7 @@ import { BottomTabInset } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
+import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { usePendingJoinRequests } from '@/presentation/queries/group-join-requests';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
@@ -44,8 +46,28 @@ const promptedAuthGenerations = new Set<number>();
 // 下部インセットを自動で入れるので、足すのは iOS だけ（足すと二重になる）
 const TAB_BAR_OFFSET = Platform.OS === 'ios' ? BottomTabInset : 0;
 
+/**
+ * 画面に来るたびに読み直す。開いた直後は最初の読み込みの途中なので、それを取り消さずに使う。
+ * 2回目以降は、前の読み込みが残っていても取り消して読み直す（戻る前に始まった読み込みでは、その間の変化が入らないため）
+ */
+function useRefetchOnFocus(refetch: (options: { cancelRefetch: boolean }) => Promise<unknown>) {
+  const hasFocusedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      void refetch({ cancelRefetch: hasFocusedRef.current });
+      hasFocusedRef.current = true;
+    }, [refetch]),
+  );
+}
+
 export default function HomeScreen() {
   const { groups, group } = useCurrentGroup();
+  const invitations = useReceivedInvitations();
+  const invitationCount = invitations.data?.length ?? 0;
+  const refetchInvitations = invitations.refetch;
+
+  // 招待はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#212）
+  useRefetchOnFocus(refetchInvitations);
 
   // 一覧を読み直せなかっただけ（前に読み込めた一覧がある）ときは、その一覧のままグループを出す
   if (groups.isError && groups.data === undefined) {
@@ -62,15 +84,15 @@ export default function HomeScreen() {
   }
 
   if (group === null) {
-    return <EmptyIslandHome />;
+    return <EmptyIslandHome invitationCount={invitationCount} />;
   }
 
   // グループを切り替えたら、前のグループの表示の状態を残さない
-  return <GroupIslandHome key={group.id} group={group} />;
+  return <GroupIslandHome key={group.id} group={group} invitationCount={invitationCount} />;
 }
 
 /** 開いているグループの島（#32） */
-function GroupIslandHome({ group }: { group: Group }) {
+function GroupIslandHome({ group, invitationCount }: { group: Group; invitationCount: number }) {
   const { members, myUserId, membersByIsland } = useGroupIsland(group.id);
   const latestEvaluation = usePresenceEvaluationStore((s) => s.latestEvaluation);
   const isFocused = useIsFocused();
@@ -92,13 +114,8 @@ function GroupIslandHome({ group }: { group: Group }) {
     }, []),
   );
 
-  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）。
-  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
-  useFocusEffect(
-    useCallback(() => {
-      void refetchJoinRequests({ cancelRefetch: false });
-    }, [refetchJoinRequests]),
-  );
+  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）
+  useRefetchOnFocus(refetchJoinRequests);
 
   useEffect(() => {
     if (
@@ -162,7 +179,11 @@ function GroupIslandHome({ group }: { group: Group }) {
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${group.name}、グループを切り替える`}
+            accessibilityLabel={
+              invitationCount > 0
+                ? `${group.name}、グループを切り替える、届いている招待${invitationCount}件`
+                : `${group.name}、グループを切り替える`
+            }
             onPress={() => router.push('/group-switcher')}
             style={({ pressed }) => [styles.groupPill, pressed && styles.pressed]}
           >
@@ -170,6 +191,7 @@ function GroupIslandHome({ group }: { group: Group }) {
             <Text numberOfLines={1} style={styles.groupNameText}>
               {group.name}
             </Text>
+            <CountBadge count={invitationCount} />
           </Pressable>
 
           <Pressable
@@ -185,13 +207,7 @@ function GroupIslandHome({ group }: { group: Group }) {
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <UserPlusOutlineIcon size={22} color={PROFILE_UI_COLORS.text} />
-            {joinRequestCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {joinRequestCount > 99 ? '99+' : joinRequestCount}
-                </Text>
-              </View>
-            )}
+            <CountBadge count={joinRequestCount} />
           </Pressable>
         </View>
 
@@ -327,23 +343,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 600,
     color: PROFILE_UI_COLORS.text,
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 5,
-    borderRadius: 10,
-    backgroundColor: PROFILE_UI_COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: PROFILE_UI_COLORS.onPrimary,
   },
   iconButton: {
     width: 44,
