@@ -22,6 +22,7 @@ const FAILURE_MESSAGE = {
   join_request_not_found:
     'この申請はもうありません（ほかのメンバーが承認・却下した可能性があります）。',
   not_group_member: 'このグループのメンバーではなくなったため、申請を扱えません。',
+  account_deletion_requested: 'アカウントの削除を申し込んでいるため、申請を扱えません。',
 } as const;
 
 const NETWORK_ERROR_MESSAGE = '通信状況を確認して、もう一度お試しください。';

@@ -16,6 +16,7 @@ import { supabase } from './client';
 const FAILURE_BY_MESSAGE: Record<string, GroupJoinRequestFailure> = {
   'join request not found': 'join_request_not_found',
   'not a member of the group': 'not_group_member',
+  'account deletion requested': 'account_deletion_requested',
 };
 
 /** DB 関数のエラーのうち、申請やグループの状態によるものは結果として返し、それ以外（通信エラーなど）は throw する */

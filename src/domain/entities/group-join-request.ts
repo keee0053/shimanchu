@@ -46,6 +46,8 @@ export type GroupJoinRequestFailure =
   /** 申請がもうない（取り消された・ほかのメンバーが承認や却下を済ませた） */
   | 'join_request_not_found'
   /** 自分がグループのメンバーではない（抜けた・外された） */
-  | 'not_group_member';
+  | 'not_group_member'
+  /** 自分がアカウントの削除を申し込んでいる */
+  | 'account_deletion_requested';
 
 export type GroupJoinRequestResult = { ok: true } | { ok: false; reason: GroupJoinRequestFailure };
