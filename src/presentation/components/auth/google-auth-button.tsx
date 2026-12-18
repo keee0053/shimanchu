@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -13,9 +14,13 @@ type GoogleAuthButtonProps = {
   errorFallbackMessage: string;
 };
 
+// Expo Go ではログインのあとアプリに戻れない（戻り先の `shimanchu://` を使えない。docs/SETUP.md の 6-6）
+const IS_EXPO_GO = isRunningInExpoGo();
+
 /**
  * ログイン・新規登録画面で共通利用する Google 認証ボタンとエラー表示。
- * 認証できたときはルート側の振り分け（src/app/_layout.tsx）が適切な画面へ移す
+ * 認証できたときはルート側の振り分け（src/app/_layout.tsx）が適切な画面へ移す。
+ * Expo Go では押せなくして、メールアドレスを使うように案内する
  */
 export function GoogleAuthButton({ label, errorFallbackMessage }: GoogleAuthButtonProps) {
   const signIn = useSignInWithGoogle();
@@ -34,16 +39,18 @@ export function GoogleAuthButton({ label, errorFallbackMessage }: GoogleAuthButt
     });
   };
 
+  const isDisabled = IS_EXPO_GO || signIn.isPending;
+
   return (
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: signIn.isPending, busy: signIn.isPending }}
-        disabled={signIn.isPending}
+        accessibilityState={{ disabled: isDisabled, busy: signIn.isPending }}
+        disabled={isDisabled}
         onPress={handlePress}
         style={({ pressed }) => [
           styles.button,
-          signIn.isPending && styles.disabled,
+          isDisabled && styles.disabled,
           pressed && styles.pressed,
         ]}
       >
@@ -53,6 +60,12 @@ export function GoogleAuthButton({ label, errorFallbackMessage }: GoogleAuthButt
           <ThemedText style={styles.buttonText}>{label}</ThemedText>
         )}
       </Pressable>
+
+      {IS_EXPO_GO && (
+        <ThemedText type="small" style={styles.note}>
+          Expo Go では Google を使えません。メールアドレスをお使いください。
+        </ThemedText>
+      )}
 
       {errorMessage && (
         <ThemedText type="small" style={styles.error}>
@@ -79,6 +92,10 @@ const styles = StyleSheet.create({
     color: PROFILE_UI_COLORS.text,
     fontSize: 15,
     fontWeight: '600',
+  },
+  note: {
+    color: PROFILE_UI_COLORS.textSecondary,
+    textAlign: 'center',
   },
   error: {
     color: PROFILE_UI_COLORS.error,
