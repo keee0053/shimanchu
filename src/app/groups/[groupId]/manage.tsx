@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GroupIconEditor } from '@/presentation/components/group/group-icon-editor';
 import { GroupMemberList } from '@/presentation/components/group/group-member-list';
 import { GroupNameForm } from '@/presentation/components/group/group-name-form';
 import { InviteCandidates } from '@/presentation/components/group/invite-candidates';
@@ -11,7 +12,6 @@ import {
   ChevronRightIcon,
   CopyIcon,
   PaperPlaneIcon,
-  PencilSmallIcon,
 } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useGroupMembers, useMyGroups } from '@/presentation/queries/groups';
@@ -94,16 +94,8 @@ export default function GroupManageScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          {/* グループアイコン（差し替え機能は保留中のためプレースホルダー表示） */}
-          <View style={styles.iconSection}>
-            <View style={styles.groupIconBox}>
-              {isOwner && (
-                <View style={styles.iconEditBadge}>
-                  <PencilSmallIcon />
-                </View>
-              )}
-            </View>
-          </View>
+          {/* グループアイコン（オーナーは設定・差し替え・削除でき、メンバーは閲覧のみ） */}
+          <GroupIconEditor groupId={groupId} iconPath={group.iconPath} isOwner={isOwner} />
 
           {/* チーム名 */}
           {isOwner ? (
@@ -254,28 +246,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 40,
     gap: 24,
-  },
-  iconSection: {
-    alignItems: 'center',
-    paddingTop: 4,
-  },
-  groupIconBox: {
-    width: 96,
-    height: 96,
-    borderRadius: 20,
-    backgroundColor: PROFILE_UI_COLORS.field,
-    position: 'relative',
-  },
-  iconEditBadge: {
-    position: 'absolute',
-    right: -6,
-    bottom: -6,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: PROFILE_UI_COLORS.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   readonlyNamePill: {
     backgroundColor: PROFILE_UI_COLORS.field,
