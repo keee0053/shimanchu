@@ -97,7 +97,15 @@ export function useAcceptInvitation() {
       // 人数は招待からは分からないので、招待した人と自分の2人にしておき、読み直せたら正しい人数になる
       queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
         groups && !groups.some((group) => group.id === invitation.groupId)
-          ? [{ id: invitation.groupId, name: invitation.groupName, memberCount: 2 }, ...groups]
+          ? [
+              {
+                id: invitation.groupId,
+                name: invitation.groupName,
+                iconPath: null,
+                memberCount: 2,
+              },
+              ...groups,
+            ]
           : groups,
       );
     },

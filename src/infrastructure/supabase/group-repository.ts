@@ -31,7 +31,7 @@ export const supabaseGroupRepository: GroupRepository = {
     // group_members は同じグループのメンバーの行も読めるので、自分の行に絞る
     const { data, error } = await supabase
       .from('group_members')
-      .select('group:groups!inner(id, name, members:group_members(count))')
+      .select('group:groups!inner(id, name, icon_path, members:group_members(count))')
       .eq('user_id', userId)
       .order('joined_at', { ascending: false });
     if (error) throw error;
@@ -39,6 +39,7 @@ export const supabaseGroupRepository: GroupRepository = {
     return data.map(({ group }) => ({
       id: group.id,
       name: group.name,
+      iconPath: group.icon_path,
       memberCount: group.members[0]?.count ?? 0,
     }));
   },

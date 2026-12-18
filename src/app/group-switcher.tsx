@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Group } from '@/domain/entities/group';
+import { GroupIcon } from '@/presentation/components/group/group-icon';
 import { ThemedText } from '@/presentation/components/themed-text';
 import {
   ChevronRightIcon,
@@ -65,7 +66,12 @@ export default function GroupSwitcherSheet() {
               onPress={() => handleSelect(group)}
               style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
-              <View style={styles.groupIcon} />
+              <GroupIcon
+                iconPath={group.iconPath}
+                size={52}
+                borderRadius={14}
+                backgroundColor="#FFFFFF"
+              />
 
               <View style={styles.cardBody}>
                 <View style={styles.nameRow}>
@@ -234,12 +240,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderRadius: 24,
-  },
-  groupIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
   },
   cardBody: {
     flex: 1,
