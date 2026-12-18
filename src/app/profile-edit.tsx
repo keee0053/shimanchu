@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -84,6 +85,13 @@ export default function ProfileEditScreen() {
   const iconLoadFailed =
     Boolean(iconUri && iconUri === failedIconUri) ||
     (!iconPicker.localPreviewUri && signedUrlQuery.isError);
+  // 削除はすぐサーバーに反映され、小さいボタンで押し間違えやすいので、確かめてから消す
+  const confirmRemoveIcon = () => {
+    Alert.alert('アイコンを削除しますか？', '削除すると、アバターの表示に戻ります。', [
+      { text: 'キャンセル', style: 'cancel' },
+      { text: '削除', style: 'destructive', onPress: () => void iconPicker.removeImage() },
+    ]);
+  };
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'error'>('idle');
 
@@ -297,7 +305,7 @@ export default function ProfileEditScreen() {
                 accessibilityLabel="アイコンを削除"
                 disabled={iconPicker.isBusy}
                 hitSlop={Spacing.two}
-                onPress={() => void iconPicker.removeImage()}
+                onPress={confirmRemoveIcon}
                 style={({ pressed }) => [
                   styles.iconRemoveButton,
                   { backgroundColor: theme.surface },
