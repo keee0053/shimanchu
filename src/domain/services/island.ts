@@ -126,6 +126,21 @@ export function resolveDisplayedPresence(
   return resolveDisplayedIsland(presence.islandType, presence.updatedAt, now, presence.source);
 }
 
+/**
+ * アプリで判定した島を保存するときの更新元を決める（#71）。
+ * 家・学校をジオフェンスで見張っている間に家・学校にいると判定したら 'geofence' にする。
+ * 家でアプリを閉じても、出たときはジオフェンスの知らせが来るので、1時間で漂流にしなくてよい。
+ * それ以外（外出中・漂流・見張っていない）は 'app'
+ */
+export function decidePresenceSourceFromApp(
+  islandType: IslandType,
+  isWatchingPlaces: boolean,
+): PresenceSource {
+  return isWatchingPlaces && (islandType === 'home' || islandType === 'school')
+    ? 'geofence'
+    : 'app';
+}
+
 /** ジオフェンスの知らせ（#71）。どの場所に入ったか・出たか */
 export type GeofenceEvent = { type: 'enter' | 'exit'; place: PlaceIslandType };
 

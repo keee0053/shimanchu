@@ -41,7 +41,9 @@ export const DRIFTING_THRESHOLD_MS = 60 * 60 * 1000;
 /**
  * 島の更新元（user_presence.source。#71）
  * - app: アプリを開いている間の判定
- * - geofence: ジオフェンスの出入り（アプリを閉じていても届く）
+ * - geofence: ジオフェンスの出入り（アプリを閉じていても届く）。
+ *   ジオフェンスで見張っている家・学校の中にいるとアプリが判定したときも、こちらにする
+ *   （そのままアプリを閉じても、出たときは知らせが来るので）
  */
 export const PRESENCE_SOURCES = ['app', 'geofence'] as const;
 export type PresenceSource = (typeof PRESENCE_SOURCES)[number];

@@ -13,6 +13,8 @@ export type GeofenceRepository = {
    * 「常に許可」がなければ何もしない
    */
   startMonitoring(places: RegisteredPlaces): Promise<void>;
+  /** 家・学校を見張っているか（アプリで判定した島の更新元を決めるのに使う） */
+  isMonitoring(): Promise<boolean>;
   /** 見張りをやめる（ログアウトしたときなど） */
   stopMonitoring(): Promise<void>;
 };

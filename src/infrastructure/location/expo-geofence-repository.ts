@@ -73,6 +73,14 @@ export const expoGeofenceRepository: GeofenceRepository = {
     }
   },
 
+  async isMonitoring() {
+    try {
+      return await Location.hasStartedGeofencingAsync(GEOFENCE_TASK_NAME);
+    } catch {
+      return false;
+    }
+  },
+
   async stopMonitoring() {
     try {
       await stopIfStarted();

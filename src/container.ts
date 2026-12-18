@@ -65,6 +65,7 @@ export const updateMyLocation = createUpdateMyLocation({
   locationRepository,
   placeRepository,
   presenceRepository,
+  geofenceRepository,
 });
 
 export const saveRegisteredPlace = createSaveRegisteredPlace({

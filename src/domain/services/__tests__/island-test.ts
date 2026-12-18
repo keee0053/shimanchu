@@ -9,6 +9,7 @@ import {
 import {
   calculateDistanceMeters,
   decideIslandFromGeofence,
+  decidePresenceSourceFromApp,
   type GeofenceEvent,
   detectIsland,
   isDriftingByInactivity,
@@ -287,5 +288,47 @@ describe('decideIslandFromGeofence', () => {
     },
   ])('$name', ({ event, currentIsland, expected }) => {
     expect(decideIslandFromGeofence(event, currentIsland)).toBe(expected);
+  });
+});
+
+describe('decidePresenceSourceFromApp', () => {
+  it.each<{
+    name: string;
+    islandType: IslandType;
+    isWatchingPlaces: boolean;
+    expected: PresenceSource;
+  }>([
+    {
+      name: '見張っている間に家にいたらジオフェンス',
+      islandType: 'home',
+      isWatchingPlaces: true,
+      expected: 'geofence',
+    },
+    {
+      name: '見張っている間に学校にいたらジオフェンス',
+      islandType: 'school',
+      isWatchingPlaces: true,
+      expected: 'geofence',
+    },
+    {
+      name: '見張っていても外出中ならアプリ',
+      islandType: 'outside',
+      isWatchingPlaces: true,
+      expected: 'app',
+    },
+    {
+      name: '見張っていても漂流ならアプリ',
+      islandType: 'drifting',
+      isWatchingPlaces: true,
+      expected: 'app',
+    },
+    {
+      name: '見張っていなければ家でもアプリ',
+      islandType: 'home',
+      isWatchingPlaces: false,
+      expected: 'app',
+    },
+  ])('$name', ({ islandType, isWatchingPlaces, expected }) => {
+    expect(decidePresenceSourceFromApp(islandType, isWatchingPlaces)).toBe(expected);
   });
 });
