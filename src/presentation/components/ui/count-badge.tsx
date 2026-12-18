@@ -8,7 +8,7 @@ type CountBadgeProps = {
 };
 
 /**
- * ボタン右上に重ねる未読・件数バッジ（#211・#212）。
+ * ボタン右上に重ねる未読・件数バッジ（#211・#212）。0件なら何も出さない。
  * 件数は親の Pressable の accessibilityLabel に含めるため、バッジ自体は読み上げ対象から外す
  */
 export function CountBadge({ count, style }: CountBadgeProps) {
@@ -21,7 +21,10 @@ export function CountBadge({ count, style }: CountBadgeProps) {
       importantForAccessibility="no-hide-descendants"
       style={[styles.badge, style]}
     >
-      <Text style={styles.badgeText}>{count > 99 ? '99+' : count}</Text>
+      {/* 丸の大きさは決まっているので、端末の文字の大きさの設定で数字が丸からはみ出さないようにする */}
+      <Text allowFontScaling={false} style={styles.badgeText}>
+        {count > 99 ? '99+' : count}
+      </Text>
     </View>
   );
 }
@@ -42,6 +45,6 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: PROFILE_UI_COLORS.onPrimary,
+    color: PROFILE_UI_COLORS.text,
   },
 });

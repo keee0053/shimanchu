@@ -130,7 +130,7 @@ export function CreateGroupCard({
   );
 }
 
-/** 既存の島に参加するカード（コードで参加申請＋申請中の一覧＋届いている招待） */
+/** 既存の島に参加するカード（コード・招待で参加。コードで参加申請＋申請中の一覧＋届いている招待） */
 export function JoinGroupCard({ onSwitchToCreate }: { onSwitchToCreate: () => void }) {
   return (
     <View style={styles.cardWrap}>
@@ -145,7 +145,7 @@ export function JoinGroupCard({ onSwitchToCreate }: { onSwitchToCreate: () => vo
           >
             <CloseIcon color={PROFILE_UI_COLORS.text} />
           </Pressable>
-          <ThemedText style={styles.cardTitle}>コードで参加</ThemedText>
+          <ThemedText style={styles.cardTitle}>コード・招待で参加</ThemedText>
         </View>
 
         <JoinByCodeForm />
@@ -193,6 +193,8 @@ const styles = StyleSheet.create({
     padding: Spacing.one,
   },
   cardTitle: {
+    // 文字を大きくする設定でも、見出しがカードの右端からはみ出さず折り返すようにする
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
     color: PROFILE_UI_COLORS.text,

@@ -19,7 +19,7 @@ import {
 } from '@/presentation/queries/group-invitations';
 
 /**
- * 届いている招待（グループ追加の「コードで参加」カード内に表示）。
+ * 届いている招待（グループ追加の「コード・招待で参加」カード内に表示）。
  * 承認するとグループに参加して、そのグループの島をホームで開く。辞退もできる
  */
 export function ReceivedInvitations() {
