@@ -10,6 +10,7 @@ import {
   detectIsland,
   isDriftingByInactivity,
   resolveDisplayedIsland,
+  resolveDisplayedPresence,
 } from '@/domain/services/island';
 
 const TOKYO_STATION: Coordinates = { latitude: 35.681236, longitude: 139.767125 };
@@ -157,5 +158,41 @@ describe('isDriftingByInactivity / resolveDisplayedIsland', () => {
 
   it('不正な日時文字列のときは漂流扱いになる', () => {
     expect(isDriftingByInactivity('invalid-date', now)).toBe(true);
+  });
+});
+
+describe('resolveDisplayedPresence', () => {
+  const now = new Date('2026-11-20T12:00:00.000Z');
+
+  it.each<{
+    name: string;
+    presence: { islandType: IslandType; elapsedMs: number } | null;
+    expected: IslandType;
+  }>([
+    {
+      name: '島を見せてもらえていない・まだ島を保存していない（null）ときは漂流',
+      presence: null,
+      expected: 'drifting',
+    },
+    {
+      name: '1時間より新しい更新なら、保存されている島のまま',
+      presence: { islandType: 'school', elapsedMs: HOUR_MS - 1 },
+      expected: 'school',
+    },
+    {
+      name: '1時間以上更新がなければ漂流',
+      presence: { islandType: 'home', elapsedMs: HOUR_MS },
+      expected: 'drifting',
+    },
+  ])('$name', ({ presence, expected }) => {
+    expect(
+      resolveDisplayedPresence(
+        presence && {
+          islandType: presence.islandType,
+          updatedAt: new Date(now.getTime() - presence.elapsedMs),
+        },
+        now,
+      ),
+    ).toBe(expected);
   });
 });
