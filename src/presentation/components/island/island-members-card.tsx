@@ -4,7 +4,7 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'reac
 import type { GroupMember } from '@/domain/entities/group';
 import type { IslandType } from '@/domain/entities/island';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
-import { ISLAND_LAYOUTS } from '@/presentation/constants/group-island';
+import { ISLAND_LAYOUTS, OCEAN_UI_COLORS } from '@/presentation/constants/group-island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
 import { HomeOutlineIcon, SchoolOutlineIcon } from './island-illustration';
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 36,
   },
   backdrop: {
-    backgroundColor: 'rgba(251, 235, 208, 0.7)',
+    backgroundColor: OCEAN_UI_COLORS.cardBackdrop,
   },
   card: {
     width: '100%',

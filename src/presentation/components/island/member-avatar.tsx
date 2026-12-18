@@ -89,7 +89,8 @@ const styles = StyleSheet.create({
   },
   myNameTag: {
     backgroundColor: PROFILE_UI_COLORS.accent,
-    borderColor: PROFILE_UI_COLORS.accent,
+    borderWidth: 1.5,
+    borderColor: PROFILE_UI_COLORS.surfaceCard,
   },
   name: {
     fontSize: 10,
