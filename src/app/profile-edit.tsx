@@ -198,7 +198,7 @@ export default function ProfileEditScreen() {
       <View style={styles.field}>
         <ThemedText style={styles.label}>アイコン</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          画像を設定すると、友達の一覧などでアバターの代わりに出ます。
+          画像を設定すると、友達の一覧などでアバターの代わりに出ます。アイコンは選んだ時点で保存されます。
         </ThemedText>
         <ProfileImagePicker
           imagePath={
