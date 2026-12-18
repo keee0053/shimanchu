@@ -19,6 +19,7 @@ import type { GroupIconStorageRepository } from '@/domain/repositories/group-ico
 import type { GroupInvitationRepository } from '@/domain/repositories/group-invitation-repository';
 import type { GroupJoinRequestRepository } from '@/domain/repositories/group-join-request-repository';
 import type { GroupRepository } from '@/domain/repositories/group-repository';
+import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
 import type { PresenceRepository } from '@/domain/repositories/presence-repository';
@@ -30,7 +31,10 @@ import type {
 import type { ProfileRepository } from '@/domain/repositories/profile-repository';
 import { secureStorePlaceRepository } from '@/infrastructure/location/secure-store-place-repository';
 import { PRESENCE_HEARTBEAT_INTERVAL_MS } from '@/infrastructure/location/constants';
+import { expoGeofenceRepository } from '@/infrastructure/location/expo-geofence-repository';
 import { expoLocationRepository } from '@/infrastructure/location/expo-location-repository';
+// 家・学校の出入りを受け取るタスクを、アプリの読み込み時に定義する（アプリを閉じていても OS から呼ばれるため。#71）
+import '@/infrastructure/location/geofence-task';
 import { expoProfileImagePickerRepository } from '@/infrastructure/media/expo-profile-image-picker-repository';
 import { supabaseAccountRepository } from '@/infrastructure/supabase/account-repository';
 import { supabaseAccountDeletionRepository } from '@/infrastructure/supabase/account-deletion-repository';
@@ -50,6 +54,7 @@ import { supabaseProfileImageRepository } from '@/infrastructure/supabase/profil
 import { supabaseProfileRepository } from '@/infrastructure/supabase/profile-repository';
 
 export const locationRepository: LocationRepository = expoLocationRepository;
+export const geofenceRepository: GeofenceRepository = expoGeofenceRepository;
 export const placeRepository: PlaceRepository = secureStorePlaceRepository;
 export const presenceRepository: PresenceRepository = supabasePresenceRepository;
 export const presenceSettingsRepository: PresenceSettingsRepository =
