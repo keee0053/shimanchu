@@ -1,10 +1,9 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useUpdateShareWithNonFriends } from '@/presentation/queries/presence-settings';
 
@@ -33,36 +32,39 @@ export default function PresencePromptModal() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <>
+      <Stack.Screen
+        options={{
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+        }}
+      />
       <SafeAreaView edges={['bottom']} style={styles.container}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.content}
         >
-          <ThemedText type="subtitle">
-            友達ではないグループメンバーにも、今いる島を見せますか？
-          </ThemedText>
+          <Text style={styles.title}>友達ではないグループメンバーにも、今いる島を見せますか？</Text>
 
-          <ThemedView type="backgroundElement" style={styles.infoBox}>
-            <ThemedText type="small" themeColor="textSecondary">
+          <View style={styles.infoBox}>
+            <Text style={styles.infoText}>
               •
               同じグループにいる、まだ友達ではないメンバー向けの全体設定です（友達はデフォルトで見える設定になっています）。
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            </Text>
+            <Text style={styles.infoText}>
               •
               「見せない」を選んでも、相手には非公開であることが分からず、島に表示されないだけです。
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
+            </Text>
+            <Text style={styles.infoText}>
               • あとから「設定 →
               島の公開設定」でいつでも変更でき、1人ずつ個別に切り替えることもできます。
-            </ThemedText>
-          </ThemedView>
+            </Text>
+          </View>
 
-          {errorMessage && (
-            <ThemedText type="small" style={styles.errorText}>
-              {errorMessage}
-            </ThemedText>
-          )}
+          {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
 
           <View style={styles.actions}>
             <Pressable
@@ -77,9 +79,9 @@ export default function PresencePromptModal() {
               ]}
             >
               {updateShareWithNonFriends.isPending ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={PROFILE_UI_COLORS.onAccent} />
               ) : (
-                <ThemedText style={styles.primaryButtonText}>見せる</ThemedText>
+                <Text style={styles.primaryButtonText}>見せる</Text>
               )}
             </Pressable>
 
@@ -94,56 +96,78 @@ export default function PresencePromptModal() {
                 pressed && styles.pressed,
               ]}
             >
-              <ThemedText type="smallBold">見せない</ThemedText>
+              <Text style={styles.secondaryButtonText}>見せない</Text>
             </Pressable>
           </View>
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </>
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
   },
   content: {
     padding: Spacing.four,
     gap: Spacing.four,
   },
+  title: {
+    color: PROFILE_UI_COLORS.text,
+    fontSize: 22,
+    fontWeight: '700',
+    lineHeight: 32,
+  },
   infoBox: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderColor: PROFILE_UI_COLORS.border,
+    borderWidth: 1,
     borderRadius: 16,
     padding: Spacing.three,
     gap: Spacing.two,
   },
+  infoText: {
+    color: PROFILE_UI_COLORS.textSecondary,
+    fontSize: 13,
+    lineHeight: 20,
+  },
   errorText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
+    fontSize: 13,
   },
   actions: {
     gap: Spacing.three,
   },
   primaryButton: {
-    backgroundColor: '#0284C7',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.three,
-    borderRadius: 12,
+    minHeight: 54,
+    borderRadius: 14,
+    backgroundColor: PROFILE_UI_COLORS.accent,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
+    fontSize: 15,
     fontWeight: '700',
   },
   secondaryButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: Spacing.three,
-    borderRadius: 12,
+    minHeight: 50,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(128, 128, 128, 0.4)',
+    borderColor: PROFILE_UI_COLORS.border,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+  },
+  secondaryButtonText: {
+    color: PROFILE_UI_COLORS.text,
+    fontSize: 15,
+    fontWeight: '600',
   },
   disabled: {
-    opacity: 0.6,
+    opacity: 0.45,
   },
   pressed: {
     opacity: 0.75,
