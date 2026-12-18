@@ -22,6 +22,8 @@ export type Profile = {
   gender: Gender;
   discoverable: boolean;
   deletionRequestedAt: string | null;
+  /** プロフィール画像の Storage のパス。設定していなければ null（#231） */
+  imagePath: string | null;
 };
 
 export type UpdateProfileInput = {

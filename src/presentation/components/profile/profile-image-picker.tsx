@@ -1,158 +1,46 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { profileImagePickerRepository } from '@/container';
-import type { PickedProfileImage, ProfileImageCropRect } from '@/domain/entities/profile-image';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Spacing } from '@/presentation/constants/theme';
-import {
-  useRemoveProfileImage,
-  useUploadProfileImage,
-} from '@/presentation/queries/profile-images';
+import { useProfileImagePicker } from '@/presentation/hooks/use-profile-image-picker';
 
 import { ProfileImage } from './profile-image';
 import { ProfileImageCropModal } from './profile-image-crop-modal';
 
-type ProfileImagePickerProps = {
-  imagePath: string | null;
-  onChangeImagePath: (imagePath: string | null) => void;
-  /**
-   * 選択・解除を即座に `profiles.image_path` および Storage 上の旧ファイル整理へ反映するかどうか（必須）。
-   * 初回プロフィール設定（`profiles` 行作成前）や「保存」ボタン押下時に確定する編集画面では `false` を指定し、保存・キャンセル時の最後の候補の整理を呼び出し側で行うこと（途中離脱時の孤立ファイル整理は #93）。
-   */
-  updateProfileRecord: boolean;
-};
+type ProfileImagePickerProps = Parameters<typeof useProfileImagePicker>[0];
 
 /**
  * プロフィール画像の選択・切り抜き調整・アップロード・削除を行う UI コンポーネント。
- * 初回設定（`profiles` 行作成前）や一括保存型の編集画面では `updateProfileRecord={false}` を指定すること。
+ * 初回設定（`profiles` 行作成前）など、あとで確定する画面では `updateProfileRecord={false}` を指定すること。
+ * 各 props の意味は `useProfileImagePicker` を参照
  */
-export function ProfileImagePicker({
-  imagePath,
-  onChangeImagePath,
-  updateProfileRecord,
-}: ProfileImagePickerProps) {
-  const [localPreview, setLocalPreview] = useState<{
-    imagePath: string;
-    uri: string;
-  } | null>(null);
-  const [croppingImage, setCroppingImage] = useState<PickedProfileImage | null>(null);
-  const [isPicking, setIsPicking] = useState(false);
-  const [isCropping, setIsCropping] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
-
-  const uploadMutation = useUploadProfileImage();
-  const removeMutation = useRemoveProfileImage();
-
-  const isBusy = isPicking || isCropping || uploadMutation.isPending || removeMutation.isPending;
-  const unpersistedSessionImagePath =
-    localPreview && localPreview.imagePath === imagePath ? localPreview.imagePath : null;
-  const activeLocalPreviewUri = unpersistedSessionImagePath ? (localPreview?.uri ?? null) : null;
-
-  const handlePickImage = async () => {
-    setErrorMessage(null);
-    setNoticeMessage(null);
-
-    setIsPicking(true);
-    try {
-      const picked = await profileImagePickerRepository.pickProfileImage();
-      if (picked) {
-        setCroppingImage(picked);
-      }
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'プロフィール画像の選択に失敗しました。',
-      );
-    } finally {
-      setIsPicking(false);
-    }
-  };
-
-  const handleCompleteCrop = async (cropRect: ProfileImageCropRect) => {
-    if (!croppingImage) {
-      return;
-    }
-    const source = croppingImage;
-    setIsCropping(true);
-    try {
-      const prepared = await profileImagePickerRepository.cropAndPrepareProfileImage(
-        source,
-        cropRect,
-      );
-      setCroppingImage(null);
-      const result = await uploadMutation.mutateAsync({
-        image: prepared,
-        previousImagePath: imagePath,
-        unpersistedPreviousImagePath: updateProfileRecord ? null : unpersistedSessionImagePath,
-        updateProfileRecord,
-      });
-      setLocalPreview({ imagePath: result.imagePath, uri: result.localPreviewUri });
-      onChangeImagePath(result.imagePath);
-      if (result.cleanupFailed) {
-        setNoticeMessage('画像を更新しました（古い画像の削除は一部スキップされました）。');
-      }
-    } catch (error) {
-      setCroppingImage(null);
-      setErrorMessage(
-        error instanceof Error ? error.message : 'プロフィール画像のアップロードに失敗しました。',
-      );
-    } finally {
-      setIsCropping(false);
-    }
-  };
-
-  const handleRemoveImage = async () => {
-    if (!imagePath) {
-      return;
-    }
-    setErrorMessage(null);
-    setNoticeMessage(null);
-
-    if (!updateProfileRecord) {
-      if (unpersistedSessionImagePath) {
-        try {
-          await removeMutation.mutateAsync({
-            unpersistedImagePath: unpersistedSessionImagePath,
-            updateProfileRecord: false,
-          });
-        } catch {
-          // 未保存候補の Storage 削除失敗でも画面上の選択解除は完了させる
-        }
-      }
-      setLocalPreview(null);
-      onChangeImagePath(null);
-      return;
-    }
-
-    try {
-      const result = await removeMutation.mutateAsync({
-        currentImagePath: imagePath,
-        updateProfileRecord: true,
-      });
-      setLocalPreview(null);
-      onChangeImagePath(null);
-      if (result.cleanupFailed) {
-        setNoticeMessage('画像の設定を解除しました（Storage 上のファイル削除に失敗しました）。');
-      }
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'プロフィール画像の削除に失敗しました。',
-      );
-    }
-  };
+export function ProfileImagePicker(props: ProfileImagePickerProps) {
+  const { imagePath } = props;
+  const {
+    localPreviewUri,
+    isBusy,
+    isPicking,
+    isUploading,
+    isRemoving,
+    errorMessage,
+    noticeMessage,
+    pickImage,
+    removeImage,
+    cropModal,
+  } = useProfileImagePicker(props);
 
   const hasImage = Boolean(imagePath);
 
   return (
     <View style={styles.container}>
-      <ProfileImage imagePath={imagePath} localUri={activeLocalPreviewUri} size={96} />
+      <ProfileImage imagePath={imagePath} localUri={localPreviewUri} size={96} />
 
       <View style={styles.buttons}>
         <Pressable
           accessibilityRole="button"
           disabled={isBusy}
-          onPress={() => void handlePickImage()}
+          onPress={() => void pickImage()}
           style={({ pressed }) => [
             styles.primaryButton,
             isBusy && styles.disabled,
@@ -162,7 +50,7 @@ export function ProfileImagePicker({
           <ThemedText type="smallBold" style={styles.primaryButtonText}>
             {isPicking
               ? '画像を選択中...'
-              : isCropping || uploadMutation.isPending
+              : isUploading
                 ? 'アップロード中...'
                 : hasImage
                   ? '画像を変更'
@@ -174,7 +62,7 @@ export function ProfileImagePicker({
           <Pressable
             accessibilityRole="button"
             disabled={isBusy}
-            onPress={() => void handleRemoveImage()}
+            onPress={() => void removeImage()}
             style={({ pressed }) => [
               styles.secondaryButton,
               isBusy && styles.disabled,
@@ -182,7 +70,7 @@ export function ProfileImagePicker({
             ]}
           >
             <ThemedText type="smallBold" style={styles.secondaryButtonText}>
-              {removeMutation.isPending ? '削除中...' : '画像を削除'}
+              {isRemoving ? '削除中...' : '画像を削除'}
             </ThemedText>
           </Pressable>
         )}
@@ -199,12 +87,7 @@ export function ProfileImagePicker({
         </ThemedText>
       )}
 
-      <ProfileImageCropModal
-        image={croppingImage}
-        isSubmitting={isCropping}
-        onCancel={() => setCroppingImage(null)}
-        onComplete={(cropRect) => void handleCompleteCrop(cropRect)}
-      />
+      <ProfileImageCropModal {...cropModal} />
     </View>
   );
 }
