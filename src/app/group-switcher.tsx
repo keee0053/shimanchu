@@ -1,6 +1,14 @@
 import { type Href, router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import type { Group } from '@/domain/entities/group';
 import { ThemedText } from '@/presentation/components/themed-text';
@@ -22,6 +30,14 @@ export default function GroupSwitcherSheet() {
   const myUserId = useAuthStore((s) => s.userId);
   const { groups, group: currentGroup, openGroup } = useCurrentGroup();
   const [menuOpen, setMenuOpen] = useState(false);
+  // 引っ張って更新したときだけくるくるを出す（開いたときの読み直しでは出さない）
+  const [refreshing, setRefreshing] = useState(false);
+
+  // コードで送った参加申請が承認されると、グループが増える。通知はないので、引っ張って読み直せるようにする（#186）
+  const handleRefresh = () => {
+    setRefreshing(true);
+    void groups.refetch().finally(() => setRefreshing(false));
+  };
 
   const handleSelect = (group: Group) => {
     openGroup(group.id);
@@ -97,7 +113,17 @@ export default function GroupSwitcherSheet() {
     // シート（formSheet）では、ScrollView をシートの中身のいちばん外側に置く
     <>
       <Stack.Screen options={{ contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface } }} />
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={PROFILE_UI_COLORS.accent}
+          />
+        }
+      >
         <View style={styles.topBar}>
           <Pressable
             accessibilityRole="button"
