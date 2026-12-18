@@ -1,18 +1,17 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 
 import { PLACE_ISLAND_TYPES } from '@/domain/entities/island';
-import type {
-  BackgroundLocationPermission,
-  GeofenceRepository,
-} from '@/domain/repositories/geofence-repository';
+import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
 
 import { GEOFENCE_TASK_NAME } from './constants';
 
-function toPermission(status: Location.PermissionStatus): BackgroundLocationPermission {
-  if (status === Location.PermissionStatus.GRANTED) return 'granted';
-  if (status === Location.PermissionStatus.DENIED) return 'denied';
-  return 'undetermined';
-}
+/**
+ * 「常に許可」の説明を出したことを覚えるキー。
+ * iOS は「使用中のみ」にした人の「常に許可」の状態を、アプリを起動し直すと「まだ決まっていない」と返す。
+ * OS の確認は一度しか出ないので、OS の状態だけで決めると、許可しても何も起きない説明を出し続けてしまう
+ */
+const BACKGROUND_PERMISSION_ASKED_KEY = 'shimanchu:background_location_asked_v1';
 
 async function stopIfStarted() {
   if (await Location.hasStartedGeofencingAsync(GEOFENCE_TASK_NAME)) {
@@ -21,12 +20,21 @@ async function stopIfStarted() {
 }
 
 export const expoGeofenceRepository: GeofenceRepository = {
-  async getBackgroundPermission() {
+  async shouldAskBackgroundPermission() {
     try {
+      if ((await AsyncStorage.getItem(BACKGROUND_PERMISSION_ASKED_KEY)) !== null) return false;
       const { status } = await Location.getBackgroundPermissionsAsync();
-      return toPermission(status);
+      return status === Location.PermissionStatus.UNDETERMINED;
     } catch {
-      return 'undetermined';
+      return false;
+    }
+  },
+
+  async markBackgroundPermissionAsked() {
+    try {
+      await AsyncStorage.setItem(BACKGROUND_PERMISSION_ASKED_KEY, new Date().toISOString());
+    } catch {
+      // 覚えられなくても、次に場所を保存したときにもう一度聞くだけ
     }
   },
 

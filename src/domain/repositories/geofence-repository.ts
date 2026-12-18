@@ -1,11 +1,14 @@
 import type { RegisteredPlaces } from '../entities/island';
 
-/** アプリを閉じていても使う位置情報（「常に許可」）の許可の状態 */
-export type BackgroundLocationPermission = 'granted' | 'denied' | 'undetermined';
-
 /** 家・学校の出入りを OS に見張ってもらう（ジオフェンス。#71） */
 export type GeofenceRepository = {
-  getBackgroundPermission(): Promise<BackgroundLocationPermission>;
+  /**
+   * 「常に許可」を求める説明を出してよいか。この端末でまだ聞いておらず、まだ決まっていないときだけ true。
+   * 説明を閉じられたときも聞いたことにする（場所を保存するたびに出さないため）
+   */
+  shouldAskBackgroundPermission(): Promise<boolean>;
+  /** 「常に許可」の説明を出したことを、この端末に覚える */
+  markBackgroundPermissionAsked(): Promise<void>;
   /** 「常に許可」を求める。先に「使用中のみ許可」も求める。許可されたら true */
   requestBackgroundPermission(): Promise<boolean>;
   /**

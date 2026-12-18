@@ -8,7 +8,7 @@ import { useAuthStore } from '@/presentation/stores/auth-store';
 /**
  * 家・学校を登録したあとに、アプリを閉じていても出入りを反映するための「常に許可」を求める（#71）。
  * - 先に理由を説明し、「許可する」を選んだときだけ OS の確認を出す
- * - まだ聞いていないときだけ聞く（一度断られたら、もう聞かない。設定アプリからは変えられる）
+ * - この端末でまだ聞いていないときだけ聞く（説明を閉じられた・断られたら、もう聞かない。設定アプリからは変えられる）
  * - 許可されたら、登録した家・学校の見張りを始める。断られても、アプリを開いている間はこれまでどおり動く
  */
 export function useAskBackgroundLocation() {
@@ -17,7 +17,8 @@ export function useAskBackgroundLocation() {
   return useCallback(async () => {
     // Web はジオフェンスを使えない
     if (Platform.OS === 'web' || !userId) return;
-    if ((await geofenceRepository.getBackgroundPermission()) !== 'undetermined') return;
+    if (!(await geofenceRepository.shouldAskBackgroundPermission())) return;
+    await geofenceRepository.markBackgroundPermissionAsked();
 
     confirmAction({
       title: 'アプリを閉じていても島に反映しますか？',
