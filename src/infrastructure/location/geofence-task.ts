@@ -7,7 +7,7 @@ import { findCurrentUserId } from '@/infrastructure/supabase/current-user';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
 
 import { GEOFENCE_TASK_NAME } from './constants';
-import { parseRegionIdentifier } from './expo-geofence-repository';
+import { isGeofencePaused, parseRegionIdentifier } from './expo-geofence-repository';
 
 type GeofenceTaskData = {
   eventType: Location.GeofencingEventType;
@@ -22,8 +22,9 @@ type GeofenceTaskData = {
 TaskManager.defineTask<GeofenceTaskData>(GEOFENCE_TASK_NAME, async ({ data, error }) => {
   if (error || !data) return;
   // アプリを開いている間は、アプリの判定（出るときに余裕を持たせている）に任せる。
-  // 両方で保存すると、範囲の境目で食い違ったときにあとから届いた方で島が変わってしまう
-  if (AppState.currentState === 'active') return;
+  // 両方で保存すると、範囲の境目で食い違ったときにあとから届いた方で島が変わってしまう。
+  // 見張りを止めている間（パスワードの再設定中など）も保存しない（新しいパスワードを決める前に、島が友達に見えないように #141）
+  if (AppState.currentState === 'active' || isGeofencePaused()) return;
   const region = parseRegionIdentifier(data.region.identifier);
   if (!region) return;
   const { place } = region;

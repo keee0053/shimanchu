@@ -67,6 +67,20 @@ function toRegions(userId: string, places: RegisteredPlaces): Location.LocationR
   });
 }
 
+/**
+ * 見張りを止めるよう頼まれてから、次に見張りを始めるまで true。
+ * 止めている間（パスワードの再設定中など）は、OS の見張りを止め終わる前・止められなかったときに知らせが届いても、
+ * タスクで島を保存しない（#141）
+ */
+let paused = false;
+// 止めるよう頼まれた回数。見張りを始める順番が来たときに変わっていたら、そのあとに止めるよう頼まれている
+let stopRequestCount = 0;
+
+/** 見張りを止めている間か（知らせを受け取るタスクで、島を保存してよいかを確かめる） */
+export function isGeofencePaused(): boolean {
+  return paused;
+}
+
 /** 見張る場所を比べるための文字列（同じ場所・半径なら同じになる） */
 function toRegionsKey(regions: readonly Location.LocationRegion[]): string {
   return JSON.stringify(
@@ -124,7 +138,11 @@ export const expoGeofenceRepository: GeofenceRepository = {
   },
 
   startMonitoring(userId, places) {
+    const seenStopRequestCount = stopRequestCount;
     return enqueue(async () => {
+      // 頼んだあとに止めるよう頼まれていたら、始めない（止めるまでの間に見張りが動かないように）
+      if (seenStopRequestCount !== stopRequestCount) return;
+      paused = false;
       try {
         const { granted } = await Location.getBackgroundPermissionsAsync();
         if (!granted) return;
@@ -154,6 +172,8 @@ export const expoGeofenceRepository: GeofenceRepository = {
   },
 
   stopMonitoring() {
+    stopRequestCount += 1;
+    paused = true;
     return enqueue(async () => {
       try {
         await stopIfStarted();
