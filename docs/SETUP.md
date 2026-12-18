@@ -771,6 +771,8 @@ npx expo run:android
 
 expo.dev のプロジェクトの **Environment variables** に `ANDROID_GOOGLE_MAPS_API_KEY` を登録する（`development`・`preview`・`production` の各環境、Visibility は **Sensitive** 以上）。登録後に `npx eas-cli@latest build --platform android --profile development` でビルドし直す。
 
+> 注意: `npx expo start` の開発サーバーは、手元の `.env.local` から `app.config.ts` を評価する。EAS の環境変数は手元に渡らないため、開発サーバーにつないで Android の地図を使うときは、手元の `.env.local` にも `ANDROID_GOOGLE_MAPS_API_KEY` を設定する（2 の手順）。
+
 ## トラブルシューティング
 
 ### `Cannot connect to the Docker daemon` と出る
