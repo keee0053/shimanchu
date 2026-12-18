@@ -17,6 +17,7 @@ import type { AvatarRepository } from '@/domain/repositories/avatar-repository';
 import type { FriendRepository } from '@/domain/repositories/friend-repository';
 import type { GroupIconStorageRepository } from '@/domain/repositories/group-icon-repository';
 import type { GroupInvitationRepository } from '@/domain/repositories/group-invitation-repository';
+import type { GroupJoinRequestRepository } from '@/domain/repositories/group-join-request-repository';
 import type { GroupRepository } from '@/domain/repositories/group-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
@@ -41,6 +42,7 @@ import { supabaseAvatarRepository } from '@/infrastructure/supabase/avatar-repos
 import { supabaseFriendRepository } from '@/infrastructure/supabase/friend-repository';
 import { supabaseGroupIconRepository } from '@/infrastructure/supabase/group-icon-repository';
 import { supabaseGroupInvitationRepository } from '@/infrastructure/supabase/group-invitation-repository';
+import { supabaseGroupJoinRequestRepository } from '@/infrastructure/supabase/group-join-request-repository';
 import { supabaseGroupRepository } from '@/infrastructure/supabase/group-repository';
 import { supabasePresenceRepository } from '@/infrastructure/supabase/presence-repository';
 import { supabasePresenceSettingsRepository } from '@/infrastructure/supabase/presence-settings-repository';
@@ -109,3 +111,5 @@ export const removeGroupIcon = createRemoveGroupIcon({
 export const friendRepository: FriendRepository = supabaseFriendRepository;
 export const groupInvitationRepository: GroupInvitationRepository =
   supabaseGroupInvitationRepository;
+export const groupJoinRequestRepository: GroupJoinRequestRepository =
+  supabaseGroupJoinRequestRepository;
