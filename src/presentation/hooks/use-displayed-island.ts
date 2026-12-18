@@ -3,7 +3,7 @@ import { useMyPresence } from '@/presentation/queries/presence';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 /**
- * 端末内の最新判定結果とサーバーの user_presence、および24時間未更新ルールから
+ * 端末内の最新判定結果とサーバーの user_presence、および1時間未更新ルールから
  * 画面に表示する現在の島と最終判定時刻を決定するフック
  */
 export function useDisplayedIsland() {

@@ -4,7 +4,7 @@ import { resolveDisplayedIsland } from './island';
 
 /**
  * メンバーを、画面に出す島ごとに分ける。
- * - 島は保存されている島と最終更新日時から決める（24時間以上更新がなければ漂流）
+ * - 島は保存されている島と最終更新日時から決める（1時間以上更新がなければ漂流）
  * - 島を見せてもらえていない人（presence が null）は、どの島にも入れない（#63）
  */
 export function groupMembersByIsland(

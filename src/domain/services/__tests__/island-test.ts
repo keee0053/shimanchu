@@ -130,13 +130,13 @@ describe('isDriftingByInactivity / resolveDisplayedIsland', () => {
   }>([
     {
       islandType: 'home',
-      elapsedMs: 24 * HOUR_MS - 1,
+      elapsedMs: HOUR_MS - 1,
       expectedDrifting: false,
       expectedDisplayed: 'home',
     },
     {
       islandType: 'home',
-      elapsedMs: 24 * HOUR_MS,
+      elapsedMs: HOUR_MS,
       expectedDrifting: true,
       expectedDisplayed: 'drifting',
     },

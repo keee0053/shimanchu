@@ -72,7 +72,7 @@ export function detectIsland(
 }
 
 /**
- * 最終更新日時（updated_at）から24時間以上経過して漂流扱いになるかを判定する
+ * 最終更新日時（updated_at）から1時間（DRIFTING_THRESHOLD_MS）以上経過して漂流扱いになるかを判定する
  */
 export function isDriftingByInactivity(updatedAt: string | Date, now: Date = new Date()): boolean {
   const updatedTime =

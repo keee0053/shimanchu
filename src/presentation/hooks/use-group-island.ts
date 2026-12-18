@@ -6,8 +6,8 @@ import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
 
 /**
- * 漂流（24時間以上更新がない）かを決める現在時刻を、画面を開いている間に進める間隔。
- * 開いたまま24時間を過ぎた人も、この間隔のうちに漂流に移す
+ * 漂流（1時間以上更新がない）かを決める現在時刻を、画面を開いている間に進める間隔。
+ * 開いたまま1時間を過ぎた人も、この間隔のうちに漂流に移す
  */
 const NOW_REFRESH_INTERVAL_MS = 60 * 1000;
 

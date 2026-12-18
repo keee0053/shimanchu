@@ -38,17 +38,17 @@ describe('groupMembersByIsland', () => {
   it.each<{ name: string; target: GroupMember; expectedIsland: IslandType | null }>([
     {
       name: '家にいる人は家の島',
-      target: member('a', { islandType: 'home', hoursAgo: 1 }),
+      target: member('a', { islandType: 'home', hoursAgo: 0.5 }),
       expectedIsland: 'home',
     },
     {
       name: '学校にいる人は学校の島',
-      target: member('a', { islandType: 'school', hoursAgo: 1 }),
+      target: member('a', { islandType: 'school', hoursAgo: 0.5 }),
       expectedIsland: 'school',
     },
     {
       name: '外出中の人は外出中の島',
-      target: member('a', { islandType: 'outside', hoursAgo: 1 }),
+      target: member('a', { islandType: 'outside', hoursAgo: 0.5 }),
       expectedIsland: 'outside',
     },
     {
@@ -57,13 +57,13 @@ describe('groupMembersByIsland', () => {
       expectedIsland: 'drifting',
     },
     {
-      name: '24時間以上更新がない人は、保存されている島にかかわらず漂流',
-      target: member('a', { islandType: 'home', hoursAgo: 24 }),
+      name: '1時間以上更新がない人は、保存されている島にかかわらず漂流',
+      target: member('a', { islandType: 'home', hoursAgo: 1 }),
       expectedIsland: 'drifting',
     },
     {
-      name: '更新が24時間より新しければ、保存されている島のまま',
-      target: member('a', { islandType: 'school', hoursAgo: 23.9 }),
+      name: '更新が1時間より新しければ、保存されている島のまま',
+      target: member('a', { islandType: 'school', hoursAgo: 0.9 }),
       expectedIsland: 'school',
     },
     {
