@@ -104,8 +104,8 @@ export function JoinByCodeForm() {
             autoCapitalize="characters"
             autoCorrect={false}
             returnKeyType="send"
-            // 送信キーで送っても、キーボードはここでは閉じない。送れたときだけ onSubmit で閉じ、
-            // 入力の確かめでエラーになったときは開いたままにして直せるようにする（#229）
+            // 送信キーで送っても、キーボードはここでは閉じない。申請を送った結果が出たときに onSubmit で閉じる。
+            // 入力の確かめのエラー・コードが違う・通信エラーのときは、直して送り直せるよう開いたままにする（#229）
             submitBehavior="submit"
             onSubmitEditing={() => void handleSubmit(onSubmit)()}
             value={value}
