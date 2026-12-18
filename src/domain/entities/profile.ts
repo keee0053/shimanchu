@@ -46,7 +46,7 @@ export type UserProfileView = {
   age: number | null;
   birthDateVisibility: BirthDateVisibility;
   gender: Gender;
-  /** 島を見せてもらえていない相手、または未保存のときは null（画面で欄を出さない #63） */
+  /** 島を見せてもらえていない相手、または未保存のときは null（画面では漂流として見せる #63） */
   presence: {
     islandType: IslandType;
     updatedAt: string;

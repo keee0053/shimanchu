@@ -1,4 +1,4 @@
-import { resolveDisplayedIsland } from '@/domain/services/island';
+import { resolveDisplayedPresence } from '@/domain/services/island';
 import { useUserProfile } from '@/presentation/queries/profiles';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -25,14 +25,16 @@ export function useUserProfileDisplay(userId: string | undefined) {
         }
       : serverPresence;
 
-  const displayedIsland = effectivePresence
-    ? resolveDisplayedIsland(effectivePresence.islandType, effectivePresence.updatedAt)
-    : null;
+  // 島を見せてもらえていない・まだ島を保存していない相手（presence が null）は漂流として見せる（#63）
+  const displayedIsland = query.data ? resolveDisplayedPresence(effectivePresence) : null;
+  // 漂流のときは最終更新を出さない（最終更新の有無で、共有を止めていることが分からないようにする #63）
+  const displayedUpdatedAt =
+    displayedIsland !== 'drifting' && effectivePresence ? effectivePresence.updatedAt : null;
 
   return {
     query,
     isMe,
-    effectivePresence,
     displayedIsland,
+    displayedUpdatedAt,
   };
 }

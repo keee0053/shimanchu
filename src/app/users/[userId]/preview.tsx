@@ -14,7 +14,7 @@ import { useUserProfileDisplay } from '@/presentation/hooks/use-user-profile-dis
  */
 export default function UserPreviewSheet() {
   const { userId } = useLocalSearchParams<{ userId?: string }>();
-  const { query, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
+  const { query, displayedIsland, displayedUpdatedAt } = useUserProfileDisplay(userId);
 
   const renderContent = () => {
     if (!userId || query.data === null) {
@@ -63,12 +63,14 @@ export default function UserPreviewSheet() {
           </View>
         </View>
 
-        {displayedIsland && effectivePresence && (
+        {displayedIsland && (
           <View style={styles.presenceBox}>
             <Text style={styles.presenceLabel}>{ISLAND_LABELS[displayedIsland].label}</Text>
-            <Text style={styles.secondaryText}>
-              {formatRelativeUpdatedAt(effectivePresence.updatedAt)}
-            </Text>
+            {displayedUpdatedAt && (
+              <Text style={styles.secondaryText}>
+                {formatRelativeUpdatedAt(displayedUpdatedAt)}
+              </Text>
+            )}
           </View>
         )}
 
