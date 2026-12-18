@@ -134,13 +134,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   paragraph: {
-    color: PROFILE_UI_COLORS.text,
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 14,
     lineHeight: 23,
     marginBottom: 10,
   },
   listItem: {
-    color: PROFILE_UI_COLORS.text,
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 14,
     lineHeight: 23,
     marginBottom: 8,
