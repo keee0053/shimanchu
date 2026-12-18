@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   errorBanner: {
-    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    backgroundColor: PROFILE_UI_COLORS.errorFill,
     borderColor: PROFILE_UI_COLORS.error,
   },
   bannerText: {

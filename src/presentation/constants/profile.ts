@@ -32,4 +32,6 @@ export const PROFILE_UI_COLORS = {
   text: '#000000',
   textSecondary: '#5C544B',
   error: '#DC2626',
+  /** エラーのバナーなどの薄い赤の背景 */
+  errorFill: 'rgba(220, 38, 38, 0.08)',
 } as const;
