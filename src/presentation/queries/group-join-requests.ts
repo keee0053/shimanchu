@@ -31,13 +31,13 @@ export function useRegenerateGroupInviteCode(groupId: string) {
 
 /**
  * グループに届いている参加申請（承認・却下の前）。
- * プッシュ通知はないので、画面を開いたときに読み直す（#186）
+ * プッシュ通知はないので、画面を開いたときに読み直す（#186）。
+ * 開いたときは古いデータとして読み直される。ホームはタブで画面が残るので、ホームに来たときに読み直す
  */
 export function usePendingJoinRequests(groupId: string) {
   return useQuery({
     queryKey: joinRequestKeys.pending(groupId),
     queryFn: () => groupJoinRequestRepository.findPendingForGroup(groupId),
-    refetchOnMount: 'always',
   });
 }
 

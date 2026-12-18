@@ -92,10 +92,11 @@ function GroupIslandHome({ group }: { group: Group }) {
     }, []),
   );
 
-  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）
+  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）。
+  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
   useFocusEffect(
     useCallback(() => {
-      void refetchJoinRequests();
+      void refetchJoinRequests({ cancelRefetch: false });
     }, [refetchJoinRequests]),
   );
 
