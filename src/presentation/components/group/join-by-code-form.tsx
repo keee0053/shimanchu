@@ -71,9 +71,6 @@ export function JoinByCodeForm() {
     // キーボードの送信キーからも送れるので、ここで止める（同じ申請を続けて送らないように）
     if (submittingRef.current) return;
     submittingRef.current = true;
-    // 結果のメッセージや申請中の一覧がキーボードに隠れないよう閉じる（#229）。
-    // 入力の確かめでエラーになったときはここまで来ないので、直せるように開いたままになる
-    Keyboard.dismiss();
     setResult(null);
     requestJoin.mutate(code, {
       onSettled: () => {
@@ -82,6 +79,9 @@ export function JoinByCodeForm() {
       onSuccess: (joinResult) => {
         setResult(resultMessage(joinResult));
         if (joinResult.status === 'requested') reset();
+        // 結果のメッセージや申請中の一覧がキーボードに隠れないよう閉じる（#229）。
+        // コードが違うときは直して送り直すので、入力の確かめのエラーと同じく開いたままにする
+        if (joinResult.status !== 'invalid_code') Keyboard.dismiss();
       },
       onError: () =>
         setError('root', {
