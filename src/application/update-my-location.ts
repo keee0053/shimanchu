@@ -1,4 +1,9 @@
-import type { Coordinates, IslandType, UserPresence } from '@/domain/entities/island';
+import type {
+  Coordinates,
+  IslandType,
+  PresenceSource,
+  UserPresence,
+} from '@/domain/entities/island';
 import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
@@ -23,6 +28,8 @@ export type UpdateMyLocationInput = {
 export type UpdateMyLocationResult = {
   islandType: IslandType;
   updatedAt: string;
+  /** 保存した更新元（#71）。漂流までの時間の判定に使う */
+  source: PresenceSource;
   presence: UserPresence | null;
 };
 
@@ -75,6 +82,7 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
       return {
         islandType,
         updatedAt: presence?.updatedAt ?? new Date().toISOString(),
+        source,
         presence,
       };
     });

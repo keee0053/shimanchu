@@ -22,6 +22,7 @@ export function useUserProfileDisplay(userId: string | undefined) {
       ? {
           islandType: latestEvaluation.islandType,
           updatedAt: latestEvaluation.updatedAt,
+          source: latestEvaluation.source,
         }
       : serverPresence;
 

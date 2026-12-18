@@ -40,8 +40,7 @@ export function useGroupIsland(groupId: string) {
             presence: {
               islandType: latestEvaluation.islandType,
               updatedAt: latestEvaluation.updatedAt,
-              // 端末の判定はアプリを開いている間のもの
-              source: 'app' as const,
+              source: latestEvaluation.source,
             },
           }
         : member,
