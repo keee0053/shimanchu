@@ -73,13 +73,17 @@ export default function ProfileEditScreen() {
     updateProfileRecord: true,
     onBusyChange: setIsImageBusy,
   });
-  // 選んだばかりの画像は端末内の画像を、それ以外はサーバーの画像を出す。読めなかったらアバターに戻す
-  const signedUrl = useProfileImageUrl(iconPicker.localPreviewUri ? null : imagePath).data ?? null;
+  // 選んだばかりの画像は端末内の画像を、それ以外はサーバーの画像を出す。読めなかったらそう出す
+  const signedUrlQuery = useProfileImageUrl(iconPicker.localPreviewUri ? null : imagePath);
+  const signedUrl = signedUrlQuery.data ?? null;
   const iconUri = iconPicker.localPreviewUri ?? signedUrl;
   const [failedIconUri, setFailedIconUri] = useState<string | null>(null);
   // 枠にアバターとアイコンのどちらを出すか。切り替えて、それぞれを編集する
   const [frameMode, setFrameMode] = useState<FrameMode>('avatar');
   const shownIconUri = iconUri && iconUri !== failedIconUri ? iconUri : null;
+  const iconLoadFailed =
+    Boolean(iconUri && iconUri === failedIconUri) ||
+    (!iconPicker.localPreviewUri && signedUrlQuery.isError);
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'error'>('idle');
 
@@ -276,7 +280,11 @@ export default function ProfileEditScreen() {
               />
             ) : (
               <ThemedText type="small" themeColor="textSecondary">
-                {imagePath ? '読込中' : 'アイコンは未設定です'}
+                {!imagePath
+                  ? 'アイコンは未設定です'
+                  : iconLoadFailed
+                    ? 'アイコンを読み込めませんでした'
+                    : '読込中'}
               </ThemedText>
             )}
             {/* 削除は枠の右上に重ねる（枠の下に置くと、アバター側とユーザーネームまでの余白が変わるため） */}
