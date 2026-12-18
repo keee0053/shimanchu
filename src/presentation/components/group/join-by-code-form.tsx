@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -52,6 +52,9 @@ function resultMessage(result: JoinByCodeResult): { text: string; ok: boolean } 
 export function JoinByCodeForm() {
   const requestJoin = useRequestJoinByCode();
   const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
+  // 送信キーとボタンをほぼ同時に押したときに2回送らないよう、送信中かを同期的に持つ
+  // （isPending は次の描画まで変わらず、handleSubmit は入力の確かめを待つので間に合わない）
+  const submittingRef = useRef(false);
   const {
     control,
     handleSubmit,
@@ -65,10 +68,14 @@ export function JoinByCodeForm() {
   });
 
   const onSubmit = ({ code }: GroupInviteCodeOutput) => {
-    // キーボードの送信キーからも送れるので、ここでも止める（同じ申請を続けて送らないように）
-    if (requestJoin.isPending) return;
+    // キーボードの送信キーからも送れるので、ここで止める（同じ申請を続けて送らないように）
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setResult(null);
     requestJoin.mutate(code, {
+      onSettled: () => {
+        submittingRef.current = false;
+      },
       onSuccess: (joinResult) => {
         setResult(resultMessage(joinResult));
         if (joinResult.status === 'requested') reset();
