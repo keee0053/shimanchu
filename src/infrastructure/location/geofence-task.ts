@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { AppState } from 'react-native';
 
 import { PLACE_ISLAND_TYPES, type PlaceIslandType } from '@/domain/entities/island';
 import { decideIslandFromGeofence } from '@/domain/services/island';
@@ -26,6 +27,9 @@ function toPlace(identifier: string | undefined): PlaceIslandType | null {
  */
 TaskManager.defineTask<GeofenceTaskData>(GEOFENCE_TASK_NAME, async ({ data, error }) => {
   if (error || !data) return;
+  // アプリを開いている間は、アプリの判定（出るときに余裕を持たせている）に任せる。
+  // 両方で保存すると、範囲の境目で食い違ったときにあとから届いた方で島が変わってしまう
+  if (AppState.currentState === 'active') return;
   const place = toPlace(data.region.identifier);
   if (!place) return;
   const type =

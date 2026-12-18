@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
 
 import { PLACE_ISLAND_TYPES } from '@/domain/entities/island';
 import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
@@ -22,6 +23,25 @@ function enqueue(operation: () => Promise<void>): Promise<void> {
   const next = operationQueue.then(operation, operation);
   operationQueue = next.catch(() => undefined);
   return next;
+}
+
+/** 見張る場所を比べるための文字列（同じ場所・半径なら同じになる） */
+function toRegionsKey(regions: readonly Location.LocationRegion[]): string {
+  return JSON.stringify(
+    regions.map((r) => [r.identifier ?? null, r.latitude, r.longitude, r.radius]),
+  );
+}
+
+/**
+ * 今と同じ場所をすでに見張っているか。
+ * 見張りを登録し直すと、iOS は今いるかどうかを「入った・出た」として送り直すので、変わっていなければ登録し直さない
+ */
+async function isAlreadyMonitoring(regions: Location.LocationRegion[]): Promise<boolean> {
+  if (!(await Location.hasStartedGeofencingAsync(GEOFENCE_TASK_NAME))) return false;
+  const options = await TaskManager.getTaskOptionsAsync<{ regions?: Location.LocationRegion[] }>(
+    GEOFENCE_TASK_NAME,
+  );
+  return toRegionsKey(options?.regions ?? []) === toRegionsKey(regions);
 }
 
 async function stopIfStarted() {
@@ -86,6 +106,7 @@ export const expoGeofenceRepository: GeofenceRepository = {
           await stopIfStarted();
           return;
         }
+        if (await isAlreadyMonitoring(regions)) return;
         // 同じタスク名で呼び直すと、見張る場所が置き換わる
         await Location.startGeofencingAsync(GEOFENCE_TASK_NAME, regions);
       } catch {
