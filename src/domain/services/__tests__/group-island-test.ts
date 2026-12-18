@@ -13,9 +13,10 @@ const HOUR_MS = 60 * 60 * 1000;
 
 function member(
   userId: string,
+  // 既定は、漂流になる1時間より新しい更新（家の島にいる人）
   presence: { islandType: IslandType; hoursAgo: number } | null = {
     islandType: 'home',
-    hoursAgo: 1,
+    hoursAgo: 0.5,
   },
 ): GroupMember {
   return {
