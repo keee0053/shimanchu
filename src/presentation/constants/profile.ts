@@ -21,9 +21,10 @@ export const PROFILE_UI_COLORS = {
   card: '#D9D9D9',
   field: '#F4D5A6',
   border: 'rgba(92, 84, 75, 0.22)',
-  accent: '#37B1BB',
+  /** 白い文字（onAccent）を載せても読みやすい濃さ（コントラスト比 約4.6:1。#238） */
+  accent: '#24808A',
   accentSoft: '#A9D9D7',
-  accentFill: 'rgba(55, 177, 187, 0.18)',
+  accentFill: 'rgba(36, 128, 138, 0.18)',
   accentMutedText: '#2A8D97',
   onAccent: '#FFFFFF',
   primary: '#EF8A6F',
