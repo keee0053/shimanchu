@@ -25,7 +25,8 @@ export const PROFILE_UI_COLORS = {
   accent: '#24808A',
   accentSoft: '#A9D9D7',
   accentFill: 'rgba(36, 128, 138, 0.18)',
-  accentMutedText: '#2A8D97',
+  /** 青緑の文字。accent より濃くし、クリーム色・薄い青緑の背景の上でも読みやすくする（#243） */
+  accentMutedText: '#1A646B',
   onAccent: '#FFFFFF',
   primary: '#EF8A6F',
   primaryFill: 'rgba(239, 138, 111, 0.2)',
