@@ -39,7 +39,9 @@ export type JoinByCodeResult =
   /** もうそのグループに申請している */
   | { status: 'already_requested'; groupName: string }
   /** コードの間違いが続いたので、しばらく送れない */
-  | { status: 'rate_limited' };
+  | { status: 'rate_limited' }
+  /** 自分がアカウントの削除を申し込んでいる */
+  | { status: 'account_deletion_requested' };
 
 /** 参加申請の操作が、申請やグループの状態のせいでできなかったとき */
 export type GroupJoinRequestFailure =

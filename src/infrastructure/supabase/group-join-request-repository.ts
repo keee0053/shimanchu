@@ -81,6 +81,9 @@ export const supabaseGroupJoinRequestRepository: GroupJoinRequestRepository = {
     const { data, error } = await supabase
       .rpc('request_to_join_group_by_code', { p_code: code })
       .single();
+    if (error?.message === 'account deletion requested') {
+      return { status: 'account_deletion_requested' };
+    }
     if (error) throw error;
 
     // コードが違うとき・回数の上限のときは、グループの名前は null で返る

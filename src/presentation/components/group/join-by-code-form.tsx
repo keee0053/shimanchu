@@ -35,6 +35,11 @@ function resultMessage(result: JoinByCodeResult): { text: string; ok: boolean } 
         text: 'このコードの島は見つかりませんでした。コードが合っているか、作り直されていないか確認してください。',
         ok: false,
       };
+    case 'account_deletion_requested':
+      return {
+        text: 'アカウントの削除を申し込んでいるため、参加申請を送れません。',
+        ok: false,
+      };
     case 'rate_limited':
       return {
         text: 'コードの間違いが続いたため、しばらく送れません。1時間ほどたってからお試しください。',
