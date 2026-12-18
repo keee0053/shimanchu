@@ -5,6 +5,7 @@ import { groupJoinRequestRepository } from '@/container';
 import { groupKeys } from './groups';
 
 const joinRequestKeys = {
+  mine: () => ['groupJoinRequests', 'mine'] as const,
   inviteCode: (groupId: string) => ['groupJoinRequests', groupId, 'inviteCode'] as const,
   pending: (groupId: string) => ['groupJoinRequests', groupId, 'pending'] as const,
 };
@@ -61,5 +62,44 @@ export function useRejectJoinRequest(groupId: string) {
   return useMutation({
     mutationFn: (requestId: string) => groupJoinRequestRepository.reject(requestId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.pending(groupId) }),
+  });
+}
+
+/** 自分が送っている参加申請（承認・却下の前）。承認されたかどうかは、画面を開いたときに読み直して分かる */
+export function useMyJoinRequests() {
+  return useQuery({
+    queryKey: joinRequestKeys.mine(),
+    queryFn: () => groupJoinRequestRepository.findMine(),
+  });
+}
+
+/** 招待コードで参加申請を送る。コードは groupInviteCodeSchema で整えてから渡す */
+export function useRequestJoinByCode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => groupJoinRequestRepository.requestByCode(code),
+    onSettled: (result) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+        // 「もう参加している」なら、前に読んだグループの一覧にまだないことがある（申請が承認されたあとなど）
+        result?.status === 'already_member' &&
+          queryClient.invalidateQueries({ queryKey: groupKeys.mine() }),
+      ]),
+  });
+}
+
+/**
+ * 自分が送った参加申請を取り消す。
+ * 取り消す前に承認されていると参加していることがあるので、グループの一覧も読み直す
+ */
+export function useCancelJoinRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (requestId: string) => groupJoinRequestRepository.cancel(requestId),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+        queryClient.invalidateQueries({ queryKey: groupKeys.mine() }),
+      ]),
   });
 }
