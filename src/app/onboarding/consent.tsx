@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
 export default function ConsentScreen() {
@@ -28,9 +29,17 @@ export default function ConsentScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <Stack.Screen
+        options={{
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+        }}
+      />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>はじめる前に</Text>
           <Text style={styles.title}>しまんちゅへようこそ</Text>
           <Text style={styles.subtitle}>安心してご利用いただくため、内容をご確認ください。</Text>
         </View>
@@ -108,7 +117,6 @@ export default function ConsentScreen() {
           accessibilityState={{ disabled: !canContinue }}
         >
           <Text style={styles.continueButtonText}>同意する</Text>
-          <Text style={styles.buttonArrow}>→</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -142,7 +150,7 @@ function CheckboxRow({ checked, disabled = false, onPress, label }: CheckboxRowP
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F5F7F8',
+    backgroundColor: PROFILE_UI_COLORS.surface,
   },
   container: {
     flexGrow: 1,
@@ -154,28 +162,28 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   eyebrow: {
-    color: '#198D83',
+    color: PROFILE_UI_COLORS.accentMutedText,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.3,
     marginBottom: 10,
   },
   title: {
-    color: '#193833',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 27,
     fontWeight: '700',
     letterSpacing: 0.2,
     marginBottom: 8,
   },
   subtitle: {
-    color: '#687974',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 14,
     lineHeight: 22,
   },
   infoCard: {
     alignItems: 'flex-start',
-    backgroundColor: '#E9F3F0',
-    borderColor: '#D8EAE5',
+    backgroundColor: PROFILE_UI_COLORS.accentFill,
+    borderColor: PROFILE_UI_COLORS.accentSoft,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: 'row',
@@ -184,7 +192,7 @@ const styles = StyleSheet.create({
   },
   infoIcon: {
     alignItems: 'center',
-    backgroundColor: '#D3EAE4',
+    backgroundColor: PROFILE_UI_COLORS.accentSoft,
     borderRadius: 20,
     height: 28,
     justifyContent: 'center',
@@ -192,7 +200,7 @@ const styles = StyleSheet.create({
     width: 28,
   },
   infoIconText: {
-    color: '#19796F',
+    color: PROFILE_UI_COLORS.accentMutedText,
     fontSize: 15,
     fontWeight: '700',
   },
@@ -200,19 +208,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardTitle: {
-    color: '#23544B',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 15,
     fontWeight: '700',
     marginBottom: 6,
   },
   cardText: {
-    color: '#49635D',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 20,
   },
   policySection: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E8ECEA',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderColor: PROFILE_UI_COLORS.border,
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 22,
@@ -220,13 +228,13 @@ const styles = StyleSheet.create({
     paddingTop: 16,
   },
   sectionEyebrow: {
-    color: '#84918D',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 1.3,
   },
   sectionTitle: {
-    color: '#243A35',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 17,
     fontWeight: '700',
     marginBottom: 10,
@@ -234,14 +242,14 @@ const styles = StyleSheet.create({
   },
   policyLink: {
     alignItems: 'center',
-    borderTopColor: '#EEF1F0',
+    borderTopColor: PROFILE_UI_COLORS.border,
     borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     minHeight: 54,
   },
   linkIcon: {
     alignItems: 'center',
-    backgroundColor: '#EDF4FC',
+    backgroundColor: PROFILE_UI_COLORS.accentFill,
     borderRadius: 9,
     height: 30,
     justifyContent: 'center',
@@ -249,35 +257,35 @@ const styles = StyleSheet.create({
     width: 30,
   },
   linkIconText: {
-    color: '#4479AE',
+    color: PROFILE_UI_COLORS.accentMutedText,
     fontSize: 13,
     fontWeight: '700',
   },
   privacyIcon: {
-    backgroundColor: '#F2EFF9',
+    backgroundColor: PROFILE_UI_COLORS.primaryFill,
   },
   privacyIconText: {
-    color: '#7663A2',
+    color: PROFILE_UI_COLORS.primary,
   },
   policyLinkText: {
-    color: '#2D5149',
+    color: PROFILE_UI_COLORS.accent,
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
   },
   arrow: {
-    color: '#7F928C',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 17,
   },
   linkCaption: {
-    color: '#98A39F',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 11,
     paddingBottom: 14,
     paddingTop: 4,
   },
   confirmations: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E8ECEA',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderColor: PROFILE_UI_COLORS.border,
     borderRadius: 16,
     borderWidth: 1,
     marginBottom: 20,
@@ -290,12 +298,12 @@ const styles = StyleSheet.create({
     minHeight: 54,
   },
   checkboxDivider: {
-    backgroundColor: '#EEF1F0',
+    backgroundColor: PROFILE_UI_COLORS.border,
     height: StyleSheet.hairlineWidth,
   },
   checkbox: {
     alignItems: 'center',
-    borderColor: '#AFBCB7',
+    borderColor: PROFILE_UI_COLORS.textSecondary,
     borderRadius: 6,
     borderWidth: 1.5,
     height: 23,
@@ -304,17 +312,17 @@ const styles = StyleSheet.create({
     width: 23,
   },
   checkboxChecked: {
-    backgroundColor: '#198D83',
-    borderColor: '#198D83',
+    backgroundColor: PROFILE_UI_COLORS.accent,
+    borderColor: PROFILE_UI_COLORS.accent,
   },
   checkmark: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
     fontSize: 15,
     fontWeight: '700',
     lineHeight: 18,
   },
   checkboxText: {
-    color: '#344A44',
+    color: PROFILE_UI_COLORS.text,
     flex: 1,
     fontSize: 13,
     fontWeight: '500',
@@ -322,25 +330,25 @@ const styles = StyleSheet.create({
   },
   continueButton: {
     alignItems: 'center',
-    backgroundColor: '#198D83',
+    backgroundColor: PROFILE_UI_COLORS.accent,
     borderRadius: 14,
     flexDirection: 'row',
     justifyContent: 'center',
     minHeight: 54,
   },
   buttonDisabled: {
-    backgroundColor: '#B9C8C4',
+    opacity: 0.45,
   },
   buttonPressed: {
-    backgroundColor: '#14766E',
+    opacity: 0.75,
   },
   continueButtonText: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
     fontSize: 15,
     fontWeight: '700',
   },
   buttonArrow: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
     fontSize: 18,
     marginLeft: 8,
   },
