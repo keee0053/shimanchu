@@ -22,6 +22,7 @@ import {
   MapPinOutlineIcon,
   UserPlusOutlineIcon,
 } from '@/presentation/components/island/island-illustration';
+import { CountBadge } from '@/presentation/components/ui/count-badge';
 import { IslandMembersCard } from '@/presentation/components/island/island-members-card';
 import { OceanBackdrop } from '@/presentation/components/island/ocean-backdrop';
 import { StateMessage } from '@/presentation/components/state-message';
@@ -32,6 +33,7 @@ import { BottomTabInset } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
+import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -82,6 +84,17 @@ function GroupIslandHome({ group }: { group: Group }) {
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   // タブは離れても画面が残り、スクロール位置も残る。ホームに来たときは一番上から見せる
+  // 届いている招待はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#212）。
+  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
+  const invitations = useReceivedInvitations();
+  const invitationCount = invitations.data?.length ?? 0;
+  const refetchInvitations = invitations.refetch;
+  useFocusEffect(
+    useCallback(() => {
+      void refetchInvitations({ cancelRefetch: false });
+    }, [refetchInvitations]),
+  );
+
   useFocusEffect(
     useCallback(() => {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -150,7 +163,11 @@ function GroupIslandHome({ group }: { group: Group }) {
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${group.name}、グループを切り替える`}
+            accessibilityLabel={
+              invitationCount > 0
+                ? `${group.name}、グループを切り替える、届いている招待${invitationCount}件`
+                : `${group.name}、グループを切り替える`
+            }
             onPress={() => router.push('/group-switcher')}
             style={({ pressed }) => [styles.groupPill, pressed && styles.pressed]}
           >
@@ -158,6 +175,7 @@ function GroupIslandHome({ group }: { group: Group }) {
             <Text numberOfLines={1} style={styles.groupNameText}>
               {group.name}
             </Text>
+            <CountBadge count={invitationCount} />
           </Pressable>
 
           <Pressable

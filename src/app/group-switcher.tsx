@@ -12,7 +12,9 @@ import {
 } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
+import { CountBadge } from '@/presentation/components/ui/count-badge';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
+import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
@@ -22,6 +24,8 @@ export default function GroupSwitcherSheet() {
   const myUserId = useAuthStore((s) => s.userId);
   const { groups, group: currentGroup, openGroup } = useCurrentGroup();
   const [menuOpen, setMenuOpen] = useState(false);
+  const invitations = useReceivedInvitations();
+  const invitationCount = invitations.data?.length ?? 0;
 
   const handleSelect = (group: Group) => {
     openGroup(group.id);
@@ -141,12 +145,15 @@ export default function GroupSwitcherSheet() {
         <View style={styles.fabRow}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="島を追加"
+            accessibilityLabel={
+              invitationCount > 0 ? `島を追加、届いている招待${invitationCount}件` : '島を追加'
+            }
             hitSlop={Spacing.two}
             onPress={() => setMenuOpen(true)}
             style={({ pressed }) => [styles.fabButton, pressed && styles.pressed]}
           >
             <PlusIcon color={PROFILE_UI_COLORS.text} />
+            <CountBadge count={invitationCount} />
           </Pressable>
         </View>
       </ScrollView>
@@ -178,7 +185,11 @@ export default function GroupSwitcherSheet() {
               onPress={() => openGroupAdd('invitations')}
               style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
             >
-              <ThemedText style={styles.menuItemText}>コードで参加</ThemedText>
+              <ThemedText style={styles.menuItemText}>
+                {invitationCount > 0
+                  ? `コード・招待で参加（${invitationCount}件）`
+                  : 'コード・招待で参加'}
+              </ThemedText>
             </Pressable>
           </View>
         </View>

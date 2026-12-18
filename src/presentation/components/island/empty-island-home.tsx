@@ -5,18 +5,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { ThemedText } from '@/presentation/components/themed-text';
+import { CountBadge } from '@/presentation/components/ui/count-badge';
 import { GearIcon, PersonIcon } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
+import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
  * まだどの島（グループ）にも参加していないときのホーム画面。
- * 「島を追加」を押すと「島を作成」「コードで参加」のメニューを開く
+ * 「島を追加」を押すと「島を作成」「コード・招待で参加」のメニューを開く
  */
 export function EmptyIslandHome() {
   const myUserId = useAuthStore((s) => s.userId);
   const [menuOpen, setMenuOpen] = useState(false);
+  // グループがないときは、届いた招待から参加することが多いので、件数を出して気づけるようにする（#212）
+  const invitations = useReceivedInvitations();
+  const invitationCount = invitations.data?.length ?? 0;
 
   const openProfile = () => {
     if (!myUserId) return;
@@ -61,12 +66,15 @@ export function EmptyIslandHome() {
         <View style={styles.body}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="島を追加"
+            accessibilityLabel={
+              invitationCount > 0 ? `島を追加、届いている招待${invitationCount}件` : '島を追加'
+            }
             onPress={() => setMenuOpen(true)}
             style={({ pressed }) => [styles.addIslandButton, pressed && styles.pressed]}
           >
             <PalmTreeIcon color={PROFILE_UI_COLORS.text} />
             <ThemedText style={styles.addIslandText}>島を追加</ThemedText>
+            <CountBadge count={invitationCount} />
           </Pressable>
         </View>
       </SafeAreaView>
@@ -99,7 +107,11 @@ export function EmptyIslandHome() {
               onPress={() => openGroupAdd('invitations')}
               style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
             >
-              <ThemedText style={styles.menuItemText}>コードで参加</ThemedText>
+              <ThemedText style={styles.menuItemText}>
+                {invitationCount > 0
+                  ? `コード・招待で参加（${invitationCount}件）`
+                  : 'コード・招待で参加'}
+              </ThemedText>
             </Pressable>
           </View>
         </View>
