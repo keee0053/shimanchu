@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GroupInviteCodeCard } from '@/presentation/components/group/group-invite-code-card';
-import { GroupJoinRequestList } from '@/presentation/components/group/group-join-request-list';
+import { GroupJoinRequestSection } from '@/presentation/components/group/group-join-request-list';
 import { GroupMemberList } from '@/presentation/components/group/group-member-list';
 import { GroupNameForm } from '@/presentation/components/group/group-name-form';
 import { InviteCandidates } from '@/presentation/components/group/invite-candidates';
@@ -15,7 +15,6 @@ import {
   PencilSmallIcon,
 } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
-import { usePendingJoinRequests } from '@/presentation/queries/group-join-requests';
 import { useGroupMembers, useMyGroups } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
@@ -28,7 +27,6 @@ export default function GroupManageScreen() {
   const myUserId = useAuthStore((s) => s.userId);
   const groups = useMyGroups();
   const members = useGroupMembers(groupId);
-  const joinRequests = usePendingJoinRequests(groupId);
   const [showInviteCandidates, setShowInviteCandidates] = useState(false);
 
   const header = (
@@ -133,15 +131,7 @@ export default function GroupManageScreen() {
           </View>
 
           {/* 参加申請（届いているときだけ出す） */}
-          {joinRequests.data && joinRequests.data.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionTitle}>参加申請</Text>
-                <Text style={styles.sectionCount}>{joinRequests.data.length}件</Text>
-              </View>
-              <GroupJoinRequestList groupId={groupId} requests={joinRequests.data} />
-            </View>
-          )}
+          <GroupJoinRequestSection groupId={groupId} />
 
           {/* 招待コード */}
           <View style={styles.section}>

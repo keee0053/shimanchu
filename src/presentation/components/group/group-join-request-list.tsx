@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type {
   GroupJoinRequest,
@@ -10,13 +10,9 @@ import { PersonRow, RowActionButton } from '@/presentation/components/friend/per
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import {
   useApproveJoinRequest,
+  usePendingJoinRequests,
   useRejectJoinRequest,
 } from '@/presentation/queries/group-join-requests';
-
-type GroupJoinRequestListProps = {
-  groupId: string;
-  requests: GroupJoinRequest[];
-};
 
 const FAILURE_MESSAGE = {
   join_request_not_found:
@@ -27,8 +23,13 @@ const FAILURE_MESSAGE = {
 
 const NETWORK_ERROR_MESSAGE = '通信状況を確認して、もう一度お試しください。';
 
-/** グループに届いている参加申請の一覧（#186）。メンバーなら誰でも承認・却下できる */
-export function GroupJoinRequestList({ groupId, requests }: GroupJoinRequestListProps) {
+/**
+ * グループ管理の「参加申請」の欄（#186）。メンバーなら誰でも承認・却下できる。
+ * 申請がないときは欄を出さない。ただし最後の1件を扱ったあとのメッセージは、一覧が空になっても残す
+ */
+export function GroupJoinRequestSection({ groupId }: { groupId: string }) {
+  const joinRequests = usePendingJoinRequests(groupId);
+  const requests = joinRequests.data ?? [];
   const approve = useApproveJoinRequest(groupId);
   const reject = useRejectJoinRequest(groupId);
   const [message, setMessage] = useState<string | null>(null);
@@ -54,38 +55,66 @@ export function GroupJoinRequestList({ groupId, requests }: GroupJoinRequestList
     });
   };
 
+  if (requests.length === 0 && !message) return null;
+
   return (
-    <View style={styles.card}>
-      {requests.map((request, index) => (
-        <View key={request.id}>
-          {index > 0 && <View style={styles.divider} />}
-          <PersonRow
-            displayName={request.displayName}
-            avatarConfig={request.avatarConfig}
-            subtitle={`@${request.publicId}`}
-          >
-            <RowActionButton
-              label="却下"
-              accessibilityLabel={`${request.displayName}の参加申請を却下`}
-              onPress={() => handleReject(request)}
-              disabled={busy}
-            />
-            <RowActionButton
-              label="承認"
-              accessibilityLabel={`${request.displayName}の参加申請を承認`}
-              onPress={() => handleApprove(request)}
-              primary
-              disabled={busy}
-            />
-          </PersonRow>
+    <View style={styles.section}>
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>参加申請</Text>
+        <Text style={styles.count}>{requests.length}件</Text>
+      </View>
+      {requests.length > 0 && (
+        <View style={styles.card}>
+          {requests.map((request, index) => (
+            <View key={request.id}>
+              {index > 0 && <View style={styles.divider} />}
+              <PersonRow
+                displayName={request.displayName}
+                avatarConfig={request.avatarConfig}
+                subtitle={`@${request.publicId}`}
+              >
+                <RowActionButton
+                  label="却下"
+                  accessibilityLabel={`${request.displayName}の参加申請を却下`}
+                  onPress={() => handleReject(request)}
+                  disabled={busy}
+                />
+                <RowActionButton
+                  label="承認"
+                  accessibilityLabel={`${request.displayName}の参加申請を承認`}
+                  onPress={() => handleApprove(request)}
+                  primary
+                  disabled={busy}
+                />
+              </PersonRow>
+            </View>
+          ))}
         </View>
-      ))}
+      )}
       {message && <FormErrorText message={message} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // 見出しは manage.tsx のほかの欄（section・sectionHeaderRow・sectionTitle・sectionCount）と同じ見た目にする
+  section: {
+    gap: 10,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.text,
+  },
+  count: {
+    fontSize: 14,
+    color: PROFILE_UI_COLORS.text,
+  },
   card: {
     backgroundColor: PROFILE_UI_COLORS.surfaceCard,
     borderRadius: 20,
