@@ -66,14 +66,19 @@ const DRIFTING_BOB_PX = 2.2;
  */
 function useShouldAnimateOcean(isFocused: boolean) {
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
-  const [reduceMotion, setReduceMotion] = useState(false);
+  // 初期取得が終わるまでは安全側（アニメーション停止）にしておく
+  const [reduceMotion, setReduceMotion] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
-      if (!cancelled) setReduceMotion(enabled);
+    let changedSinceQuery = false;
+    const motionSub = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      changedSinceQuery = true;
+      setReduceMotion(enabled);
     });
-    const motionSub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (!cancelled && !changedSinceQuery) setReduceMotion(enabled);
+    });
     const appSub = AppState.addEventListener('change', (nextState) => {
       setAppActive(nextState === 'active');
     });
