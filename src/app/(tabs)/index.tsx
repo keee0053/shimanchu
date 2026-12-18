@@ -32,8 +32,8 @@ import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { BottomTabInset } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
+import { useReceivedInvitationCount } from '@/presentation/hooks/use-received-invitation-count';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
-import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -83,18 +83,9 @@ function GroupIslandHome({ group }: { group: Group }) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
-  // タブは離れても画面が残り、スクロール位置も残る。ホームに来たときは一番上から見せる
-  // 届いている招待はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#212）。
-  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
-  const invitations = useReceivedInvitations();
-  const invitationCount = invitations.data?.length ?? 0;
-  const refetchInvitations = invitations.refetch;
-  useFocusEffect(
-    useCallback(() => {
-      void refetchInvitations({ cancelRefetch: false });
-    }, [refetchInvitations]),
-  );
+  const invitationCount = useReceivedInvitationCount();
 
+  // タブは離れても画面が残り、スクロール位置も残る。ホームに来たときは一番上から見せる
   useFocusEffect(
     useCallback(() => {
       scrollRef.current?.scrollTo({ y: 0, animated: false });

@@ -9,7 +9,7 @@ import { CountBadge } from '@/presentation/components/ui/count-badge';
 import { GearIcon, PersonIcon } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
+import { useReceivedInvitationCount } from '@/presentation/hooks/use-received-invitation-count';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
@@ -20,8 +20,7 @@ export function EmptyIslandHome() {
   const myUserId = useAuthStore((s) => s.userId);
   const [menuOpen, setMenuOpen] = useState(false);
   // グループがないときは、届いた招待から参加することが多いので、件数を出して気づけるようにする（#212）
-  const invitations = useReceivedInvitations();
-  const invitationCount = invitations.data?.length ?? 0;
+  const invitationCount = useReceivedInvitationCount();
 
   const openProfile = () => {
     if (!myUserId) return;
