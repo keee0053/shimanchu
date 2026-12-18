@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   draftTitle: {
-    color: PROFILE_UI_COLORS.text,
+    color: PROFILE_UI_COLORS.primary,
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 5,
