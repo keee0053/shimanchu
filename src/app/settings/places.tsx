@@ -7,6 +7,7 @@ import type { Coordinates, PlaceIslandType } from '@/domain/entities/island';
 import { CurrentIslandCard } from '@/presentation/components/location/current-island-card';
 import { NoticeBox } from '@/presentation/components/location/notice-box';
 import { PlaceMapPicker } from '@/presentation/components/location/place-map-picker';
+import { isPlaceMapEnabled } from '@/presentation/components/location/place-map-support';
 import { PlaceRadiusSelector } from '@/presentation/components/location/place-radius-selector';
 import { PlaceTypeTabs } from '@/presentation/components/location/place-type-tabs';
 import { ThemedText } from '@/presentation/components/themed-text';
@@ -57,9 +58,12 @@ export default function PlacesSettingsScreen() {
 
   const isAndroid = Platform.OS === 'android';
   const isWeb = Platform.OS === 'web';
+  const canUseMap = isPlaceMapEnabled();
+  const shouldSaveCurrentPositionDirectly = isAndroid && !canUseMap;
   const isFetchingCurrentPosition =
-    currentPositionMutation.isPending || (isAndroid && savePlaceMutation.isPending);
-  const gpsButtonLabel = isAndroid
+    currentPositionMutation.isPending ||
+    (shouldSaveCurrentPositionDirectly && savePlaceMutation.isPending);
+  const gpsButtonLabel = shouldSaveCurrentPositionDirectly
     ? isFetchingCurrentPosition
       ? '登録中…'
       : '現在地を登録'
@@ -118,7 +122,7 @@ export default function PlacesSettingsScreen() {
       return;
     }
 
-    if (isAndroid) {
+    if (shouldSaveCurrentPositionDirectly) {
       try {
         const { evaluation, syncFailed } = await savePlaceMutation.mutateAsync({
           type: targetType,
