@@ -57,7 +57,11 @@ const MAX_AVATAR_SIZE = 18;
 const LANDS: readonly LandIslandType[] = ['home', 'school', 'outside'];
 const BUBBLE_WIDTH = 128;
 const BUBBLE_HEIGHT = 60;
+const BUBBLE_RADIUS = 24;
+const POINTER_WIDTH = 18;
 const POINTER_HEIGHT = 10;
+// 隣の島のアバターと重ならないよう、吹き出しを外側へ寄せる比率（0: 島中心が端寄り / 0.5: 完全中央）
+const BUBBLE_OUTWARD_ANCHOR_RATIO = 0.2;
 const OVERFLOW_BADGE_HALF_WIDTH = 20;
 const DRIFTING_BOB_PX = 2.2;
 
@@ -246,9 +250,19 @@ export function GroupIslandScene({
                 ISLAND_SLOTS.length,
               );
 
-              // 吹き出しを島の木・家の上にきれいに配置する
-              const bubbleLeft = clamp(cx - BUBBLE_WIDTH / 2, 12, width - BUBBLE_WIDTH - 12);
-              const bubbleTop = Math.max(4, cy - ry - topPadding - BUBBLE_HEIGHT + 12);
+              // 隣の島のアバターと重ならないよう、吹き出しは島の配置側（学校は左、家・外出中は右）へ少し寄せて配置する（#222）。
+              // 三角のしっぽは常に島の中央を指すように角丸の内側で位置を調整する
+              const bubbleAnchor =
+                type === 'school'
+                  ? cx - BUBBLE_WIDTH * (1 - BUBBLE_OUTWARD_ANCHOR_RATIO)
+                  : cx - BUBBLE_WIDTH * BUBBLE_OUTWARD_ANCHOR_RATIO;
+              const bubbleLeft = clamp(bubbleAnchor, 12, width - BUBBLE_WIDTH - 12);
+              const bubbleTop = Math.max(4, cy - ry - topPadding - BUBBLE_HEIGHT + 4);
+              const pointerLeft = clamp(
+                cx - bubbleLeft - POINTER_WIDTH / 2,
+                BUBBLE_RADIUS,
+                BUBBLE_WIDTH - BUBBLE_RADIUS - POINTER_WIDTH,
+              );
 
               return (
                 <View key={type} style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -280,10 +294,10 @@ export function GroupIslandScene({
                       </View>
                     </View>
                     <Svg
-                      width={18}
+                      width={POINTER_WIDTH}
                       height={POINTER_HEIGHT}
                       viewBox="0 0 18 10"
-                      style={styles.bubblePointer}
+                      style={[styles.bubblePointer, { marginLeft: pointerLeft }]}
                     >
                       <Polygon points="0,0 18,0 9,10" fill={PROFILE_UI_COLORS.surfaceCard} />
                     </Svg>
@@ -401,12 +415,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   bubbleWrapper: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   bubble: {
     width: BUBBLE_WIDTH,
     minHeight: BUBBLE_HEIGHT,
-    borderRadius: 24,
+    borderRadius: BUBBLE_RADIUS,
     backgroundColor: PROFILE_UI_COLORS.surfaceCard,
     borderWidth: 1,
     borderColor: '#EBD0A4',
