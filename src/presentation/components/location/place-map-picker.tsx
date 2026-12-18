@@ -2,43 +2,35 @@ import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
 import type { PlaceMapPickerProps } from './place-map-picker-types';
 
 /**
- * iOS 以外（Android / Web）向けのプレースホルダー表示
+ * iOS 以外（Android / Web）向けの簡易案内
  */
-export function PlaceMapPicker({ coordinates, radius }: PlaceMapPickerProps) {
+export function PlaceMapPicker(_props: PlaceMapPickerProps) {
   const isAndroid = Platform.OS === 'android';
 
   return (
-    <ThemedView type="backgroundElement" style={styles.container}>
-      <ThemedText type="smallBold">
-        {isAndroid ? '地図表示は現在準備中です' : '地図でのピン調整（iOS 専用）'}
+    <View style={styles.container}>
+      <ThemedText type="small" style={styles.text}>
+        {isAndroid ? '地図は準備中です（現在地から登録できます）' : '地図は iOS のみ対応しています'}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {isAndroid
-          ? 'Android 版では地図表示を準備中のため、上の「現在地を登録する」ボタンから今いる場所を登録してください。'
-          : 'Web では地図表示に対応していません。iOS 実機またはシミュレーターでご確認ください。'}
-      </ThemedText>
-      <View style={styles.meta}>
-        <ThemedText type="small" themeColor="textSecondary">
-          設定状態: {coordinates ? (isAndroid ? '登録済み' : '位置設定済み') : '未設定'} / 判定半径:{' '}
-          {radius}m
-        </ThemedText>
-      </View>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 16,
-    padding: 16,
-    gap: 8,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: PROFILE_UI_COLORS.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  meta: {
-    marginTop: 4,
+  text: {
+    color: PROFILE_UI_COLORS.textSecondary,
   },
 });
