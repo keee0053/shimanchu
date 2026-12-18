@@ -30,15 +30,16 @@ export default function OnboardingAvatarScreen() {
   const isRegistering = useRegistrationDraftStore((s) => s.isRegistering);
   const beginRegistration = useRegistrationDraftStore((s) => s.beginRegistration);
   const endRegistration = useRegistrationDraftStore((s) => s.endRegistration);
+  const markHomePlaceSetupNeeded = useRegistrationDraftStore((s) => s.markHomePlaceSetupNeeded);
   const finishRegistration = useRegistrationDraftStore((s) => s.finishRegistration);
   const register = useRegister();
   const refetchMyProfile = useRefetchMyProfile();
   const activeSubmissionRef = useRef<ActiveSubmission | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
-  // 登録できたが、プロフィールを読み直せずホームへ移れなかった
+  // 登録できたが、プロフィールを読み直せず次の画面へ移れなかった
   const [registered, setRegistered] = useState(false);
-  const [homeFailed, setHomeFailed] = useState(false);
+  const [nextScreenFailed, setNextScreenFailed] = useState(false);
 
   const isSubmitting = register.isPending || isRegistering;
   const blockBackNavigation = isSubmitting || alreadyRegistered || registered;
@@ -49,11 +50,11 @@ export default function OnboardingAvatarScreen() {
     return () => subscription.remove();
   }, [blockBackNavigation]);
 
-  // プロフィールを読み直すと、画面の振り分け（src/app/_layout.tsx）がホームへ移す
+  // プロフィールを読み直すと、画面の振り分け（src/app/_layout.tsx）が新規登録時は家の場所登録へ、既登録時はホームへ移す
   // 入力内容は読み直せたあとに消す（先に消すと「入力内容がありません」が一瞬出る。読み直せなかったときは残す）
-  const goHome = async (submission: ActiveSubmission | null): Promise<boolean> => {
+  const goNext = async (submission: ActiveSubmission | null): Promise<boolean> => {
     if (!isCurrentSubmission(submission)) return false;
-    setHomeFailed(false);
+    setNextScreenFailed(false);
     let found = false;
     try {
       found = await refetchMyProfile();
@@ -62,7 +63,7 @@ export default function OnboardingAvatarScreen() {
     }
     if (!isCurrentSubmission(submission)) return false;
     if (!found) {
-      setHomeFailed(true);
+      setNextScreenFailed(true);
       return false;
     }
     activeSubmissionRef.current = null;
@@ -70,11 +71,14 @@ export default function OnboardingAvatarScreen() {
     return true;
   };
 
-  // 登録は済んでいる（今回登録した・すでに登録済みだった）。ホームへ移れなかったときはもう一度試してもらう
+  // 登録は済んでいる（今回登録した・すでに登録済みだった）。次の画面へ移れなかったときはもう一度試してもらう
   if (alreadyRegistered || registered) {
     const message = alreadyRegistered
       ? 'このアカウントはすでに登録されています。今回選んだアバターは保存していません。アバターはマイページの「アバター編集」から変えられます。'
       : '登録しました。';
+    const failedMessage = alreadyRegistered
+      ? 'ホームを開けませんでした。通信状況を確認して、もう一度お試しください。'
+      : '次の画面を開けませんでした。通信状況を確認して、もう一度お試しください。';
     return (
       <>
         <Stack.Screen
@@ -84,12 +88,11 @@ export default function OnboardingAvatarScreen() {
           }}
         />
         <StateMessage
-          message={
-            homeFailed
-              ? `${message}\nホームを開けませんでした。通信状況を確認して、もう一度お試しください。`
-              : message
-          }
-          action={{ label: 'ホームへ', onPress: () => void goHome(activeSubmissionRef.current) }}
+          message={nextScreenFailed ? `${message}\n${failedMessage}` : message}
+          action={{
+            label: alreadyRegistered ? 'ホームへ' : '次へ',
+            onPress: () => void goNext(activeSubmissionRef.current),
+          }}
         />
       </>
     );
@@ -149,7 +152,9 @@ export default function OnboardingAvatarScreen() {
       return;
     }
 
-    if (!(await goHome(submission)) && isCurrentSubmission(submission)) setRegistered(true);
+    // プロフィールを再取得した瞬間にホームではなく家の場所登録へ移るよう、再取得より前にフラグを立てる（#200）
+    markHomePlaceSetupNeeded(token);
+    if (!(await goNext(submission)) && isCurrentSubmission(submission)) setRegistered(true);
   };
 
   return (
