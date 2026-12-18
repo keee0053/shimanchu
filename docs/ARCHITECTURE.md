@@ -145,7 +145,6 @@ Stack で進む画面・シート・モーダルは、タブの中ではなく�
 
 ## ディレクトリ構成
 
-> 🧪 = `create-expo-app` テンプレートのサンプル。本実装に入るときに削除・置き換え予定。
 > 🚫 = 自動生成または git 管理外のファイル。手で編集しない／コミットしない。
 
 ```
@@ -169,13 +168,12 @@ shimanchu/
 │   │   └── group-add.tsx / friend-search.tsx / presence-prompt.tsx # モーダル
 │   ├── presentation/             # [presentation] 画面以外の UI まわり
 │   │   ├── components/           # 再利用する UI コンポーネント
-│   │   │   ├── themed-text.tsx   # 🧪 ライト/ダーク対応の Text
-│   │   │   └── themed-view.tsx   # 🧪 ライト/ダーク対応の View
+│   │   │   ├── themed-text.tsx   # ライト/ダーク対応の Text
+│   │   │   └── themed-view.tsx   # ライト/ダーク対応の View
 │   │   ├── hooks/                # UI 用のフック
-│   │   │   ├── use-color-scheme.ts # 🧪 ライト/ダーク判定（.web.ts は Web 版）
-│   │   │   └── use-theme.ts      # 🧪 現在のテーマ取得
-│   │   ├── constants/theme.ts    # 🧪 色・フォントなどのテーマ定数
-│   │   ├── global.css            # 🧪 Web 用グローバル CSS
+│   │   │   ├── use-color-scheme.ts # ライト/ダーク判定（.web.ts は Web 版）
+│   │   │   └── use-theme.ts      # 現在のテーマ取得
+│   │   ├── constants/theme.ts    # 色・余白などのテーマ定数
 │   │   └── query-client.ts       # TanStack Query のクライアント（フォアグラウンド復帰時に再取得）
 │   │   # 今後 queries/（TanStack Query のフック）・stores/（Zustand）・schemas/（フォームの Zod）を追加する
 │   ├── application/              # [application] ユースケース（まだ空）
