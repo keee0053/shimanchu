@@ -62,34 +62,9 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
 
       {/* 各カテゴリの選択肢 */}
       <View style={styles.contentContainer}>
-        {/* 1. 顔（目・表情 + 肌色） */}
+        {/* 1. 顔（肌色 + 目・表情） */}
         {activeTab === 'face' && (
           <View style={styles.sectionGroup}>
-            <View style={styles.grid}>
-              {EYE_TYPES.map((eyeId) => {
-                const name = EYE_TYPE_LABELS[eyeId];
-                const isSelected = config.eyeType === eyeId;
-                return (
-                  <Pressable
-                    key={eyeId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`目・表情: ${name}`}
-                    accessibilityState={{ selected: isSelected }}
-                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
-                    onPress={() => onChange('eyeType', eyeId)}
-                  >
-                    <AvatarPixelCanvas config={{ ...config, eyeType: eyeId }} size={34} />
-                    <ThemedText
-                      numberOfLines={1}
-                      style={[styles.cardTitle, isSelected && styles.cardTitleSelected]}
-                    >
-                      {name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
             <View style={styles.paletteSection}>
               <ThemedText style={styles.sectionTitle}>肌色</ThemedText>
               <View style={styles.paletteRow}>
@@ -114,6 +89,31 @@ export function PartsSelector({ config, activeTab, onTabChange, onChange }: Part
                   );
                 })}
               </View>
+            </View>
+
+            <View style={styles.grid}>
+              {EYE_TYPES.map((eyeId) => {
+                const name = EYE_TYPE_LABELS[eyeId];
+                const isSelected = config.eyeType === eyeId;
+                return (
+                  <Pressable
+                    key={eyeId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`目・表情: ${name}`}
+                    accessibilityState={{ selected: isSelected }}
+                    style={[styles.gridCard, isSelected && styles.gridCardSelected]}
+                    onPress={() => onChange('eyeType', eyeId)}
+                  >
+                    <AvatarPixelCanvas config={{ ...config, eyeType: eyeId }} size={34} />
+                    <ThemedText
+                      numberOfLines={1}
+                      style={[styles.cardTitle, isSelected && styles.cardTitleSelected]}
+                    >
+                      {name}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         )}
