@@ -1,8 +1,12 @@
 -- グループのアイコン画像（#197）
 -- 画像は Storage のバケット group-icons に <group_id>/<ファイル名> で置き、groups.icon_path にパスを持つ。
 -- 読めるのはそのグループのメンバーだけ（招待中の人には見せない）。
+--   ※ groups の SELECT ポリシーにより招待中の人も icon_path 列の値自体は読めるが、Storage はメンバー限定のため
+--      招待一覧画面（#198）では icon_path を参照しないこと。
 -- アップロード・差し替え・削除と groups.icon_path の更新はオーナーだけ。
 -- アップロード・表示・古いファイルの削除はアプリ側（#198）で行う。
+-- 最後のメンバーが抜けたとき・アカウント削除の連鎖でグループが消えたときに Storage に残ったアイコンは、
+-- 定期実行の delete-expired-accounts Edge Function で存在しないグループのフォルダを掃除する。
 
 -- バケット: 非公開（URL を知っていても読めない）。端末で縮小・圧縮してから送る前提で 2MB まで
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -89,6 +93,7 @@ create policy "グループのオーナーはアイコン画像を削除でき�
   );
 
 -- groups にアイコン画像のパスを持たせる（任意）。そのグループのフォルダ直下のファイルだけ入れられる
+-- （形式のみチェックする点は profiles.image_path と同じ。ファイルが存在しない場合はアプリ側で未設定表示にフォールバックする）
 alter table public.groups
   add column icon_path text
     constraint groups_icon_path_check check (
