@@ -22,10 +22,13 @@ export function MyJoinRequests() {
     setMessage(null);
     cancel.mutate(request.id, {
       onSuccess: (result) => {
-        // もうない申請は、承認・却下が済んだもの。一覧は読み直されて消える
-        if (!result.ok && result.reason !== 'join_request_not_found') {
-          setMessage('取り消せませんでした。もう一度お試しください。');
-        }
+        if (result.ok) return;
+        // もうない申請は、承認・却下が済んだもの。一覧は読み直されて消えるので、理由を伝える
+        setMessage(
+          result.reason === 'join_request_not_found'
+            ? `「${request.groupName}」への申請は、もう承認または却下されていました。承認されていれば、島の一覧に出ます。`
+            : '取り消せませんでした。もう一度お試しください。',
+        );
       },
       onError: () =>
         setMessage('取り消せませんでした。通信状況を確認して、もう一度お試しください。'),

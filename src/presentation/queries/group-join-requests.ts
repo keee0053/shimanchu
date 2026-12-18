@@ -82,11 +82,18 @@ export function useRequestJoinByCode() {
   });
 }
 
-/** 自分が送った参加申請を取り消す */
+/**
+ * 自分が送った参加申請を取り消す。
+ * 取り消す前に承認されていると参加していることがあるので、グループの一覧も読み直す
+ */
 export function useCancelJoinRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (requestId: string) => groupJoinRequestRepository.cancel(requestId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+        queryClient.invalidateQueries({ queryKey: groupKeys.mine() }),
+      ]),
   });
 }
