@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type {
   GroupJoinRequest,
@@ -54,6 +54,23 @@ export function GroupJoinRequestSection({ groupId }: { groupId: string }) {
       onError: () => setMessage(`却下できませんでした。${NETWORK_ERROR_MESSAGE}`),
     });
   };
+
+  // 読み込めなかったときは「申請がない」と区別して、読み直せるようにする
+  if (joinRequests.isError && !joinRequests.data) {
+    return (
+      <View style={styles.section}>
+        <Text style={styles.title}>参加申請</Text>
+        <FormErrorText message={`参加申請を読み込めませんでした。${NETWORK_ERROR_MESSAGE}`} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void joinRequests.refetch()}
+          style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.retryText}>もう一度読み込む</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   if (requests.length === 0 && !message) return null;
 
@@ -122,6 +139,18 @@ const styles = StyleSheet.create({
     borderColor: PROFILE_UI_COLORS.border,
     padding: 12,
     gap: 6,
+  },
+  retryButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  retryText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: PROFILE_UI_COLORS.accentMutedText,
+  },
+  pressed: {
+    opacity: 0.75,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
