@@ -46,19 +46,28 @@ const promptedAuthGenerations = new Set<number>();
 // 下部インセットを自動で入れるので、足すのは iOS だけ（足すと二重になる）
 const TAB_BAR_OFFSET = Platform.OS === 'ios' ? BottomTabInset : 0;
 
+/**
+ * 画面に来るたびに読み直す。開いた直後は最初の読み込みの途中なので、それを取り消さずに使う。
+ * 2回目以降は、前の読み込みが残っていても取り消して読み直す（戻る前に始まった読み込みでは、その間の変化が入らないため）
+ */
+function useRefetchOnFocus(refetch: (options: { cancelRefetch: boolean }) => Promise<unknown>) {
+  const hasFocusedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      void refetch({ cancelRefetch: hasFocusedRef.current });
+      hasFocusedRef.current = true;
+    }, [refetch]),
+  );
+}
+
 export default function HomeScreen() {
   const { groups, group } = useCurrentGroup();
   const invitations = useReceivedInvitations();
   const invitationCount = invitations.data?.length ?? 0;
   const refetchInvitations = invitations.refetch;
 
-  // 招待はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#212）。
-  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
-  useFocusEffect(
-    useCallback(() => {
-      void refetchInvitations({ cancelRefetch: false });
-    }, [refetchInvitations]),
-  );
+  // 招待はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#212）
+  useRefetchOnFocus(refetchInvitations);
 
   // 一覧を読み直せなかっただけ（前に読み込めた一覧がある）ときは、その一覧のままグループを出す
   if (groups.isError && groups.data === undefined) {
@@ -105,13 +114,8 @@ function GroupIslandHome({ group, invitationCount }: { group: Group; invitationC
     }, []),
   );
 
-  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）。
-  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
-  useFocusEffect(
-    useCallback(() => {
-      void refetchJoinRequests({ cancelRefetch: false });
-    }, [refetchJoinRequests]),
-  );
+  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）
+  useRefetchOnFocus(refetchJoinRequests);
 
   useEffect(() => {
     if (
