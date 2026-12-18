@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { FormErrorText } from '@/presentation/components/form/form-field';
+import { JoinByCodeForm } from '@/presentation/components/group/join-by-code-form';
+import { MyJoinRequests } from '@/presentation/components/group/my-join-requests';
 import { ReceivedInvitations } from '@/presentation/components/group/received-invitations';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { CloseIcon } from '@/presentation/components/ui/cream-icons';
@@ -129,10 +130,8 @@ export function CreateGroupCard({
   );
 }
 
-/** 既存の島に参加するカード（コード・招待で参加。コードの入力＋届いている招待） */
+/** 既存の島に参加するカード（コード・招待で参加。コードで参加申請＋申請中の一覧＋届いている招待） */
 export function JoinGroupCard({ onSwitchToCreate }: { onSwitchToCreate: () => void }) {
-  const [inviteCode, setInviteCode] = useState('');
-
   return (
     <View style={styles.cardWrap}>
       <View style={styles.modalCard}>
@@ -149,22 +148,11 @@ export function JoinGroupCard({ onSwitchToCreate }: { onSwitchToCreate: () => vo
           <ThemedText style={styles.cardTitle}>コード・招待で参加</ThemedText>
         </View>
 
-        <View style={styles.inputGroup}>
-          <TextInput
-            accessibilityLabel="招待コード"
-            placeholder="招待コードを入力"
-            placeholderTextColor={PROFILE_UI_COLORS.textSecondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={inviteCode}
-            onChangeText={setInviteCode}
-            style={styles.input}
-          />
-          {inviteCode.trim().length > 0 && (
-            <ThemedText style={styles.hintText}>
-              コードでの参加機能は準備中です。届いている招待から参加してください。
-            </ThemedText>
-          )}
+        <JoinByCodeForm />
+
+        <View style={styles.invitationsSection}>
+          <ThemedText style={styles.subHeading}>申請中の島</ThemedText>
+          <MyJoinRequests />
         </View>
 
         <View style={styles.invitationsSection}>
@@ -238,11 +226,6 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: PROFILE_UI_COLORS.error,
-  },
-  hintText: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: PROFILE_UI_COLORS.textSecondary,
   },
   submitButton: {
     alignSelf: 'center',

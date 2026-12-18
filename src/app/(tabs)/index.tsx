@@ -34,6 +34,7 @@ import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useReceivedInvitationCount } from '@/presentation/hooks/use-received-invitation-count';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
+import { usePendingJoinRequests } from '@/presentation/queries/group-join-requests';
 import { usePresenceSettings } from '@/presentation/queries/presence-settings';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -82,6 +83,9 @@ function GroupIslandHome({ group }: { group: Group }) {
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const joinRequests = usePendingJoinRequests(group.id);
+  const joinRequestCount = joinRequests.data?.length ?? 0;
+  const refetchJoinRequests = joinRequests.refetch;
 
   const invitationCount = useReceivedInvitationCount();
 
@@ -90,6 +94,14 @@ function GroupIslandHome({ group }: { group: Group }) {
     useCallback(() => {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
     }, []),
+  );
+
+  // 参加申請はプッシュ通知がないので、ホームに来るたびに件数を読み直す（#186）。
+  // 開いた直後は最初の読み込みの途中なので、それを取り消して読み直さないよう cancelRefetch: false にする
+  useFocusEffect(
+    useCallback(() => {
+      void refetchJoinRequests({ cancelRefetch: false });
+    }, [refetchJoinRequests]),
   );
 
   useEffect(() => {
@@ -171,13 +183,24 @@ function GroupIslandHome({ group }: { group: Group }) {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="メンバー管理・招待"
+            accessibilityLabel={
+              joinRequestCount > 0
+                ? `メンバー管理・招待、参加申請${joinRequestCount}件`
+                : 'メンバー管理・招待'
+            }
             onPress={() =>
               router.push({ pathname: '/groups/[groupId]/manage', params: { groupId: group.id } })
             }
             style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
           >
             <UserPlusOutlineIcon size={22} color={PROFILE_UI_COLORS.text} />
+            {joinRequestCount > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {joinRequestCount > 99 ? '99+' : joinRequestCount}
+                </Text>
+              </View>
+            )}
           </Pressable>
         </View>
 
@@ -313,6 +336,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 600,
     color: PROFILE_UI_COLORS.text,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
+    backgroundColor: PROFILE_UI_COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.onPrimary,
   },
   iconButton: {
     width: 44,

@@ -11,6 +11,7 @@ import { useMyProfile } from '@/presentation/queries/profiles';
 import { queryClient } from '@/presentation/query-client';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePasswordRecoveryStore } from '@/presentation/stores/password-recovery-store';
+import { useRegistrationDraftStore } from '@/presentation/stores/registration-draft-store';
 
 // ログイン状態と初期設定の状態が分かるまで、スプラッシュ画面を出したままにする（ログイン画面が一瞬出ないように）
 void SplashScreen.preventAutoHideAsync();
@@ -51,6 +52,9 @@ function RootNavigator() {
   const isChecking = userId === undefined || (needsProfile && profile.isPending);
   const hasProfile = isSignedIn && profile.data != null;
   const hasPendingDeletion = isSignedIn && profile.data?.deletionRequestedAt != null;
+  const needsHomePlaceSetup = useRegistrationDraftStore((s) => s.needsHomePlaceSetup);
+  const isSettingUpHomePlace =
+    hasProfile && !hasPendingDeletion && !isRecovering && needsHomePlaceSetup;
 
   useEffect(() => {
     if (!isChecking) SplashScreen.hide();
@@ -76,14 +80,16 @@ function RootNavigator() {
       ? '/password-new'
       : hasPendingDeletion
         ? '/account-deletion'
-        : hasProfile
-          ? '/'
-          : '/onboarding/consent';
+        : isSettingUpHomePlace
+          ? '/onboarding-place'
+          : hasProfile
+            ? '/'
+            : '/onboarding/consent';
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Protected
-        guard={hasProfile && !hasPendingDeletion && !isRecovering}
+        guard={hasProfile && !hasPendingDeletion && !isRecovering && !isSettingUpHomePlace}
         redirectTo={fallbackHref}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -122,6 +128,14 @@ function RootNavigator() {
         <Stack.Screen
           name="presence-prompt"
           options={{ presentation: 'modal', title: '島を見せるか' }}
+        />
+      </Stack.Protected>
+
+      <Stack.Protected guard={isSettingUpHomePlace} redirectTo={fallbackHref}>
+        {/* 新規登録の直後だけ見せる。戻る先がないので戻るボタン・スワイプ戻りを無効にする（#200） */}
+        <Stack.Screen
+          name="onboarding-place"
+          options={{ title: '家の場所を登録', headerBackVisible: false, gestureEnabled: false }}
         />
       </Stack.Protected>
 

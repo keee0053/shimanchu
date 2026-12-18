@@ -5,6 +5,8 @@ import type { IslandType } from './island';
 export type Group = {
   id: string;
   name: string;
+  /** グループのアイコン画像の Storage パス（group-icons の <group_id>/<ファイル名>）。未設定は null */
+  iconPath: string | null;
   /** メンバーの人数（自分を含む） */
   memberCount: number;
 };
