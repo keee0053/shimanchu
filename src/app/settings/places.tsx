@@ -137,6 +137,8 @@ export default function PlacesSettingsScreen() {
             clearDraftIfUnchanged(targetType, targetVersion);
           },
         });
+        // 現在地からそのまま登録したときも、アプリを閉じていても出入りを反映するか聞く（#71）
+        void askBackgroundLocation();
         if (syncFailed || !evaluation) {
           setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を保存しました`));
           return;
