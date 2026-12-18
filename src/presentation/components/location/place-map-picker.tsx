@@ -59,11 +59,12 @@ export function PlaceMapPicker({
   const isAndroidWithoutKey = Platform.OS === 'android' && !isAndroidMapsEnabled();
   const mapRef = useRef<MapView | null>(null);
   const [initialRegion] = useState<Region>(() => buildRegion(coordinates, radius));
+  const [isMapReady, setIsMapReady] = useState(false);
   const lastFocusedVersionRef = useRef(0);
   const hasCenteredInitialRef = useRef(Boolean(coordinates));
 
   useEffect(() => {
-    if (isAndroidWithoutKey || !coordinates) {
+    if (isAndroidWithoutKey || !isMapReady || !coordinates) {
       return;
     }
     const shouldFocusInitial = !hasCenteredInitialRef.current;
@@ -76,7 +77,7 @@ export function PlaceMapPicker({
     hasCenteredInitialRef.current = true;
     lastFocusedVersionRef.current = focusVersion;
     mapRef.current?.animateToRegion(buildRegion(coordinates, radius), 250);
-  }, [coordinates, focusVersion, isAndroidWithoutKey, radius]);
+  }, [coordinates, focusVersion, isAndroidWithoutKey, isMapReady, radius]);
 
   if (isAndroidWithoutKey) {
     return (
@@ -106,6 +107,7 @@ export function PlaceMapPicker({
         provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
         style={styles.map}
         initialRegion={initialRegion}
+        onMapReady={() => setIsMapReady(true)}
         onPress={handleMapPress}
       >
         {coordinates && (
