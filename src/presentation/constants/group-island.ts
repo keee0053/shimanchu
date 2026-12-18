@@ -13,8 +13,6 @@ type IslandLayout = {
   shortLabel: string;
   /** 木を置く側 */
   treeSide: 'left' | 'right';
-  /** 家を描くかどうか */
-  hasHouse: boolean;
 };
 
 /** 3つの島の配置（右上: 家 / 左中: 学校 / 右下: 外出中） */
@@ -24,21 +22,18 @@ export const ISLAND_LAYOUTS: Record<LandIslandType, IslandLayout> = {
     radius: { x: 0.28, y: 0.115 },
     shortLabel: '家',
     treeSide: 'right',
-    hasHouse: true,
   },
   school: {
     center: { x: 0.33, y: 0.68 },
     radius: { x: 0.28, y: 0.115 },
     shortLabel: '学校',
     treeSide: 'left',
-    hasHouse: false,
   },
   outside: {
     center: { x: 0.67, y: 1.02 },
     radius: { x: 0.28, y: 0.115 },
     shortLabel: '外出中',
     treeSide: 'right',
-    hasHouse: false,
   },
 };
 
