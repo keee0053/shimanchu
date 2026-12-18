@@ -7,6 +7,7 @@ import { createRemoveGroupIcon } from '@/application/remove-group-icon';
 import { createRemoveProfileImage } from '@/application/remove-profile-image';
 import { createRemoveRegisteredPlace } from '@/application/remove-registered-place';
 import { createSaveRegisteredPlace } from '@/application/save-registered-place';
+import { createSyncGeofences } from '@/application/sync-geofences';
 import { createUpdateMyLocation } from '@/application/update-my-location';
 import { createUploadGroupIcon } from '@/application/upload-group-icon';
 import { createUploadProfileImage } from '@/application/upload-profile-image';
@@ -69,12 +70,16 @@ export const updateMyLocation = createUpdateMyLocation({
 export const saveRegisteredPlace = createSaveRegisteredPlace({
   placeRepository,
   updateMyLocation,
+  geofenceRepository,
 });
 
 export const removeRegisteredPlace = createRemoveRegisteredPlace({
   placeRepository,
   updateMyLocation,
+  geofenceRepository,
 });
+
+export const syncGeofences = createSyncGeofences({ placeRepository, geofenceRepository });
 
 export { PRESENCE_HEARTBEAT_INTERVAL_MS };
 
