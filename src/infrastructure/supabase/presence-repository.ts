@@ -56,6 +56,9 @@ export const supabasePresenceRepository: PresenceRepository = {
         {
           user_id: userId,
           island_type: islandType,
+          // upsert は送った列しか上書きしないので、毎回送る。送らないと、前にジオフェンス（#71）で保存した
+          // 'geofence' が残り、アプリで判定した島なのにジオフェンスの扱い（漂流までが長い）になる
+          source: 'app',
         },
         { onConflict: 'user_id' },
       )
