@@ -503,7 +503,7 @@ npx expo start
 Development Build は、アプリの JS を開発サーバーから読み込む。**JS・TypeScript だけの変更なら作り直さなくてよい**。次のときだけビルドし直す。
 
 - ネイティブのコードを含むパッケージを追加・更新したとき
-- `app.json` を変えたとき（権限・プラグイン・アイコンなど）
+- `app.json` や `app.config.ts` を変えたとき（権限・プラグイン・アイコン・`ANDROID_GOOGLE_MAPS_API_KEY` など）
 - Expo SDK を上げたとき
 
 誰かが作り直したビルドは expo.dev の **Builds** から入れられるので、全員がビルドする必要はない。
@@ -726,6 +726,52 @@ Edge Function の実行ログは Supabase Dashboard の **Edge Functions → Log
 | `over_email_send_rate_limit`                   | 送信数の上限を超えた。時間をおくか、Rate Limits を見直す                                                                                                                                                                     |
 
 エラーがないのに届かないときは、迷惑メールのフォルダを確かめる。
+
+### 6-9. Android の地図を表示する（Google Maps API キー）
+
+場所登録画面の地図は、iOS では Apple Maps を使うため設定不要で動くが、Android では Google Maps（Maps SDK for Android）の API キーが必要になる（#87）。
+API キーが未設定のままビルドした Android アプリでもクラッシュはせず、「現在地を登録」ボタンだけで登録できるフォールバック表示になる。
+
+#### 1. Google Cloud で API キーを発行する
+
+Google Cloud のプロジェクト（#3 の Google ログイン用プロジェクトと同じもの、または個人確認用のプロジェクト）で次を行う。Maps SDK for Android の利用にはプロジェクトに請求先アカウントの紐づけが必要（月ごとの無料枠がある）。
+
+1. **API とサービス → ライブラリ** から **Maps SDK for Android** を検索して有効にする
+2. **API とサービス → 認証情報 → 認証情報を作成 → API キー** でキーを作成する
+3. 作成したキーの編集画面で、以下の2つの制限を必ず設定する
+   - **アプリケーションの制限**: **Android アプリ** を選び、パッケージ名 `com.shimanchu.app` と署名証明書の SHA-1 フィンガープリントを登録する
+   - **API の制限**: **キーを制限** を選び、**Maps SDK for Android** だけをチェックする
+
+ローカルのデバッグビルド（`npx expo run:android`）で使う SHA-1 は次のコマンドで確認できる（パスワードは `android`）。
+
+```bash
+keytool -list -v -keystore android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
+```
+
+EAS Build でビルドした APK を使う場合は、EAS 側の Android 署名キーの SHA-1（`npx eas-cli@latest credentials -p android` で確認）も合わせて登録する。
+
+#### 2. ローカルの `.env.local` に設定してビルドする
+
+`.env.local` に次を追記する（`EXPO_PUBLIC_` は付けない）。値はリポジトリ・Issue・PR・チャットに書かない。
+
+```env
+ANDROID_GOOGLE_MAPS_API_KEY=<発行した API キー>
+```
+
+`app.config.ts` がこの値を読み込み、`react-native-maps` のプラグイン経由で `AndroidManifest.xml` に埋め込む（アプリ側の表示切り替えは `extra.androidMapsEnabled` のフラグで判定する）。
+
+設定・変更したあとは、ネイティブ側に反映するため **Development Build を作り直す**（`npx expo start` だけでは反映されない）。
+
+```bash
+npx expo prebuild --platform android --clean
+npx expo run:android
+```
+
+#### 3. EAS Build で使う場合
+
+expo.dev のプロジェクトの **Environment variables** に `ANDROID_GOOGLE_MAPS_API_KEY` を登録する（`development`・`preview`・`production` の各環境、Visibility は **Sensitive** 以上）。登録後に `npx eas-cli@latest build --platform android --profile development` でビルドし直す。
+
+> 注意: `npx expo start` の開発サーバーは、手元の `.env.local` から `app.config.ts` を評価する。EAS の環境変数は手元に渡らないため、開発サーバーにつないで Android の地図を使うときは、手元の `.env.local` にも `ANDROID_GOOGLE_MAPS_API_KEY` を設定する（2 の手順）。
 
 ## トラブルシューティング
 

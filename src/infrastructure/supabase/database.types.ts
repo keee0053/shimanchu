@@ -471,18 +471,21 @@ export type Database = {
       groups: {
         Row: {
           created_at: string
+          icon_path: string | null
           id: string
           name: string
           updated_at: string
         }
         Insert: {
           created_at?: string
+          icon_path?: string | null
           id?: string
           name: string
           updated_at?: string
         }
         Update: {
           created_at?: string
+          icon_path?: string | null
           id?: string
           name?: string
           updated_at?: string

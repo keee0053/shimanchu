@@ -35,6 +35,7 @@ const MIN_CROP_BOX_SIZE = 64;
 type ProfileImageCropModalProps = {
   image: PickedProfileImage | null;
   isSubmitting: boolean;
+  guideShape?: 'circle' | 'roundedSquare';
   onCancel: () => void;
   onComplete: (cropRect: ProfileImageCropRect) => void;
 };
@@ -75,6 +76,7 @@ type CropEditorProps = {
   topInset: number;
   bottomInset: number;
   isSubmitting: boolean;
+  guideShape: 'circle' | 'roundedSquare';
   onCancel: () => void;
   onComplete: (cropRect: ProfileImageCropRect) => void;
 };
@@ -86,6 +88,7 @@ function CropEditor({
   topInset,
   bottomInset,
   isSubmitting,
+  guideShape,
   onCancel,
   onComplete,
 }: CropEditorProps) {
@@ -282,15 +285,30 @@ function CropEditor({
                 stroke="rgba(255, 255, 255, 0.25)"
                 strokeWidth={1}
               />
-              <Circle
-                cx={cropBox.x + cropBox.size / 2}
-                cy={cropBox.y + cropBox.size / 2}
-                r={cropBox.size / 2}
-                stroke="rgba(255, 255, 255, 0.45)"
-                strokeWidth={1}
-                strokeDasharray="4 4"
-                fill="none"
-              />
+              {guideShape === 'circle' ? (
+                <Circle
+                  cx={cropBox.x + cropBox.size / 2}
+                  cy={cropBox.y + cropBox.size / 2}
+                  r={cropBox.size / 2}
+                  stroke="rgba(255, 255, 255, 0.45)"
+                  strokeWidth={1}
+                  strokeDasharray="4 4"
+                  fill="none"
+                />
+              ) : (
+                <Rect
+                  x={cropBox.x}
+                  y={cropBox.y}
+                  width={cropBox.size}
+                  height={cropBox.size}
+                  rx={cropBox.size * 0.21}
+                  ry={cropBox.size * 0.21}
+                  stroke="rgba(255, 255, 255, 0.45)"
+                  strokeWidth={1}
+                  strokeDasharray="4 4"
+                  fill="none"
+                />
+              )}
               <Rect
                 x={cropBox.x}
                 y={cropBox.y}
@@ -342,6 +360,7 @@ function CropEditor({
 export function ProfileImageCropModal({
   image,
   isSubmitting,
+  guideShape = 'circle',
   onCancel,
   onComplete,
 }: ProfileImageCropModalProps) {
@@ -374,6 +393,7 @@ export function ProfileImageCropModal({
           topInset={insets.top}
           bottomInset={insets.bottom}
           isSubmitting={isSubmitting}
+          guideShape={guideShape}
           onCancel={onCancel}
           onComplete={onComplete}
         />

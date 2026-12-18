@@ -35,7 +35,7 @@ export function useCreateGroup() {
       // 作成したグループを一覧の先頭（参加が一番新しい）に先に入れる。
       // 読み直しを待ってから開くと、読み直しに失敗したときに古い一覧のままで、作成したグループを開けないため
       queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
-        groups ? [{ id: groupId, name, memberCount: 1 }, ...groups] : groups,
+        groups ? [{ id: groupId, name, iconPath: null, memberCount: 1 }, ...groups] : groups,
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
     },

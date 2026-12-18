@@ -17,6 +17,7 @@ import {
   getBirthDateRange,
   parseIsoDate,
 } from '@/domain/services/registration-birth-date';
+import { BirthDateWheel } from '@/presentation/components/form/birth-date-wheel';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
 import { Spacing } from '@/presentation/constants/theme';
@@ -172,14 +173,11 @@ export function BirthDateField({
                 </ThemedText>
               </Pressable>
             </View>
-            <DateTimePicker
+            <BirthDateWheel
               value={iosDraft}
-              mode="date"
-              display="spinner"
-              locale="ja_JP"
               minimumDate={minimumDate}
               maximumDate={maximumDate}
-              onValueChange={(_event, date) => setIosDraft(date)}
+              onChange={setIosDraft}
             />
           </ThemedView>
         </Modal>

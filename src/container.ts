@@ -3,16 +3,19 @@
 // 層をまたいで import してよいのはこのファイルだけ（eslint.config.js のルール参照）。
 
 import { createCleanupOrphanedProfileImages } from '@/application/cleanup-orphaned-profile-images';
+import { createRemoveGroupIcon } from '@/application/remove-group-icon';
 import { createRemoveProfileImage } from '@/application/remove-profile-image';
 import { createRemoveRegisteredPlace } from '@/application/remove-registered-place';
 import { createSaveRegisteredPlace } from '@/application/save-registered-place';
 import { createUpdateMyLocation } from '@/application/update-my-location';
+import { createUploadGroupIcon } from '@/application/upload-group-icon';
 import { createUploadProfileImage } from '@/application/upload-profile-image';
 import type { AccountRepository } from '@/domain/repositories/account-repository';
 import type { AccountDeletionRepository } from '@/domain/repositories/account-deletion-repository';
 import type { AuthRepository } from '@/domain/repositories/auth-repository';
 import type { AvatarRepository } from '@/domain/repositories/avatar-repository';
 import type { FriendRepository } from '@/domain/repositories/friend-repository';
+import type { GroupIconStorageRepository } from '@/domain/repositories/group-icon-repository';
 import type { GroupInvitationRepository } from '@/domain/repositories/group-invitation-repository';
 import type { GroupJoinRequestRepository } from '@/domain/repositories/group-join-request-repository';
 import type { GroupRepository } from '@/domain/repositories/group-repository';
@@ -37,6 +40,7 @@ import {
 } from '@/infrastructure/supabase/auth-repository';
 import { supabaseAvatarRepository } from '@/infrastructure/supabase/avatar-repository';
 import { supabaseFriendRepository } from '@/infrastructure/supabase/friend-repository';
+import { supabaseGroupIconRepository } from '@/infrastructure/supabase/group-icon-repository';
 import { supabaseGroupInvitationRepository } from '@/infrastructure/supabase/group-invitation-repository';
 import { supabaseGroupJoinRequestRepository } from '@/infrastructure/supabase/group-join-request-repository';
 import { supabaseGroupRepository } from '@/infrastructure/supabase/group-repository';
@@ -94,6 +98,16 @@ export const accountDeletionRepository: AccountDeletionRepository =
 export const avatarRepository: AvatarRepository = supabaseAvatarRepository;
 export const profileRepository: ProfileRepository = supabaseProfileRepository;
 export const groupRepository: GroupRepository = supabaseGroupRepository;
+export const groupIconStorageRepository: GroupIconStorageRepository = supabaseGroupIconRepository;
+
+export const uploadGroupIcon = createUploadGroupIcon({
+  storageRepository: groupIconStorageRepository,
+});
+
+export const removeGroupIcon = createRemoveGroupIcon({
+  storageRepository: groupIconStorageRepository,
+});
+
 export const friendRepository: FriendRepository = supabaseFriendRepository;
 export const groupInvitationRepository: GroupInvitationRepository =
   supabaseGroupInvitationRepository;
