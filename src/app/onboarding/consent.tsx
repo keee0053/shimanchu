@@ -40,7 +40,6 @@ export default function ConsentScreen() {
       />
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.heading}>
-          <Text style={styles.eyebrow}>はじめる前に</Text>
           <Text style={styles.title}>しまんちゅへようこそ</Text>
           <Text style={styles.subtitle}>安心してご利用いただくため、内容をご確認ください。</Text>
         </View>
@@ -118,7 +117,6 @@ export default function ConsentScreen() {
           accessibilityState={{ disabled: !canContinue }}
         >
           <Text style={styles.continueButtonText}>同意する</Text>
-          <Text style={styles.buttonArrow}>→</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>
