@@ -26,6 +26,7 @@ import {
 } from '@/domain/services/profile-image';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Spacing } from '@/presentation/constants/theme';
+import { useTheme } from '@/presentation/hooks/use-theme';
 
 const CORNER_HIT_RADIUS = 38;
 const BOX_EDGE_SLOP = 12;
@@ -92,6 +93,7 @@ function CropEditor({
   onCancel,
   onComplete,
 }: CropEditorProps) {
+  const theme = useTheme();
   const [cropBox, setCropBox] = useState<SquareCropBox>(() =>
     createInitialSquareCropBox(displayedWidth, displayedHeight),
   );
@@ -179,7 +181,7 @@ function CropEditor({
   ].join(' ');
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: theme.surface }]}>
       <View style={[styles.header, { paddingTop: Math.max(topInset, Spacing.three) }]}>
         <Pressable
           accessibilityRole="button"
@@ -187,16 +189,17 @@ function CropEditor({
           onPress={onCancel}
           style={({ pressed }) => [
             styles.headerButton,
+            { backgroundColor: theme.field },
             isSubmitting && styles.disabled,
             pressed && styles.pressed,
           ]}
         >
-          <ThemedText type="smallBold" style={styles.cancelText}>
+          <ThemedText type="smallBold" style={{ color: theme.text }}>
             キャンセル
           </ThemedText>
         </Pressable>
 
-        <ThemedText type="smallBold" style={styles.headerTitle}>
+        <ThemedText type="smallBold" style={[styles.headerTitle, { color: theme.text }]}>
           画像を調整
         </ThemedText>
 
@@ -205,12 +208,13 @@ function CropEditor({
           disabled={isSubmitting}
           onPress={handleConfirm}
           style={({ pressed }) => [
-            styles.completeButton,
+            styles.headerButton,
+            { backgroundColor: theme.primary },
             isSubmitting && styles.disabled,
             pressed && styles.pressed,
           ]}
         >
-          <ThemedText type="smallBold" style={styles.completeText}>
+          <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
             {isSubmitting ? '処理中...' : '完了'}
           </ThemedText>
         </Pressable>
@@ -227,7 +231,14 @@ function CropEditor({
         >
           <View
             pointerEvents="none"
-            style={[styles.imageFrame, { width: displayedWidth, height: displayedHeight }]}
+            style={[
+              styles.imageFrame,
+              {
+                width: displayedWidth,
+                height: displayedHeight,
+                backgroundColor: theme.placeholder,
+              },
+            ]}
           >
             <Image
               source={{ uri: image.uri }}
@@ -320,7 +331,7 @@ function CropEditor({
               />
               <Path
                 d={cornerPath}
-                stroke="#FFFFFF"
+                stroke={theme.accent}
                 strokeWidth={4}
                 strokeLinecap="square"
                 strokeLinejoin="miter"
@@ -332,7 +343,7 @@ function CropEditor({
       </View>
 
       <View style={[styles.footer, { paddingBottom: Math.max(bottomInset, Spacing.four) }]}>
-        <ThemedText type="small" style={styles.hintText}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.hintText}>
           枠をドラッグして移動・四隅をドラッグして大きさを調整できます
         </ThemedText>
         <Pressable
@@ -341,12 +352,13 @@ function CropEditor({
           onPress={() => setCropBox(createInitialSquareCropBox(displayedWidth, displayedHeight))}
           style={({ pressed }) => [
             styles.resetButton,
+            { backgroundColor: theme.accentSoft },
             isSubmitting && styles.disabled,
             pressed && styles.pressed,
           ]}
         >
-          <ThemedText type="smallBold" style={styles.resetButtonText}>
-            枠をリセット
+          <ThemedText type="smallBold" style={{ color: theme.text }}>
+            ↺ 枠をリセット
           </ThemedText>
         </Pressable>
       </View>
@@ -405,7 +417,6 @@ export function ProfileImageCropModal({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#0F172A',
   },
   header: {
     flexDirection: 'row',
@@ -414,26 +425,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.three,
   },
+  // 「キャンセル」「完了」。プロフィール編集のボタンと同じ丸い形にする
   headerButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-  },
-  cancelText: {
-    color: '#E2E8F0',
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
   },
   headerTitle: {
-    color: '#FFFFFF',
     fontSize: 16,
-  },
-  // TODO(#14): テーマカラーの整備にあわせてモーダル配色を共通テーマに統一する
-  completeButton: {
-    backgroundColor: '#0284C7',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-  },
-  completeText: {
-    color: '#FFFFFF',
   },
   stage: {
     flex: 1,
@@ -442,7 +441,6 @@ const styles = StyleSheet.create({
   },
   imageFrame: {
     position: 'relative',
-    backgroundColor: '#020617',
   },
   footer: {
     paddingHorizontal: Spacing.four,
@@ -451,20 +449,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   hintText: {
-    color: '#CBD5E1',
     textAlign: 'center',
   },
   resetButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-  },
-  resetButtonText: {
-    color: '#FFFFFF',
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
   },
   disabled: {
-    opacity: 0.45,
+    opacity: 0.6,
   },
   pressed: {
     opacity: 0.75,
