@@ -9,18 +9,15 @@ import { CountBadge } from '@/presentation/components/ui/count-badge';
 import { GearIcon, PersonIcon } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useReceivedInvitationCount } from '@/presentation/hooks/use-received-invitation-count';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
  * まだどの島（グループ）にも参加していないときのホーム画面。
  * 「島を追加」を押すと「島を作成」「コード・招待で参加」のメニューを開く
  */
-export function EmptyIslandHome() {
+export function EmptyIslandHome({ invitationCount }: { invitationCount: number }) {
   const myUserId = useAuthStore((s) => s.userId);
   const [menuOpen, setMenuOpen] = useState(false);
-  // グループがないときは、届いた招待から参加することが多いので、件数を出して気づけるようにする（#212）
-  const invitationCount = useReceivedInvitationCount();
 
   const openProfile = () => {
     if (!myUserId) return;
@@ -73,7 +70,7 @@ export function EmptyIslandHome() {
           >
             <PalmTreeIcon color={PROFILE_UI_COLORS.text} />
             <ThemedText style={styles.addIslandText}>島を追加</ThemedText>
-            <CountBadge count={invitationCount} />
+            <CountBadge count={invitationCount} style={styles.addIslandBadge} />
           </Pressable>
         </View>
       </SafeAreaView>
@@ -171,6 +168,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
   },
+  addIslandBadge: {
+    top: -6,
+    right: -6,
+  },
   modalOverlay: {
     flex: 1,
     alignItems: 'center',
@@ -180,7 +181,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(251, 235, 208, 0.72)',
   },
   menuCard: {
-    width: 224,
+    minWidth: 256,
     backgroundColor: PROFILE_UI_COLORS.field,
     borderRadius: 24,
     paddingVertical: Spacing.three,

@@ -1,17 +1,28 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
+type CountBadgeProps = {
+  count: number;
+  style?: StyleProp<ViewStyle>;
+};
+
 /**
- * ボタンの右上に重ねる件数の印（届いている招待など）。0件なら何も出さない。
- * 置くボタンは position: 'relative'（既定）のままにする。読み上げはボタンの accessibilityLabel に件数を入れる
+ * ボタン右上に重ねる未読・件数バッジ（#211・#212）。0件なら何も出さない。
+ * 件数は親の Pressable の accessibilityLabel に含めるため、バッジ自体は読み上げ対象から外す
  */
-export function CountBadge({ count }: { count: number }) {
+export function CountBadge({ count, style }: CountBadgeProps) {
   if (count <= 0) return null;
+
   return (
-    <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessible={false}>
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.badge, style]}
+    >
       {/* 丸の大きさは決まっているので、端末の文字の大きさの設定で数字が丸からはみ出さないようにする */}
-      <Text allowFontScaling={false} style={styles.text}>
+      <Text allowFontScaling={false} style={styles.badgeText}>
         {count > 99 ? '99+' : count}
       </Text>
     </View>
@@ -31,7 +42,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: {
+  badgeText: {
     fontSize: 11,
     fontWeight: '700',
     color: PROFILE_UI_COLORS.text,
