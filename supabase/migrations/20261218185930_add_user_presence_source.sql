@@ -11,7 +11,7 @@ alter table public.user_presence
 
 comment on column public.user_presence.source is
   'app: アプリを開いている間の判定 / geofence: ジオフェンスの出入り（アプリを閉じていても届く）。'
-  '表示する側は、geofence で home・school なら24時間、それ以外は1時間更新がなければ漂流として扱う';
+  '更新が止まったときに何時間で漂流とみなすかは、表示する側（domain）のルールで決める';
 
 -- 本人が upsert で送れる列に足す（他人の行の書き換えは、今までどおり UPDATE ポリシーの with check で防ぐ）
 grant insert (source) on public.user_presence to authenticated;
