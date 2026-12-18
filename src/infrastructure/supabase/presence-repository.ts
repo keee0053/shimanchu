@@ -11,7 +11,10 @@ function toIslandType(value: string): IslandType {
   return (ISLAND_TYPES as readonly string[]).includes(value) ? (value as IslandType) : 'drifting';
 }
 
-function toUserPresence(row: Tables<'user_presence'>): UserPresence {
+// 読む列（USER_PRESENCE_COLUMNS）だけの型。更新元（source）は #71 で使うまで読まない
+function toUserPresence(
+  row: Pick<Tables<'user_presence'>, 'user_id' | 'island_type' | 'status_text' | 'updated_at'>,
+): UserPresence {
   return {
     userId: row.user_id,
     islandType: toIslandType(row.island_type),
