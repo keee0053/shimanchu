@@ -10,6 +10,8 @@ import type { InviteePerson } from '../entities/group-invitation';
 export type FriendPerson = InviteePerson & {
   publicId: string;
   imagePath: string | null;
+  /** 友達関係ができた日時（削除時に確認時点と同じ関係か確かめるために使う） */
+  friendedAt: string;
 };
 
 export type FriendRepository = {
@@ -29,6 +31,6 @@ export type FriendRepository = {
   rejectRequest(requestId: string): Promise<FriendRequestResult>;
   /** 送った申請を取り消す */
   cancelRequest(requestId: string): Promise<FriendRequestResult>;
-  /** 友達をやめる（お互いの友達一覧から消える） */
-  remove(friendId: string): Promise<FriendRequestResult>;
+  /** 友達をやめる（お互いの友達一覧から消える）。createdAt と一致する友達関係だけ消す */
+  remove(friendId: string, createdAt: string): Promise<FriendRequestResult>;
 };

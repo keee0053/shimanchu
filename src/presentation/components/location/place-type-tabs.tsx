@@ -8,6 +8,7 @@ import {
 } from '@/domain/entities/island';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { PLACE_ISLAND_LABELS } from '@/presentation/constants/island';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 
 type PlaceTypeTabsProps = {
@@ -32,7 +33,11 @@ export function PlaceTypeTabs({ selectedType, savedPlaces, onSelect }: PlaceType
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onSelect(type)}
-            style={[styles.tabButton, active && styles.tabButtonActive]}
+            style={({ pressed }) => [
+              styles.tabButton,
+              active && styles.tabButtonActive,
+              pressed && styles.pressed,
+            ]}
           >
             <ThemedText
               type="smallBold"
@@ -55,17 +60,23 @@ const styles = StyleSheet.create({
   tabButton: {
     flex: 1,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
-    backgroundColor: 'rgba(128, 128, 128, 0.14)',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: PROFILE_UI_COLORS.border,
   },
   tabButtonActive: {
-    backgroundColor: '#0F172A',
+    backgroundColor: PROFILE_UI_COLORS.accent,
+    borderColor: PROFILE_UI_COLORS.accent,
   },
   tabTextActive: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
   },
   tabTextInactive: {
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  pressed: {
     opacity: 0.75,
   },
 });

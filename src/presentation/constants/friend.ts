@@ -6,7 +6,7 @@ export const FRIEND_REQUEST_FAILURE_MESSAGES: Record<FriendRequestFailure, strin
   user_not_found: 'この人は見つかりませんでした。退会した可能性があります。',
   already_friends: 'この人とはもう友達です。',
   request_not_found: 'この申請はもうありません。取り消されたか、すでに答えています。',
-  friendship_not_found: 'この人とはもう友達ではありません。',
+  friendship_not_found: 'すでに友達ではないか、状態が変わったため削除できませんでした。',
 };
 
 /** 通信エラーなどで操作できなかったときのメッセージ */

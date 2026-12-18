@@ -40,7 +40,7 @@ export type SentFriendRequest = {
  * - user_not_found: 相手がいない（退会した など）
  * - already_friends: もう友達
  * - request_not_found: 申請がもうない（取り消された・答え済み）
- * - friendship_not_found: もう友達ではない
+ * - friendship_not_found: もう友達ではない、または確認時と別の友達関係に変わっている
  */
 export type FriendRequestFailure =
   'yourself' | 'user_not_found' | 'already_friends' | 'request_not_found' | 'friendship_not_found';

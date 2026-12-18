@@ -10,6 +10,7 @@ import MapView, {
 
 import type { Coordinates, PlaceRadius } from '@/domain/entities/island';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
 import type { PlaceMapPickerProps } from './place-map-picker-types';
 
@@ -111,10 +112,8 @@ export function PlaceMapPicker({
         )}
       </MapView>
       <View style={styles.hintBar}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {coordinates
-            ? '地図をタップ、またはピンを長押しドラッグして中心位置を調整できます'
-            : '「現在地を取得してピンを置く」か地図をタップして位置を決めてください'}
+        <ThemedText type="small" style={styles.hintText}>
+          {coordinates ? 'タップ・ドラッグで位置を調整' : '地図をタップして位置を設定'}
         </ThemedText>
       </View>
     </View>
@@ -123,17 +122,22 @@ export function PlaceMapPicker({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 16,
+    borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(128, 128, 128, 0.2)',
+    borderColor: PROFILE_UI_COLORS.border,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
   },
   map: {
     width: '100%',
     height: 260,
   },
   hintBar: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  hintText: {
+    color: PROFILE_UI_COLORS.textSecondary,
   },
 });

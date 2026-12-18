@@ -1,5 +1,7 @@
+import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Coordinates, PlaceIslandType } from '@/domain/entities/island';
 import { CurrentIslandCard } from '@/presentation/components/location/current-island-card';
@@ -8,8 +10,8 @@ import { PlaceMapPicker } from '@/presentation/components/location/place-map-pic
 import { PlaceRadiusSelector } from '@/presentation/components/location/place-radius-selector';
 import { PlaceTypeTabs } from '@/presentation/components/location/place-type-tabs';
 import { ThemedText } from '@/presentation/components/themed-text';
-import { ThemedView } from '@/presentation/components/themed-view';
-import { ISLAND_LABELS, PLACE_ISLAND_LABELS } from '@/presentation/constants/island';
+import { PLACE_ISLAND_LABELS } from '@/presentation/constants/island';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useDisplayedIsland } from '@/presentation/hooks/use-displayed-island';
 import { usePlaceDrafts } from '@/presentation/hooks/use-place-drafts';
@@ -22,10 +24,10 @@ import {
 import { useUpdateMyLocation } from '@/presentation/queries/presence';
 
 const CURRENT_POSITION_ERROR_MESSAGE =
-  '現在地を取得できませんでした。位置情報の権限または端末の位置情報設定をご確認ください。';
+  '現在地を取得できませんでした。位置情報の許可を確認してください。';
 
 function buildSyncFailedNotice(actionSummary: string): string {
-  return `${actionSummary}が、現在の島の同期に失敗しました。「今すぐ更新」から再試行してください。`;
+  return `${actionSummary}が、同期に失敗しました。`;
 }
 
 export default function PlacesSettingsScreen() {
@@ -35,7 +37,7 @@ export default function PlacesSettingsScreen() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   const placesQuery = useRegisteredPlaces();
-  const { displayedIsland, lastUpdatedAt } = useDisplayedIsland();
+  const { displayedIsland } = useDisplayedIsland();
 
   const updateLocationMutation = useUpdateMyLocation();
   const currentPositionMutation = useCurrentPositionForRegistration();
@@ -59,15 +61,15 @@ export default function PlacesSettingsScreen() {
     currentPositionMutation.isPending || (isAndroid && savePlaceMutation.isPending);
   const gpsButtonLabel = isAndroid
     ? isFetchingCurrentPosition
-      ? '現在地を登録しています...'
-      : '現在地を登録する'
+      ? '登録中…'
+      : '現在地を登録'
     : isWeb
       ? isFetchingCurrentPosition
-        ? '現在地を取得しています...'
+        ? '取得中…'
         : '現在地を取得'
       : isFetchingCurrentPosition
-        ? '現在地を取得しています...'
-        : '現在地を取得してピンを置く';
+        ? '取得中…'
+        : '現在地にピンを置く';
 
   const tabMeta = PLACE_ISLAND_LABELS[selectedType];
 
@@ -89,14 +91,10 @@ export default function PlacesSettingsScreen() {
     try {
       const result = await updateLocationMutation.mutateAsync({ requestPermission: true });
       if (result.islandType === 'drifting') {
-        setPermissionNotice(
-          '位置情報を取得できない、または権限が許可されていないため「漂流中」として判定しました。',
-        );
+        setPermissionNotice('位置情報を取得できなかったため「漂流中」になっています');
       }
     } catch {
-      setPermissionNotice(
-        '位置判定の更新に失敗しました。通信環境をご確認のうえ再試行してください。',
-      );
+      setPermissionNotice('更新に失敗しました。通信環境を確認してください。');
     }
   };
 
@@ -134,25 +132,19 @@ export default function PlacesSettingsScreen() {
           },
         });
         if (syncFailed || !evaluation) {
-          setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を端末に保存しました`));
+          setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を保存しました`));
           return;
         }
-        setActionMessage(
-          `${targetLabel}を現在地で端末に保存しました（現在の判定: ${ISLAND_LABELS[evaluation.islandType].label}）。`,
-        );
+        setActionMessage(`${targetLabel}を保存しました`);
       } catch {
-        setPermissionNotice(`${targetLabel}の保存に失敗しました。もう一度お試しください。`);
+        setPermissionNotice(`${targetLabel}の保存に失敗しました`);
       }
       return;
     }
 
     updateDraft({ coordinates: coords });
     setFocusVersion((v) => v + 1);
-    setActionMessage(
-      isWeb
-        ? '現在地を取得しました。下のボタンから保存できます。'
-        : '現在地にピンを置きました。必要なら地図上で微調整して保存してください。',
-    );
+    setActionMessage(isWeb ? '現在地を取得しました' : '現在地にピンを置きました');
   };
 
   const handleSavePlace = async () => {
@@ -176,14 +168,12 @@ export default function PlacesSettingsScreen() {
         },
       });
       if (syncFailed || !evaluation) {
-        setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を端末に保存しました`));
+        setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を保存しました`));
         return;
       }
-      setActionMessage(
-        `${targetLabel}を端末に保存しました（現在の判定: ${ISLAND_LABELS[evaluation.islandType].label}）。`,
-      );
+      setActionMessage(`${targetLabel}を保存しました`);
     } catch {
-      setPermissionNotice(`${targetLabel}の保存に失敗しました。もう一度お試しください。`);
+      setPermissionNotice(`${targetLabel}の保存に失敗しました`);
     }
   };
 
@@ -193,165 +183,180 @@ export default function PlacesSettingsScreen() {
     }
     const targetType = selectedType;
     const targetLabel = PLACE_ISLAND_LABELS[targetType].label;
-    Alert.alert(
-      `${targetLabel}の登録を解除しますか？`,
-      '端末に保存されている位置情報を削除します。',
-      [
-        { text: 'キャンセル', style: 'cancel' },
-        {
-          text: '解除する',
-          style: 'destructive',
-          onPress: async () => {
-            clearFeedback();
-            const targetVersion = getDraftVersion(targetType);
-            try {
-              const { evaluation, syncFailed } = await removePlaceMutation.mutateAsync({
-                type: targetType,
-                onPlacesCommitted: () => {
-                  clearDraftIfUnchanged(targetType, targetVersion);
-                },
-              });
-              if (syncFailed || !evaluation) {
-                setPermissionNotice(buildSyncFailedNotice(`${targetLabel}の登録を解除しました`));
-                return;
-              }
-              setActionMessage(
-                `${targetLabel}の登録を解除しました（現在の判定: ${ISLAND_LABELS[evaluation.islandType].label}）。`,
-              );
-            } catch {
-              setPermissionNotice(`${targetLabel}の解除に失敗しました。もう一度お試しください。`);
+    Alert.alert(`${targetLabel}の登録を解除しますか？`, undefined, [
+      { text: 'キャンセル', style: 'cancel' },
+      {
+        text: '解除する',
+        style: 'destructive',
+        onPress: async () => {
+          clearFeedback();
+          const targetVersion = getDraftVersion(targetType);
+          try {
+            const { evaluation, syncFailed } = await removePlaceMutation.mutateAsync({
+              type: targetType,
+              onPlacesCommitted: () => {
+                clearDraftIfUnchanged(targetType, targetVersion);
+              },
+            });
+            if (syncFailed || !evaluation) {
+              setPermissionNotice(buildSyncFailedNotice(`${targetLabel}の登録を解除しました`));
+              return;
             }
-          },
+            setActionMessage(`${targetLabel}の登録を解除しました`);
+          } catch {
+            setPermissionNotice(`${targetLabel}の解除に失敗しました`);
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <CurrentIslandCard
-          displayedIsland={displayedIsland}
-          lastUpdatedAt={lastUpdatedAt}
-          isRefreshing={updateLocationMutation.isPending}
-          onRefresh={() => void handleRefreshIsland()}
-        />
-
-        <PlaceTypeTabs
-          selectedType={selectedType}
-          savedPlaces={savedPlaces}
-          onSelect={handleSelectTab}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          disabled={isFetchingCurrentPosition}
-          onPress={() => void handleFetchCurrentPosition()}
-          style={({ pressed }) => [
-            styles.gpsButton,
-            isFetchingCurrentPosition && styles.disabled,
-            pressed && styles.pressed,
-          ]}
+    <View style={styles.container}>
+      <Stack.Screen
+        options={{
+          title: '場所の登録',
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+        }}
+      />
+      <SafeAreaView edges={['bottom']} style={styles.flex}>
+        <ScrollView
+          style={styles.flex}
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
         >
-          <ThemedText type="smallBold" style={styles.gpsButtonText}>
-            {gpsButtonLabel}
-          </ThemedText>
-        </Pressable>
+          <CurrentIslandCard
+            displayedIsland={displayedIsland}
+            isRefreshing={updateLocationMutation.isPending}
+            onRefresh={() => void handleRefreshIsland()}
+          />
 
-        {permissionNotice && <NoticeBox message={permissionNotice} />}
-        {actionMessage && <NoticeBox message={actionMessage} />}
+          <PlaceTypeTabs
+            selectedType={selectedType}
+            savedPlaces={savedPlaces}
+            onSelect={handleSelectTab}
+          />
 
-        <PlaceMapPicker
-          coordinates={draftCoords}
-          radius={draftRadius}
-          accentColor={tabMeta.accentColor}
-          fillColor={tabMeta.fillColor}
-          focusVersion={focusVersion}
-          onChangeCoordinates={(coords) => {
-            updateDraft({ coordinates: coords });
-            setActionMessage(null);
-          }}
-        />
-
-        <PlaceRadiusSelector
-          placeLabel={tabMeta.label}
-          selectedRadius={draftRadius}
-          onSelect={(radius) => updateDraft({ radius })}
-        />
-
-        <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            disabled={!draftCoords || savePlaceMutation.isPending}
-            onPress={() => void handleSavePlace()}
+            disabled={isFetchingCurrentPosition}
+            onPress={() => void handleFetchCurrentPosition()}
             style={({ pressed }) => [
-              styles.saveButton,
-              (!draftCoords || savePlaceMutation.isPending) && styles.disabled,
+              styles.gpsButton,
+              isFetchingCurrentPosition && styles.disabled,
               pressed && styles.pressed,
             ]}
           >
-            <ThemedText type="smallBold" style={styles.saveButtonText}>
-              {savePlaceMutation.isPending ? '保存中...' : `${tabMeta.label}の場所を保存`}
+            <ThemedText type="smallBold" style={styles.gpsButtonText}>
+              {gpsButtonLabel}
             </ThemedText>
           </Pressable>
 
-          {!isWeb && savedPlaceForTab && (
+          {permissionNotice && <NoticeBox message={permissionNotice} />}
+          {actionMessage && <NoticeBox message={actionMessage} />}
+
+          <PlaceMapPicker
+            coordinates={draftCoords}
+            radius={draftRadius}
+            accentColor={tabMeta.accentColor}
+            fillColor={tabMeta.fillColor}
+            focusVersion={focusVersion}
+            onChangeCoordinates={(coords) => {
+              updateDraft({ coordinates: coords });
+              setActionMessage(null);
+            }}
+          />
+
+          <PlaceRadiusSelector
+            selectedRadius={draftRadius}
+            onSelect={(radius) => updateDraft({ radius })}
+          />
+
+          <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
-              disabled={removePlaceMutation.isPending}
-              onPress={handleRemovePlace}
-              style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
+              disabled={!draftCoords || savePlaceMutation.isPending}
+              onPress={() => void handleSavePlace()}
+              style={({ pressed }) => [
+                styles.saveButton,
+                (!draftCoords || savePlaceMutation.isPending) && styles.disabled,
+                pressed && styles.pressed,
+              ]}
             >
-              <ThemedText type="smallBold" style={styles.removeButtonText}>
-                {tabMeta.label}の登録を解除
+              <ThemedText type="smallBold" style={styles.saveButtonText}>
+                {savePlaceMutation.isPending ? '保存中…' : '保存する'}
               </ThemedText>
             </Pressable>
-          )}
-        </View>
-      </ScrollView>
-    </ThemedView>
+
+            {!isWeb && savedPlaceForTab && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={removePlaceMutation.isPending}
+                onPress={handleRemovePlace}
+                style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
+              >
+                <ThemedText type="smallBold" style={styles.removeButtonText}>
+                  登録を解除
+                </ThemedText>
+              </Pressable>
+            )}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: PROFILE_UI_COLORS.surface,
+  },
+  flex: {
+    flex: 1,
   },
   content: {
-    padding: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.six,
     gap: Spacing.three,
   },
   gpsButton: {
-    backgroundColor: '#0EA5E9',
+    backgroundColor: PROFILE_UI_COLORS.accentSoft,
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
   },
   gpsButtonText: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.text,
   },
   actions: {
     gap: Spacing.two,
     marginTop: Spacing.one,
   },
   saveButton: {
-    backgroundColor: '#16A34A',
+    backgroundColor: PROFILE_UI_COLORS.accent,
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
   },
   saveButtonText: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
   },
   removeButton: {
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: PROFILE_UI_COLORS.error,
   },
   removeButtonText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
   },
   disabled: {
     opacity: 0.45,

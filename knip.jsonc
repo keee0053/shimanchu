@@ -22,10 +22,6 @@
     // Expo の設定から自動で必要と判定されるが、このプロジェクトでは使っていない（誤検知）
     "expo-updates",
   ],
-  "ignoreIssues": {
-    // 【一時的】create-expo-app テンプレートのまま残しているファイル。初期デザイン（#14）で置き換える
-    "src/presentation/constants/theme.ts": ["exports"],
-  },
   // 同じファイルの中で使っている型の export は、未使用として扱わない
   "ignoreExportsUsedInFile": { "type": true, "interface": true },
 }

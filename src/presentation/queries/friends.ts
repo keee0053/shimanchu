@@ -86,8 +86,10 @@ export function useCancelFriendRequest() {
 export function useRemoveFriend() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (friendId: string) => friendRepository.remove(friendId),
-    onSettled: (_result, _error, friendId) => invalidateAfterFriendChange(queryClient, friendId),
+    mutationFn: (target: { friendId: string; createdAt: string }) =>
+      friendRepository.remove(target.friendId, target.createdAt),
+    onSettled: (_result, _error, target) =>
+      invalidateAfterFriendChange(queryClient, target.friendId),
   });
 }
 
