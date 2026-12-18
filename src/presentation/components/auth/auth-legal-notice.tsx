@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
   },
   link: {
-    color: PROFILE_UI_COLORS.accent,
+    color: PROFILE_UI_COLORS.accentMutedText,
     textDecorationLine: 'underline',
   },
 });

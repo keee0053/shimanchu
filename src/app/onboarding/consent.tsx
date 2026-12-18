@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
     color: PROFILE_UI_COLORS.primary,
   },
   policyLinkText: {
-    color: PROFILE_UI_COLORS.accent,
+    color: PROFILE_UI_COLORS.accentMutedText,
     flex: 1,
     fontSize: 14,
     fontWeight: '600',

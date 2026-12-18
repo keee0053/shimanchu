@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   retryText: {
     fontSize: 13,
     fontWeight: '700',
-    color: PROFILE_UI_COLORS.accent,
+    color: PROFILE_UI_COLORS.accentMutedText,
   },
   list: {
     gap: Spacing.three,
