@@ -34,6 +34,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 11,
     fontWeight: '700',
-    color: PROFILE_UI_COLORS.onPrimary,
+    color: PROFILE_UI_COLORS.text,
   },
 });
