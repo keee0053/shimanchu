@@ -13,6 +13,7 @@ import {
 import type { Group } from '@/domain/entities/group';
 import { GroupIcon } from '@/presentation/components/group/group-icon';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { CountBadge } from '@/presentation/components/ui/count-badge';
 import {
   ChevronRightIcon,
   GearIcon,
@@ -22,6 +23,7 @@ import {
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
+import { useReceivedInvitations } from '@/presentation/queries/group-invitations';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
@@ -30,14 +32,16 @@ import { useAuthStore } from '@/presentation/stores/auth-store';
 export default function GroupSwitcherSheet() {
   const myUserId = useAuthStore((s) => s.userId);
   const { groups, group: currentGroup, openGroup } = useCurrentGroup();
+  const invitations = useReceivedInvitations();
+  const invitationCount = invitations.data?.length ?? 0;
   const [menuOpen, setMenuOpen] = useState(false);
   // 引っ張って更新したときだけくるくるを出す（開いたときの読み直しでは出さない）
   const [refreshing, setRefreshing] = useState(false);
 
-  // コードで送った参加申請が承認されると、グループが増える。通知はないので、引っ張って読み直せるようにする（#186）
+  // コードで送った参加申請の承認や新しく届いた招待は通知がないので、引っ張って読み直せるようにする（#186・#212）
   const handleRefresh = () => {
     setRefreshing(true);
-    void groups.refetch().finally(() => setRefreshing(false));
+    void Promise.all([groups.refetch(), invitations.refetch()]).finally(() => setRefreshing(false));
   };
 
   const handleSelect = (group: Group) => {
@@ -173,12 +177,15 @@ export default function GroupSwitcherSheet() {
         <View style={styles.fabRow}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="島を追加"
+            accessibilityLabel={
+              invitationCount > 0 ? `島を追加、届いている招待${invitationCount}件` : '島を追加'
+            }
             hitSlop={Spacing.two}
             onPress={() => setMenuOpen(true)}
             style={({ pressed }) => [styles.fabButton, pressed && styles.pressed]}
           >
             <PlusIcon color={PROFILE_UI_COLORS.text} />
+            <CountBadge count={invitationCount} style={styles.fabBadge} />
           </Pressable>
         </View>
       </ScrollView>
@@ -210,7 +217,11 @@ export default function GroupSwitcherSheet() {
               onPress={() => openGroupAdd('invitations')}
               style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
             >
-              <ThemedText style={styles.menuItemText}>コードで参加</ThemedText>
+              <ThemedText style={styles.menuItemText}>
+                {invitationCount > 0
+                  ? `コード・招待で参加（${invitationCount}件）`
+                  : 'コード・招待で参加'}
+              </ThemedText>
             </Pressable>
           </View>
         </View>
@@ -320,6 +331,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  fabBadge: {
+    top: 2,
+    right: 2,
+  },
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -331,7 +346,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(251, 235, 208, 0.55)',
   },
   menuCard: {
-    width: 200,
+    minWidth: 236,
     backgroundColor: PROFILE_UI_COLORS.field,
     borderRadius: 20,
     paddingVertical: Spacing.three,
