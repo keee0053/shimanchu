@@ -33,7 +33,7 @@
           "locationWhenInUsePermission": "島でのアバターの居場所を決めるために位置情報を使用します。",
           "locationAlwaysAndWhenInUsePermission": "アプリを閉じていても、登録した家・学校に出入りしたときに島を変えるために位置情報を使用します。正確な位置はサーバーに送りません。",
           "locationAlwaysPermission": false,
-          "isIosBackgroundLocationEnabled": true,
+          "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": false
         }
