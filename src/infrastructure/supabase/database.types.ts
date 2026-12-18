@@ -249,6 +249,84 @@ export type Database = {
           },
         ]
       }
+      group_invite_codes: {
+        Row: {
+          code: string
+          created_at: string
+          group_id: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          group_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          group_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_invite_codes_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_join_requests: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          requester_id: string
+          responded_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          requester_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_join_requests_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_join_requests_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profile_birthdays"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_join_requests_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           group_id: string
@@ -564,6 +642,10 @@ export type Database = {
         Args: { p_invitation_id: string }
         Returns: undefined
       }
+      approve_group_join_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
       cancel_account_deletion: { Args: never; Returns: undefined }
       cancel_friend_request: {
         Args: { p_request_id: string }
@@ -571,6 +653,10 @@ export type Database = {
       }
       cancel_group_invitation: {
         Args: { p_invitation_id: string }
+        Returns: undefined
+      }
+      cancel_group_join_request: {
+        Args: { p_request_id: string }
         Returns: undefined
       }
       close_friend_requests_between: {
@@ -591,6 +677,7 @@ export type Database = {
           public_id: string
         }[]
       }
+      get_group_invite_code: { Args: { p_group_id: string }; Returns: string }
       group_dismissed_candidates: {
         Args: { p_group_id: string }
         Returns: {
@@ -612,6 +699,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      group_pending_join_requests: {
+        Args: { p_group_id: string }
+        Returns: {
+          avatar_config: Json
+          created_at: string
+          display_name: string
+          id: string
+          public_id: string
+          requester_id: string
+        }[]
+      }
       has_pending_group_invitation_with: {
         Args: { p_user_id: string }
         Returns: boolean
@@ -622,6 +720,15 @@ export type Database = {
       lock_friend_pair: {
         Args: { p_user_a: string; p_user_b: string }
         Returns: undefined
+      }
+      my_group_join_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          group_id: string
+          group_name: string
+          id: string
+        }[]
       }
       my_sent_friend_requests: {
         Args: never
@@ -634,7 +741,15 @@ export type Database = {
           recipient_id: string
         }[]
       }
+      regenerate_group_invite_code: {
+        Args: { p_group_id: string }
+        Returns: string
+      }
       reject_friend_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      reject_group_join_request: {
         Args: { p_request_id: string }
         Returns: undefined
       }
@@ -644,6 +759,15 @@ export type Database = {
         Returns: undefined
       }
       request_account_deletion: { Args: never; Returns: string }
+      request_to_join_group_by_code: {
+        Args: { p_code: string }
+        Returns: {
+          group_id: string
+          group_name: string
+          request_id: string
+          status: string
+        }[]
+      }
       send_friend_request: { Args: { p_recipient_id: string }; Returns: string }
       send_group_invitation: {
         Args: { p_group_id: string; p_invitee_id: string }
