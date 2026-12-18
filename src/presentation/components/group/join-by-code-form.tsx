@@ -57,6 +57,7 @@ export function JoinByCodeForm() {
     handleSubmit,
     reset,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<GroupInviteCodeInput, unknown, GroupInviteCodeOutput>({
     resolver: zodResolver(groupInviteCodeSchema),
@@ -98,6 +99,7 @@ export function JoinByCodeForm() {
             onChangeText={(text) => {
               onChange(text);
               setResult(null);
+              clearErrors('root');
             }}
             onBlur={onBlur}
             style={[styles.input, errors.code && styles.inputError]}
