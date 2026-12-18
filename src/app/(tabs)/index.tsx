@@ -1,7 +1,16 @@
-import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Group, GroupMember } from '@/domain/entities/group';
 import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
@@ -17,6 +26,7 @@ import { IslandMembersCard } from '@/presentation/components/island/island-membe
 import { StateMessage } from '@/presentation/components/state-message';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
+import { BottomTabInset } from '@/presentation/constants/theme';
 import { useCurrentGroup } from '@/presentation/hooks/use-current-group';
 import { useGroupIsland } from '@/presentation/hooks/use-group-island';
 import { useIslandRealtime } from '@/presentation/hooks/use-island-realtime';
@@ -26,6 +36,10 @@ import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evalu
 
 // スワイプなどで未選択のまま閉じても同じログインセッション中は繰り返し出さない
 const promptedAuthGenerations = new Set<number>();
+
+// 下部ピルをタブバーのすぐ上に置くための余白。Android の NativeTabs は画面にタブバー分の
+// 下部インセットを自動で入れるので、足すのは iOS だけ（足すと二重になる）
+const TAB_BAR_OFFSET = Platform.OS === 'ios' ? BottomTabInset : 0;
 
 export default function HomeScreen() {
   const { groups, group } = useCurrentGroup();
@@ -62,6 +76,15 @@ function GroupIslandHome({ group }: { group: Group }) {
   const presenceSettings = usePresenceSettings();
   // カードで人の一覧を出している島。null のときはカードを出さない
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  // タブは離れても画面が残り、スクロール位置も残る。ホームに来たときは一番上から見せる
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, []),
+  );
 
   useEffect(() => {
     if (
@@ -146,6 +169,8 @@ function GroupIslandHome({ group }: { group: Group }) {
       </View>
 
       <ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -188,37 +213,38 @@ function GroupIslandHome({ group }: { group: Group }) {
         ) : (
           <ActivityIndicator color={PROFILE_UI_COLORS.accent} style={styles.loader} />
         )}
+      </ScrollView>
 
-        {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル */}
-        <View style={styles.bottomBar}>
+      {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル。
+          スクロールしなくても見えるように、ScrollView の外でタブバーのすぐ上に置く */}
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + TAB_BAR_OFFSET }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
+          onPress={handlePressCurrentLocation}
+          style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+        >
+          <Text style={styles.locationCaption}>いまの場所</Text>
+          <View style={styles.locationValueRow}>
+            <MapPinOutlineIcon size={20} color={PROFILE_UI_COLORS.text} />
+            <Text style={styles.locationValue}>
+              {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
+            </Text>
+          </View>
+        </Pressable>
+
+        {membersByIsland && membersByIsland.drifting.length > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
-            onPress={handlePressCurrentLocation}
-            style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+            accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
+            onPress={() => setFocusedIsland('drifting')}
+            style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
           >
-            <Text style={styles.locationCaption}>いまの場所</Text>
-            <View style={styles.locationValueRow}>
-              <MapPinOutlineIcon size={16} color={PROFILE_UI_COLORS.text} />
-              <Text style={styles.locationValue}>
-                {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
-              </Text>
-            </View>
+            <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
+            <ChevronIcon direction="right" size={14} color={PROFILE_UI_COLORS.textSecondary} />
           </Pressable>
-
-          {membersByIsland && membersByIsland.drifting.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
-              onPress={() => setFocusedIsland('drifting')}
-              style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
-            >
-              <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
-              <ChevronIcon direction="right" size={12} color={PROFILE_UI_COLORS.textSecondary} />
-            </Pressable>
-          )}
-        </View>
-      </ScrollView>
+        )}
+      </View>
 
       {membersByIsland && focusedIsland && (
         <IslandMembersCard
@@ -271,10 +297,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  scroll: {
+    flex: 1,
+  },
   content: {
     flexGrow: 1,
-    justifyContent: 'space-between',
-    paddingBottom: 24,
+    paddingBottom: 8,
   },
   notice: {
     paddingHorizontal: 20,
@@ -322,13 +350,13 @@ const styles = StyleSheet.create({
     backgroundColor: PROFILE_UI_COLORS.surfaceCard,
     borderWidth: 1,
     borderColor: '#EBD0A4',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    gap: 3,
+    borderRadius: 24,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    gap: 4,
   },
   locationCaption: {
-    fontSize: 11,
+    fontSize: 13,
     color: PROFILE_UI_COLORS.textSecondary,
     paddingLeft: 2,
   },
@@ -338,7 +366,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   locationValue: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: 600,
     color: PROFILE_UI_COLORS.text,
   },
@@ -350,11 +378,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EBD0A4',
     borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
   },
   driftingText: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: 600,
     color: PROFILE_UI_COLORS.textSecondary,
   },

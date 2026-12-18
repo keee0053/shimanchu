@@ -17,7 +17,7 @@ type IslandLayout = {
   hasHouse: boolean;
 };
 
-/** 3つの島の配置（右上: 家 / 左中: 学校 / 右下: その他） */
+/** 3つの島の配置（右上: 家 / 左中: 学校 / 右下: 外出中） */
 export const ISLAND_LAYOUTS: Record<LandIslandType, IslandLayout> = {
   home: {
     center: { x: 0.67, y: 0.34 },
@@ -36,7 +36,7 @@ export const ISLAND_LAYOUTS: Record<LandIslandType, IslandLayout> = {
   outside: {
     center: { x: 0.67, y: 1.02 },
     radius: { x: 0.28, y: 0.115 },
-    shortLabel: 'その他',
+    shortLabel: '外出中',
     treeSide: 'right',
     hasHouse: false,
   },

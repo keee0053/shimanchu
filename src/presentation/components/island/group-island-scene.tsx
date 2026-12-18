@@ -47,7 +47,7 @@ const POINTER_HEIGHT = 10;
 const OVERFLOW_BADGE_HALF_WIDTH = 20;
 
 /**
- * グループの島（全体）。右上（家）・左中（学校）・右下（その他）に3つの島を配置し、
+ * グループの島（全体）。右上（家）・左中（学校）・右下（外出中）に3つの島を配置し、
  * それぞれの上に吹き出しとメンバーのアバターを表示する。漂流中のメンバーは島の周りに浮かべる
  */
 export function GroupIslandScene({
