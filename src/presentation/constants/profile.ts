@@ -32,7 +32,8 @@ export const PROFILE_UI_COLORS = {
   onPrimary: '#FFFFFF',
   text: '#000000',
   textSecondary: '#5C544B',
-  error: '#DC2626',
+  /** クリーム色の背景の上でも読みやすい濃さ（コントラスト比 約5.5:1。#238） */
+  error: '#B91C1C',
   /** エラーのバナーなどの薄い赤の背景 */
-  errorFill: 'rgba(220, 38, 38, 0.08)',
+  errorFill: 'rgba(185, 28, 28, 0.08)',
 } as const;
