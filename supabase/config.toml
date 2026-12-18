@@ -395,8 +395,13 @@ deno_version = 2
 [functions.delete-expired-accounts]
 verify_jwt = false
 
-# [edge_runtime.secrets]
-# secret_key = "env(SECRET_VALUE)"
+# 開発用の即時削除（ローカルだけ。ホストにはデプロイしない）
+[functions.delete-my-account]
+verify_jwt = true
+
+[edge_runtime.secrets]
+# ローカルではアカウント削除を30日待たずにその場で行う（functions/delete-my-account）
+ALLOW_IMMEDIATE_ACCOUNT_DELETION = "true"
 
 [analytics]
 enabled = true
