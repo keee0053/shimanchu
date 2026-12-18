@@ -13,6 +13,9 @@ import type { Tables } from './database.types';
 
 const USER_PRESENCE_COLUMNS = 'user_id, island_type, status_text, updated_at, source';
 
+// Postgres の一意制約の違反
+const UNIQUE_VIOLATION = '23505';
+
 function toIslandType(value: string): IslandType {
   return (ISLAND_TYPES as readonly string[]).includes(value) ? (value as IslandType) : 'drifting';
 }
@@ -86,3 +89,41 @@ export const supabasePresenceRepository: PresenceRepository = {
     return toUserPresence(data);
   },
 };
+
+/**
+ * 読んだときから行が変わっていなければ、`userId` の人の島として保存する（ジオフェンスの知らせを受け取るタスク用。#71）。
+ * `expectedUpdatedAt` は読んだときの updated_at。まだ行がなかったときは null。
+ * 読んだあとに、アプリの判定・ほかの端末・ほかの知らせで島が変わっていたら保存せず false を返す
+ * （家から出た知らせが、そのあとに保存した学校を外出中で上書きしないように）
+ */
+export async function saveMyIslandIfUnchanged(
+  userId: string,
+  islandType: IslandType,
+  source: PresenceSource,
+  expectedUpdatedAt: string | null,
+): Promise<boolean> {
+  if ((await findCurrentUserId()) !== userId) {
+    return false;
+  }
+
+  if (expectedUpdatedAt === null) {
+    const { error } = await supabase
+      .from('user_presence')
+      .insert({ user_id: userId, island_type: islandType, source });
+    // 読んだあとに行ができていた（一意制約の違反）
+    if (error?.code === UNIQUE_VIOLATION) return false;
+    if (error) throw error;
+    return true;
+  }
+
+  const { data, error } = await supabase
+    .from('user_presence')
+    .update({ island_type: islandType, source })
+    .eq('user_id', userId)
+    .eq('updated_at', expectedUpdatedAt)
+    .select('user_id');
+  if (error) {
+    throw error;
+  }
+  return data.length > 0;
+}
