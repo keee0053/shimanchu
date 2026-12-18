@@ -3,7 +3,7 @@
  * - home: 家
  * - school: 学校
  * - outside: 外出中（位置は取れたが登録した場所のどこにもいない）
- * - drifting: 漂流（位置が取れない・権限がない・24時間以上更新がない）
+ * - drifting: 漂流（位置が取れない・権限がない・1時間以上更新がない）
  */
 export const ISLAND_TYPES = ['home', 'school', 'outside', 'drifting'] as const;
 export type IslandType = (typeof ISLAND_TYPES)[number];
@@ -32,9 +32,11 @@ export const DEFAULT_PLACE_RADIUS: PlaceRadius = 200;
 export const ISLAND_EXIT_MARGIN_METERS = 30;
 
 /**
- * 最終更新（user_presence.updated_at）から漂流とみなすまでの時間（ミリ秒: 24時間）
+ * 最終更新（user_presence.updated_at）から漂流とみなすまでの時間（ミリ秒: 1時間。#220）。
+ * アプリを開いている間は15分ごとに送り直す（PRESENCE_HEARTBEAT_INTERVAL_MS）ので、
+ * 4回分（1時間）届かなかったら、アプリを閉じた・位置情報を取れなくなったとみなす
  */
-export const DRIFTING_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+export const DRIFTING_THRESHOLD_MS = 60 * 60 * 1000;
 
 /**
  * 緯度・経度（端末内でのみ扱い、サーバーには送らない）
