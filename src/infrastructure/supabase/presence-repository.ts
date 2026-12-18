@@ -1,4 +1,9 @@
-import { ISLAND_TYPES, type IslandType, type UserPresence } from '@/domain/entities/island';
+import {
+  ISLAND_TYPES,
+  type IslandType,
+  type PresenceSource,
+  type UserPresence,
+} from '@/domain/entities/island';
 import type { PresenceRepository } from '@/domain/repositories/presence-repository';
 
 import { supabase } from './client';
@@ -48,7 +53,11 @@ export const supabasePresenceRepository: PresenceRepository = {
     return data ? toUserPresence(data) : null;
   },
 
-  async saveMyIsland(userId: string, islandType: IslandType): Promise<UserPresence | null> {
+  async saveMyIsland(
+    userId: string,
+    islandType: IslandType,
+    source: PresenceSource = 'app',
+  ): Promise<UserPresence | null> {
     // 判定している間に別の人に替わっていたら、前の人の判定を保存しない。
     // この確認のあとに替わっても、RLS（user_id = auth.uid()）で別の人の行としては保存できない
     if ((await findCurrentUserId()) !== userId) {
@@ -63,7 +72,7 @@ export const supabasePresenceRepository: PresenceRepository = {
           island_type: islandType,
           // upsert は送った列しか上書きしないので、毎回送る。送らないと、前にジオフェンス（#71）で保存した
           // 'geofence' が残り、アプリで判定した島なのにジオフェンスの扱い（漂流までが長い）になる
-          source: 'app',
+          source,
         },
         { onConflict: 'user_id' },
       )

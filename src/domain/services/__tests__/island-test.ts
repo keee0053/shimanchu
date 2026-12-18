@@ -8,6 +8,8 @@ import {
 } from '@/domain/entities/island';
 import {
   calculateDistanceMeters,
+  decideIslandFromGeofence,
+  type GeofenceEvent,
   detectIsland,
   isDriftingByInactivity,
   resolveDisplayedIsland,
@@ -243,5 +245,47 @@ describe('resolveDisplayedPresence', () => {
         now,
       ),
     ).toBe(expected);
+  });
+});
+
+describe('decideIslandFromGeofence', () => {
+  it.each<{
+    name: string;
+    event: GeofenceEvent;
+    currentIsland: IslandType | null;
+    expected: IslandType | null;
+  }>([
+    {
+      name: '家に入ったら家',
+      event: { type: 'enter', place: 'home' },
+      currentIsland: 'outside',
+      expected: 'home',
+    },
+    {
+      name: '学校に入ったら学校（今の島が分からなくても）',
+      event: { type: 'enter', place: 'school' },
+      currentIsland: null,
+      expected: 'school',
+    },
+    {
+      name: '家にいて家から出たら外出中',
+      event: { type: 'exit', place: 'home' },
+      currentIsland: 'home',
+      expected: 'outside',
+    },
+    {
+      name: '学校にいるときに家から出ても何もしない（範囲が重なっているとき）',
+      event: { type: 'exit', place: 'home' },
+      currentIsland: 'school',
+      expected: null,
+    },
+    {
+      name: '今の島が分からないときに出ても何もしない',
+      event: { type: 'exit', place: 'school' },
+      currentIsland: null,
+      expected: null,
+    },
+  ])('$name', ({ event, currentIsland, expected }) => {
+    expect(decideIslandFromGeofence(event, currentIsland)).toBe(expected);
   });
 });

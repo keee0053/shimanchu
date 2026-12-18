@@ -4,6 +4,7 @@ import {
   GEOFENCE_DRIFTING_THRESHOLD_MS,
   ISLAND_EXIT_MARGIN_METERS,
   type IslandType,
+  type PlaceIslandType,
   type PresenceSource,
   type RegisteredPlace,
   type RegisteredPlaces,
@@ -123,4 +124,23 @@ export function resolveDisplayedPresence(
     return 'drifting';
   }
   return resolveDisplayedIsland(presence.islandType, presence.updatedAt, now, presence.source);
+}
+
+/** ジオフェンスの知らせ（#71）。どの場所に入ったか・出たか */
+export type GeofenceEvent = { type: 'enter' | 'exit'; place: PlaceIslandType };
+
+/**
+ * ジオフェンスの知らせから、保存する島を決める（#71）。保存しないときは null。
+ * - 入ったら、その場所の島
+ * - 出たら外出中。ただし今の島がその場所でなければ何もしない
+ *   （家と学校の範囲が重なっていて、学校に入ったあとに家から出た、などで外出中にしないため）
+ */
+export function decideIslandFromGeofence(
+  event: GeofenceEvent,
+  currentIsland: IslandType | null,
+): IslandType | null {
+  if (event.type === 'enter') {
+    return event.place;
+  }
+  return currentIsland === event.place ? 'outside' : null;
 }
