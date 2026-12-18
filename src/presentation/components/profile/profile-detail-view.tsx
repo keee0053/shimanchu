@@ -285,7 +285,7 @@ function ChevronRightIcon({ color }: { color: string }) {
 
 function EditPencilIcon({ color }: { color: string }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path
         d="M16.862 3.487a2.121 2.121 0 1 1 3 3L7.5 18.85 3 20l1.15-4.5L16.862 3.487Z"
         stroke={color}
@@ -420,7 +420,14 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   editButton: {
-    padding: Spacing.one,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1.5,
+    borderColor: PROFILE_UI_COLORS.editButtonBorder,
   },
   detailCard: {
     backgroundColor: PROFILE_UI_COLORS.field,
