@@ -246,6 +246,7 @@ const styles = StyleSheet.create({
   },
   paletteSection: {
     gap: Spacing.two,
+    alignItems: 'center',
   },
   sectionTitle: {
     fontSize: 13,
@@ -256,6 +257,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     flexWrap: 'wrap',
+    justifyContent: 'center',
   },
   colorCircle: {
     width: 36,
