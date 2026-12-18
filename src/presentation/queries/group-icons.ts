@@ -56,6 +56,10 @@ export function useUploadGroupIcon(groupId: string) {
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
     },
+    onError: () => {
+      // 他端末の更新による競合や応答途絶後に、最新の iconPath を取り直す
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
   });
 }
 
@@ -78,6 +82,9 @@ export function useRemoveGroupIcon(groupId: string) {
       queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
         groups?.map((group) => (group.id === groupId ? { ...group, iconPath: null } : group)),
       );
+      void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
+    },
+    onError: () => {
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
     },
   });

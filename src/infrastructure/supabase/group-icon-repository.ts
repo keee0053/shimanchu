@@ -46,23 +46,45 @@ export const supabaseGroupIconRepository: GroupIconStorageRepository = {
     return data.path;
   },
 
-  async updateGroupIconPath(groupId: string, iconPath: string | null): Promise<void> {
+  async getGroupIconPath(groupId: string): Promise<string | null> {
+    const { data, error } = await supabase
+      .from('groups')
+      .select('icon_path')
+      .eq('id', groupId)
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    return data?.icon_path ?? null;
+  },
+
+  async updateGroupIconPath(
+    groupId: string,
+    iconPath: string | null,
+    expectedCurrentIconPath: string | null,
+  ): Promise<void> {
     if (iconPath !== null && !isValidProfileImagePath(iconPath, groupId)) {
       throw new Error('グループアイコンの保存先パスが不正です。');
     }
 
-    // オーナーでないときは RLS で更新されずエラーにもならないため、更新した行が返ったかで確かめる
-    const { data, error } = await supabase
-      .from('groups')
-      .update({ icon_path: iconPath })
-      .eq('id', groupId)
-      .select('id');
+    // オーナー権限の確認と他端末の同時更新との競合防止を兼ねて、期待する旧パスと一致する行だけ更新する
+    let query = supabase.from('groups').update({ icon_path: iconPath }).eq('id', groupId);
+    query =
+      expectedCurrentIconPath === null
+        ? query.is('icon_path', null)
+        : query.eq('icon_path', expectedCurrentIconPath);
+
+    const { data, error } = await query.select('id');
 
     if (error) {
       throw error;
     }
     if (!data || data.length === 0) {
-      throw new Error('グループのアイコンを変更できるのはオーナーだけです。');
+      throw new Error(
+        'グループアイコンが別の端末で更新されたか、変更権限がありません。もう一度お試しください。',
+      );
     }
   },
 

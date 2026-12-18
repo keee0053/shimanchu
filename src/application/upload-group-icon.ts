@@ -44,21 +44,34 @@ export function createUploadGroupIcon(deps: UploadGroupIconDeps) {
       sizeBytes: image.sizeBytes,
     });
 
+    const expectedPreviousPath = input.previousIconPath ?? null;
+
     try {
-      await deps.storageRepository.updateGroupIconPath(groupId, newPath);
+      await deps.storageRepository.updateGroupIconPath(groupId, newPath, expectedPreviousPath);
     } catch (error) {
+      // DB 更新が実際には確定して応答だけ失われた場合に新画像を誤削除しないよう、
+      // DB が新パスを参照していないと確認できたときだけロールバック削除を行う
+      let shouldRollbackUpload = false;
       try {
-        await deps.storageRepository.deleteGroupIcon(newPath);
+        const persistedPath = await deps.storageRepository.getGroupIconPath(groupId);
+        shouldRollbackUpload = persistedPath !== newPath;
       } catch {
-        // 孤立ファイル削除の失敗は元の更新エラーを優先する
+        // DB の現在値を確認できないときは誤削除を避けて元の更新エラーを優先する
+      }
+      if (shouldRollbackUpload) {
+        try {
+          await deps.storageRepository.deleteGroupIcon(newPath);
+        } catch {
+          // 孤立ファイル削除の失敗は元の更新エラーを優先する
+        }
       }
       throw error;
     }
 
     let cleanupFailed = false;
-    if (input.previousIconPath) {
+    if (expectedPreviousPath) {
       try {
-        await deps.storageRepository.deleteGroupIcon(input.previousIconPath);
+        await deps.storageRepository.deleteGroupIcon(expectedPreviousPath);
       } catch {
         cleanupFailed = true;
       }

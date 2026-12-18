@@ -14,14 +14,15 @@ export type RemoveGroupIconUseCaseInput = {
  */
 export function createRemoveGroupIcon(deps: RemoveGroupIconDeps) {
   return async (input: RemoveGroupIconUseCaseInput): Promise<{ cleanupFailed: boolean }> => {
-    await deps.storageRepository.updateGroupIconPath(input.groupId, null);
+    const expectedCurrentPath = input.currentIconPath ?? null;
+    await deps.storageRepository.updateGroupIconPath(input.groupId, null, expectedCurrentPath);
 
-    if (!input.currentIconPath) {
+    if (!expectedCurrentPath) {
       return { cleanupFailed: false };
     }
 
     try {
-      await deps.storageRepository.deleteGroupIcon(input.currentIconPath);
+      await deps.storageRepository.deleteGroupIcon(expectedCurrentPath);
       return { cleanupFailed: false };
     } catch {
       return { cleanupFailed: true };
