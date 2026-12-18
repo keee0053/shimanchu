@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -16,11 +17,13 @@ import { PROFILE_RULES, type BirthDateVisibility, type Gender } from '@/domain/e
 import { REGISTRATION_RULES } from '@/domain/entities/registration';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { BirthDateField } from '@/presentation/components/form/birth-date-field';
-import { ProfileImagePicker } from '@/presentation/components/profile/profile-image-picker';
+import { ProfileImageCropModal } from '@/presentation/components/profile/profile-image-crop-modal';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Spacing } from '@/presentation/constants/theme';
+import { useProfileImagePicker } from '@/presentation/hooks/use-profile-image-picker';
 import { useTheme } from '@/presentation/hooks/use-theme';
 import { useMyAvatarConfig } from '@/presentation/queries/avatar';
+import { useProfileImageUrl } from '@/presentation/queries/profile-images';
 import { useMyProfile, useUpdateMyProfile } from '@/presentation/queries/profiles';
 import { profileFormSchema, type ProfileFormData } from '@/presentation/schemas/profile';
 
@@ -39,6 +42,13 @@ const GENDER_OPTIONS: { value: Gender; label: string }[] = [
 
 const { PUBLIC_ID_MIN_LENGTH, PUBLIC_ID_MAX_LENGTH } = REGISTRATION_RULES;
 
+type FrameMode = 'avatar' | 'icon';
+
+const FRAME_MODE_OPTIONS: { value: FrameMode; label: string }[] = [
+  { value: 'avatar', label: 'アバター' },
+  { value: 'icon', label: 'アイコン' },
+];
+
 export default function ProfileEditScreen() {
   const theme = useTheme();
   const { data: profile, isLoading, isError, isFetching, refetch } = useMyProfile();
@@ -52,6 +62,24 @@ export default function ProfileEditScreen() {
   // アイコンの選択・アップロード・削除の途中は保存しない。保存のときの孤立ファイルの整理で、
   // まだプロフィールに結びついていない新しい画像が消され、保存後に画面を離れるとエラーも出せないため
   const [isImageBusy, setIsImageBusy] = useState(false);
+  const imagePath = profile
+    ? changedImage && changedImage.from === profile.imagePath
+      ? changedImage.to
+      : profile.imagePath
+    : null;
+  const iconPicker = useProfileImagePicker({
+    imagePath,
+    onChangeImagePath: (to) => setChangedImage({ from: profile?.imagePath ?? null, to }),
+    updateProfileRecord: true,
+    onBusyChange: setIsImageBusy,
+  });
+  // 選んだばかりの画像は端末内の画像を、それ以外はサーバーの画像を出す。読めなかったらアバターに戻す
+  const signedUrl = useProfileImageUrl(iconPicker.localPreviewUri ? null : imagePath).data ?? null;
+  const iconUri = iconPicker.localPreviewUri ?? signedUrl;
+  const [failedIconUri, setFailedIconUri] = useState<string | null>(null);
+  // 枠にアバターとアイコンのどちらを出すか。切り替えて、それぞれを編集する
+  const [frameMode, setFrameMode] = useState<FrameMode>('avatar');
+  const shownIconUri = iconUri && iconUri !== failedIconUri ? iconUri : null;
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'error'>('idle');
 
@@ -176,41 +204,144 @@ export default function ProfileEditScreen() {
     >
       {header}
 
-      {/* アバター */}
-      <View style={styles.avatarSection}>
-        <View style={[styles.avatarFrame, { backgroundColor: theme.placeholder }]}>
-          {avatarConfig.data && <AvatarPixelCanvas config={avatarConfig.data} size={120} />}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/avatar-edit')}
-          style={({ pressed }) => [
-            styles.avatarEditButton,
-            { backgroundColor: theme.accentSoft },
-            pressed && styles.pressed,
-          ]}
-        >
-          <ThemedText type="small">✎ アバターを編集</ThemedText>
-        </Pressable>
+      {/* アバターとアイコン（プロフィール画像）。上の切り替えで、枠にどちらを出して編集するかを選ぶ。
+          アイコンは選ぶ・削除するとすぐ保存し、「保存」ボタンを待たない（#231） */}
+      <View style={[styles.frameModeToggle, { backgroundColor: theme.field }]}>
+        {FRAME_MODE_OPTIONS.map((option) => {
+          const selected = frameMode === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityLabel={`${option.label}を表示`}
+              accessibilityState={{ selected }}
+              onPress={() => setFrameMode(option.value)}
+              style={[styles.frameModeButton, selected && { backgroundColor: theme.accent }]}
+            >
+              <ThemedText
+                type="smallBold"
+                style={{ color: selected ? theme.onAccent : theme.textSecondary }}
+              >
+                {option.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
       </View>
 
-      {/* アイコン（プロフィール画像）。選ぶ・削除するとすぐ保存し、「保存」ボタンを待たない */}
-      <View style={styles.field}>
-        <ThemedText style={styles.label}>アイコン</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          画像を設定すると、友達の一覧などでアバターの代わりに出ます。アイコンは選んだ時点で保存されます。
-        </ThemedText>
-        <ProfileImagePicker
-          imagePath={
-            changedImage && changedImage.from === profile.imagePath
-              ? changedImage.to
-              : profile.imagePath
-          }
-          onChangeImagePath={(to) => setChangedImage({ from: profile.imagePath, to })}
-          updateProfileRecord
-          onBusyChange={setIsImageBusy}
-        />
-      </View>
+      {frameMode === 'avatar' ? (
+        <View style={styles.avatarSection}>
+          <View style={[styles.avatarFrame, { backgroundColor: theme.placeholder }]}>
+            {avatarConfig.data && <AvatarPixelCanvas config={avatarConfig.data} size={120} />}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/avatar-edit')}
+            style={({ pressed }) => [
+              styles.avatarEditButton,
+              { backgroundColor: theme.accentSoft },
+              pressed && styles.pressed,
+            ]}
+          >
+            <ThemedText type="small">✎ アバターを編集</ThemedText>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.avatarSection}>
+          {/* 枠を押しても画像を選べる */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={imagePath ? 'アイコンを変更' : 'アイコンを設定'}
+            accessibilityState={{ disabled: iconPicker.isBusy, busy: iconPicker.isBusy }}
+            disabled={iconPicker.isBusy}
+            onPress={() => void iconPicker.pickImage()}
+            style={({ pressed }) => [
+              styles.avatarFrame,
+              { backgroundColor: theme.placeholder },
+              pressed && styles.pressed,
+            ]}
+          >
+            {shownIconUri ? (
+              <Image
+                source={
+                  iconPicker.localPreviewUri || !imagePath
+                    ? { uri: shownIconUri }
+                    : { uri: shownIconUri, cacheKey: imagePath }
+                }
+                style={StyleSheet.absoluteFill}
+                contentFit="cover"
+                transition={150}
+                onError={() => setFailedIconUri(shownIconUri)}
+                accessibilityLabel="アイコン"
+              />
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                {imagePath ? '読込中' : 'アイコンは未設定です'}
+              </ThemedText>
+            )}
+            {/* 削除は枠の右上に重ねる（枠の下に置くと、アバター側とユーザーネームまでの余白が変わるため） */}
+            {imagePath && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="アイコンを削除"
+                disabled={iconPicker.isBusy}
+                hitSlop={Spacing.two}
+                onPress={() => void iconPicker.removeImage()}
+                style={({ pressed }) => [
+                  styles.iconRemoveButton,
+                  { backgroundColor: theme.surface },
+                  iconPicker.isBusy && styles.disabled,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <ThemedText type="smallBold" style={styles.errorText}>
+                  削除
+                </ThemedText>
+              </Pressable>
+            )}
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={iconPicker.isBusy}
+            onPress={() => void iconPicker.pickImage()}
+            style={({ pressed }) => [
+              styles.avatarEditButton,
+              { backgroundColor: theme.accentSoft },
+              iconPicker.isBusy && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+          >
+            <ThemedText type="small">
+              {iconPicker.isPicking
+                ? '画像を選択中...'
+                : iconPicker.isUploading
+                  ? 'アップロード中...'
+                  : iconPicker.isRemoving
+                    ? '削除中...'
+                    : imagePath
+                      ? '📷 アイコンを変更'
+                      : '📷 アイコンを設定'}
+            </ThemedText>
+          </Pressable>
+        </View>
+      )}
+
+      {/* 結果のメッセージは、届いたときに切り替えていても見えるよう、どちらでも出す */}
+      {(iconPicker.noticeMessage || iconPicker.errorMessage) && (
+        <View style={styles.iconInfo}>
+          {iconPicker.noticeMessage && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.iconInfoText}>
+              {iconPicker.noticeMessage}
+            </ThemedText>
+          )}
+          {iconPicker.errorMessage && (
+            <ThemedText type="small" style={[styles.iconInfoText, styles.errorText]}>
+              {iconPicker.errorMessage}
+            </ThemedText>
+          )}
+        </View>
+      )}
+      <ProfileImageCropModal {...iconPicker.cropModal} />
 
       {/* ユーザーネーム（公開 ID） */}
       <Field
@@ -539,6 +670,33 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: 999,
+  },
+  frameModeToggle: {
+    flexDirection: 'row',
+    alignSelf: 'center',
+    borderRadius: 999,
+    padding: 3,
+    gap: Spacing.one,
+  },
+  frameModeButton: {
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+  },
+  iconRemoveButton: {
+    position: 'absolute',
+    top: Spacing.three,
+    right: Spacing.three,
+    paddingVertical: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+  },
+  iconInfo: {
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  iconInfoText: {
+    textAlign: 'center',
   },
   field: {
     gap: Spacing.two,
