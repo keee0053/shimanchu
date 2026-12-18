@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
   Alert,
@@ -57,6 +57,8 @@ export default function FriendSearchModal() {
   // 見つけた人。null は「見つからなかった」、undefined は「まだ探していない」
   const [found, setFound] = useState<FoundUser | null | undefined>(undefined);
   const [failure, setFailure] = useState<string | null>(null);
+  // 最後に探し終わった公開 ID。同じ ID のままでは結果が変わらないので、もう一度は探させない（#199）
+  const [searchedPublicId, setSearchedPublicId] = useState<string | null>(null);
 
   const {
     control,
@@ -68,15 +70,25 @@ export default function FriendSearchModal() {
     defaultValues: { publicId: '' },
   });
 
+  // 入力を検索と同じ形（前後の空白を除いて小文字）にして、最後に探した ID と比べる
+  const publicIdInput = useWatch({ control, name: 'publicId' });
+  const normalizedInput = friendSearchSchema.shape.publicId.safeParse(publicIdInput);
+  const alreadySearched = normalizedInput.success && normalizedInput.data === searchedPublicId;
+
   // 申請・承認の途中は別の人を探させない（終わったときの結果が、あとから探した人の行に出てしまうため）
   const busy = send.isPending || accept.isPending;
 
   const onSearch = ({ publicId }: FriendSearchOutput) => {
-    if (busy) return;
+    if (busy || publicId === searchedPublicId) return;
     setFound(undefined);
     setFailure(null);
+    setSearchedPublicId(null);
     find.mutate(publicId, {
-      onSuccess: (user) => setFound(user),
+      onSuccess: (user) => {
+        setFound(user);
+        setSearchedPublicId(publicId);
+      },
+      // 通信エラーのときは覚えないので、同じ ID でやり直せる
       onError: () => setError('root', { message: FRIEND_ERROR_MESSAGE }),
     });
   };
@@ -196,7 +208,7 @@ export default function FriendSearchModal() {
     router.replace('/friends');
   };
 
-  const submitDisabled = find.isPending || busy;
+  const submitDisabled = find.isPending || busy || alreadySearched;
 
   return (
     <View style={styles.container}>
