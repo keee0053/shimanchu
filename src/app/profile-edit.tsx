@@ -16,6 +16,7 @@ import { PROFILE_RULES, type BirthDateVisibility, type Gender } from '@/domain/e
 import { REGISTRATION_RULES } from '@/domain/entities/registration';
 import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
 import { BirthDateField } from '@/presentation/components/form/birth-date-field';
+import { ProfileImagePicker } from '@/presentation/components/profile/profile-image-picker';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { Spacing } from '@/presentation/constants/theme';
 import { useTheme } from '@/presentation/hooks/use-theme';
@@ -42,6 +43,8 @@ export default function ProfileEditScreen() {
   const theme = useTheme();
   const { data: profile, isLoading, isError, isFetching, refetch } = useMyProfile();
   const avatarConfig = useMyAvatarConfig();
+  // 画像は選んだ時点で保存する（#231）。プロフィールを読み直すまでの間も、選んだ画像を出す
+  const [changedImagePath, setChangedImagePath] = useState<string | null | undefined>(undefined);
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'error'>('idle');
 
@@ -181,6 +184,19 @@ export default function ProfileEditScreen() {
         >
           <ThemedText type="small">✎ アバターを編集</ThemedText>
         </Pressable>
+      </View>
+
+      {/* アイコン（プロフィール画像）。選ぶ・削除するとすぐ保存し、「保存」ボタンを待たない */}
+      <View style={styles.field}>
+        <ThemedText style={styles.label}>アイコン</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          画像を設定すると、友達の一覧などでアバターの代わりに出ます。
+        </ThemedText>
+        <ProfileImagePicker
+          imagePath={changedImagePath !== undefined ? changedImagePath : profile.imagePath}
+          onChangeImagePath={setChangedImagePath}
+          updateProfileRecord
+        />
       </View>
 
       {/* ユーザーネーム（公開 ID） */}
