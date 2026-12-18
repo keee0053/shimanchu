@@ -78,7 +78,13 @@ export function useRequestJoinByCode() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (code: string) => groupJoinRequestRepository.requestByCode(code),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+    onSettled: (result) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: joinRequestKeys.mine() }),
+        // 「もう参加している」なら、前に読んだグループの一覧にまだないことがある（申請が承認されたあとなど）
+        result?.status === 'already_member' &&
+          queryClient.invalidateQueries({ queryKey: groupKeys.mine() }),
+      ]),
   });
 }
 
