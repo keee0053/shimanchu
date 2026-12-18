@@ -16,7 +16,7 @@ export function StateMessage({ message, action }: StateMessageProps) {
       {message ? (
         <Text style={styles.message}>{message}</Text>
       ) : (
-        <ActivityIndicator size="large" color={PROFILE_UI_COLORS.accent} />
+        <ActivityIndicator size="large" color={PROFILE_UI_COLORS.accentMutedText} />
       )}
       {action && (
         <Pressable
