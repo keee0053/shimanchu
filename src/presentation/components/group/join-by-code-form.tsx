@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import type { JoinByCodeResult } from '@/domain/entities/group-join-request';
 import { FormErrorText } from '@/presentation/components/form/form-field';
@@ -79,6 +79,9 @@ export function JoinByCodeForm() {
       onSuccess: (joinResult) => {
         setResult(resultMessage(joinResult));
         if (joinResult.status === 'requested') reset();
+        // 結果のメッセージや申請中の一覧がキーボードに隠れないよう閉じる（#229）。
+        // コードが違うときは直して送り直すので、入力の確かめのエラーと同じく開いたままにする
+        if (joinResult.status !== 'invalid_code') Keyboard.dismiss();
       },
       onError: () =>
         setError('root', {
@@ -101,6 +104,9 @@ export function JoinByCodeForm() {
             autoCapitalize="characters"
             autoCorrect={false}
             returnKeyType="send"
+            // 送信キーで送っても、キーボードはここでは閉じない。申請を送った結果が出たときに onSubmit で閉じる。
+            // 入力の確かめのエラー・コードが違う・通信エラーのときは、直して送り直せるよう開いたままにする（#229）
+            submitBehavior="submit"
             onSubmitEditing={() => void handleSubmit(onSubmit)()}
             value={value}
             onChangeText={(text) => {
