@@ -23,7 +23,8 @@ export const PROFILE_UI_COLORS = {
   border: 'rgba(92, 84, 75, 0.22)',
   /** 白い文字（onAccent）を載せても読みやすい濃さ（コントラスト比 約4.6:1。#238） */
   accent: '#24808A',
-  accentSoft: '#A9D9D7',
+  /** 濃くした accent と同じ色味の薄い青緑（#243） */
+  accentSoft: '#BDD9DC',
   accentFill: 'rgba(36, 128, 138, 0.18)',
   /** 青緑の文字。accent より濃くし、クリーム色・薄い青緑の背景の上でも読みやすくする（#243） */
   accentMutedText: '#1A646B',
