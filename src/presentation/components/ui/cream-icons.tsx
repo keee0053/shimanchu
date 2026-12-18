@@ -1,4 +1,4 @@
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 
@@ -85,20 +85,6 @@ export function PencilSmallIcon({ size = 15, color = PROFILE_UI_COLORS.text }: I
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-export function CopyIcon({ size = 20, color = PROFILE_UI_COLORS.text }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Rect x="9" y="9" width="11" height="11" rx="2" stroke={color} strokeWidth={1.8} />
-      <Path
-        d="M5 15H4C3.45 15 3 14.55 3 14V4C3 3.45 3.45 3 4 3H14C14.55 3 15 3.45 15 4V5"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
       />
     </Svg>
   );

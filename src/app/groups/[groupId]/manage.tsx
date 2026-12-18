@@ -3,30 +3,32 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GroupInviteCodeCard } from '@/presentation/components/group/group-invite-code-card';
+import { GroupJoinRequestList } from '@/presentation/components/group/group-join-request-list';
 import { GroupMemberList } from '@/presentation/components/group/group-member-list';
 import { GroupNameForm } from '@/presentation/components/group/group-name-form';
 import { InviteCandidates } from '@/presentation/components/group/invite-candidates';
 import { LeaveGroupButton } from '@/presentation/components/group/leave-group-button';
 import {
   ChevronRightIcon,
-  CopyIcon,
   PaperPlaneIcon,
   PencilSmallIcon,
 } from '@/presentation/components/ui/cream-icons';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
+import { usePendingJoinRequests } from '@/presentation/queries/group-join-requests';
 import { useGroupMembers, useMyGroups } from '@/presentation/queries/groups';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 
 /**
  * グループ管理（#27・#28）。
- * アイコン・チーム名編集・メンバー一覧・招待コード/リンク・友達招待・プライバシー・退出をまとめる
+ * アイコン・チーム名編集・メンバー一覧・参加申請・招待コード（#186）・友達招待・プライバシー・退出をまとめる
  */
 export default function GroupManageScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const myUserId = useAuthStore((s) => s.userId);
   const groups = useMyGroups();
   const members = useGroupMembers(groupId);
-  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const joinRequests = usePendingJoinRequests(groupId);
   const [showInviteCandidates, setShowInviteCandidates] = useState(false);
 
   const header = (
@@ -130,46 +132,21 @@ export default function GroupManageScreen() {
             />
           </View>
 
-          {/* 招待リンク・コード */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>招待リンク・コード</Text>
-            <View style={styles.inviteCard}>
-              <View style={styles.copyFieldBlock}>
-                <Text style={styles.fieldLabel}>招待コード</Text>
-                <View style={styles.copyRow}>
-                  <View style={styles.whiteInput}>
-                    <Text style={styles.placeholderText}>準備中</Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="招待コードをコピー"
-                    onPress={() => setCopyNote('招待コード・リンク機能は準備中です。')}
-                    style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
-                  >
-                    <CopyIcon />
-                  </Pressable>
-                </View>
+          {/* 参加申請（届いているときだけ出す） */}
+          {joinRequests.data && joinRequests.data.length > 0 && (
+            <View style={styles.section}>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>参加申請</Text>
+                <Text style={styles.sectionCount}>{joinRequests.data.length}件</Text>
               </View>
-
-              <View style={styles.copyFieldBlock}>
-                <Text style={styles.fieldLabel}>招待リンク</Text>
-                <View style={styles.copyRow}>
-                  <View style={styles.whiteInput}>
-                    <Text style={styles.placeholderText}>準備中</Text>
-                  </View>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="招待リンクをコピー"
-                    onPress={() => setCopyNote('招待コード・リンク機能は準備中です。')}
-                    style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
-                  >
-                    <CopyIcon />
-                  </Pressable>
-                </View>
-              </View>
-
-              {copyNote && <Text style={styles.copyNote}>{copyNote}</Text>}
+              <GroupJoinRequestList groupId={groupId} requests={joinRequests.data} />
             </View>
+          )}
+
+          {/* 招待コード */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>招待コード</Text>
+            <GroupInviteCodeCard groupId={groupId} groupName={group.name} />
 
             {/* アプリ内招待（友達・友達の友達） */}
             <Pressable
@@ -305,46 +282,6 @@ const styles = StyleSheet.create({
   sectionCount: {
     fontSize: 14,
     color: PROFILE_UI_COLORS.text,
-  },
-  inviteCard: {
-    backgroundColor: PROFILE_UI_COLORS.field,
-    borderRadius: 20,
-    padding: 16,
-    gap: 14,
-  },
-  copyFieldBlock: {
-    gap: 6,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    color: PROFILE_UI_COLORS.text,
-  },
-  copyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  whiteInput: {
-    flex: 1,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-  placeholderText: {
-    fontSize: 13,
-    color: PROFILE_UI_COLORS.textSecondary,
-  },
-  copyButton: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  copyNote: {
-    fontSize: 12,
-    color: PROFILE_UI_COLORS.textSecondary,
   },
   inviteToggle: {
     alignSelf: 'flex-start',
