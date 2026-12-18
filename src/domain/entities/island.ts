@@ -34,7 +34,7 @@ export const ISLAND_EXIT_MARGIN_METERS = 30;
 /**
  * 最終更新（user_presence.updated_at）から漂流とみなすまでの時間（ミリ秒: 1時間。#220）。
  * アプリを開いている間は15分ごとに送り直す（PRESENCE_HEARTBEAT_INTERVAL_MS）ので、
- * それが3〜4回届かなかったら、アプリを閉じた・位置情報を取れなくなったとみなす
+ * 4回分（1時間）届かなかったら、アプリを閉じた・位置情報を取れなくなったとみなす
  */
 export const DRIFTING_THRESHOLD_MS = 60 * 60 * 1000;
 
