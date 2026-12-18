@@ -68,19 +68,19 @@ export const updateMyLocation = createUpdateMyLocation({
   geofenceRepository,
 });
 
+export const syncGeofences = createSyncGeofences({ placeRepository, geofenceRepository });
+
 export const saveRegisteredPlace = createSaveRegisteredPlace({
   placeRepository,
   updateMyLocation,
-  geofenceRepository,
+  syncGeofences,
 });
 
 export const removeRegisteredPlace = createRemoveRegisteredPlace({
   placeRepository,
   updateMyLocation,
-  geofenceRepository,
+  syncGeofences,
 });
-
-export const syncGeofences = createSyncGeofences({ placeRepository, geofenceRepository });
 
 export { PRESENCE_HEARTBEAT_INTERVAL_MS };
 
