@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/presentation/components/themed-text';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useProfileImagePicker } from '@/presentation/hooks/use-profile-image-picker';
 
@@ -101,31 +102,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  // TODO(#14): テーマカラーの整備にあわせてボタン・エラー色を共通テーマに統一する
   primaryButton: {
-    backgroundColor: '#0284C7',
+    backgroundColor: PROFILE_UI_COLORS.accent,
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 10,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: PROFILE_UI_COLORS.onAccent,
   },
   secondaryButton: {
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: PROFILE_UI_COLORS.error,
   },
   secondaryButtonText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
   },
   feedbackText: {
     textAlign: 'center',
   },
   errorText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
     textAlign: 'center',
   },
   disabled: {
