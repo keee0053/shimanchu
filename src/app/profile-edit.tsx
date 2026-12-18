@@ -20,6 +20,7 @@ import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel
 import { BirthDateField } from '@/presentation/components/form/birth-date-field';
 import { ProfileImageCropModal } from '@/presentation/components/profile/profile-image-crop-modal';
 import { ThemedText } from '@/presentation/components/themed-text';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useProfileImagePicker } from '@/presentation/hooks/use-profile-image-picker';
 import { useTheme } from '@/presentation/hooks/use-theme';
@@ -647,7 +648,6 @@ function SecondaryButton({ label, onPress }: { label: string; onPress: () => voi
   );
 }
 
-// TODO(#14): 保存結果のバナー・エラーの色も、テーマの整備にあわせて共通テーマに移す
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.four,
@@ -743,14 +743,14 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderWidth: 1,
-    borderColor: '#DC2626',
+    borderColor: PROFILE_UI_COLORS.error,
   },
   textArea: {
     minHeight: 90,
     textAlignVertical: 'top',
   },
   errorText: {
-    color: '#DC2626',
+    color: PROFILE_UI_COLORS.error,
   },
   radioRow: {
     flexDirection: 'row',
@@ -787,8 +787,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   errorBanner: {
-    backgroundColor: '#fff5f5',
-    borderColor: '#ffa8a8',
+    backgroundColor: PROFILE_UI_COLORS.errorFill,
+    borderColor: PROFILE_UI_COLORS.error,
   },
   bannerText: {
     flex: 1,
