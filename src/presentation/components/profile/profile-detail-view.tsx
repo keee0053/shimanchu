@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { type Href, router, Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -133,9 +133,8 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
               <Pressable
                 accessibilityRole="button"
                 hitSlop={Spacing.two}
-                onPress={() =>
-                  router.push(`/users/${encodeURIComponent(profile.id)}/friends` as Href)
-                }
+                // 友達一覧は友達タブにまとめている。プロフィールの画面を残さずにタブへ戻る（#160）
+                onPress={() => router.dismissTo('/friends')}
                 style={({ pressed }) => [styles.friendsButton, pressed && styles.pressed]}
               >
                 <ThemedText type="smallBold" style={styles.designText}>
