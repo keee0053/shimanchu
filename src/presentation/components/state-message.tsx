@@ -44,6 +44,7 @@ const styles = StyleSheet.create({
     color: PROFILE_UI_COLORS.text,
     fontSize: 16,
     lineHeight: 24,
+    fontWeight: 500,
     textAlign: 'center',
   },
   button: {
@@ -54,6 +55,8 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: PROFILE_UI_COLORS.onAccent,
+    fontSize: 16,
+    lineHeight: 24,
     fontWeight: 700,
   },
   pressed: {
