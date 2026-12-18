@@ -92,6 +92,12 @@ create table private.group_invite_code_attempts (
 create index group_invite_code_attempts_user_time_idx
   on private.group_invite_code_attempts (user_id, attempted_at desc);
 
+create index group_invite_code_attempts_time_idx
+  on private.group_invite_code_attempts (attempted_at);
+
+-- security definer の関数からだけ使うためポリシーは作らない
+alter table private.group_invite_code_attempts enable row level security;
+
 revoke all on private.group_invite_code_attempts from public, anon, authenticated;
 
 -- 偏りのないランダムな8文字の招待コードを生成する（0/O/1/I/L 除外・31文字）
@@ -99,7 +105,6 @@ revoke all on private.group_invite_code_attempts from public, anon, authenticate
 create function private.generate_group_invite_code()
 returns text
 language plpgsql
-security definer
 set search_path = ''
 as $$
 declare
@@ -175,7 +180,7 @@ begin
 end;
 $$;
 
--- グループの招待コードを作り直す（古いコードは即座に使えなくなる）
+-- グループの招待コードを作り直す（古いコードは即座に使えなくなり、古いコードで届いていた pending の参加申請も取り消す）
 create function public.regenerate_group_invite_code(p_group_id uuid)
 returns text
 language plpgsql
@@ -216,6 +221,13 @@ begin
       values (p_group_id, v_new_code)
       on conflict (group_id) do update
         set code = excluded.code;
+
+      -- 古いコードの漏洩対策として、作り直し時点で残っている pending の参加申請を取り消す
+      update public.group_join_requests
+      set status = 'cancelled', responded_at = now()
+      where group_id = p_group_id
+        and status = 'pending';
+
       return v_new_code;
     exception
       when unique_violation then
@@ -263,10 +275,9 @@ begin
     pg_catalog.hashtext(v_user_id::text)
   );
 
-  -- 1時間より前の試行履歴を掃除してから直近1時間の失敗回数を数える
+  -- 1時間より前の試行履歴をまとめて掃除してから、直近1時間の自分の失敗回数を数える
   delete from private.group_invite_code_attempts a
-  where a.user_id = v_user_id
-    and a.attempted_at <= now() - interval '1 hour';
+  where a.attempted_at <= now() - interval '1 hour';
 
   select count(*) into v_recent_attempts
   from private.group_invite_code_attempts a
@@ -278,11 +289,22 @@ begin
     return;
   end if;
 
-  -- 大文字化し、空白・ハイフン類を取り除いて正規化する
-  v_normalized := regexp_replace(upper(coalesce(p_code, '')), '[\s‐‑–—−ー－-]+', '', 'g');
+  -- 全角英数字を半角へ変換して大文字化し、空白・ハイフン類を取り除いて正規化する
+  v_normalized := regexp_replace(
+    upper(
+      translate(
+        coalesce(p_code, ''),
+        'ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ０１２３４５６７８９',
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+      )
+    ),
+    '[\s‐‑–—−ー－-]+',
+    '',
+    'g'
+  );
 
+  -- 形式そのものが正しくない入力ミスは DB 探索にならないため失敗回数に数えない
   if v_normalized !~ '^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$' then
-    insert into private.group_invite_code_attempts (user_id) values (v_user_id);
     return query select 'invalid_code'::text, null::uuid, null::uuid, null::text;
     return;
   end if;
@@ -401,7 +423,14 @@ begin
     raise exception 'not a member of the group';
   end if;
 
-  if not private.is_profile_active(v_requester_id) then
+  -- 同時に request_account_deletion が走っても削除申請中の人がメンバーに入らないよう、profiles 行を共有ロックして確認する
+  perform 1
+  from public.profiles p
+  where p.id = v_requester_id
+    and p.deletion_requested_at is null
+  for share;
+
+  if not found then
     raise exception 'join request not found';
   end if;
 
@@ -537,7 +566,7 @@ as $$
   order by r.created_at desc, r.id;
 $$;
 
--- アプリ内招待を承認したときも、同じグループへの pending の参加申請が残っていれば閉じる
+-- アプリ内招待を承認したときも、アカウント削除申請中は弾き、同じグループへの pending の参加申請が残っていれば閉じる
 create or replace function public.accept_group_invitation(p_invitation_id uuid)
 returns void
 language plpgsql
@@ -551,6 +580,9 @@ begin
   if v_user_id is null then
     raise exception 'not authenticated';
   end if;
+  if not private.is_profile_active(v_user_id) then
+    raise exception 'account deletion requested';
+  end if;
 
   select group_id into v_group_id
   from public.group_invitations
@@ -562,6 +594,17 @@ begin
   end if;
 
   perform private.lock_group(v_group_id);
+
+  -- 同時に request_account_deletion が走っても削除申請中の人がメンバーに入らないよう共有ロックして確認する
+  perform 1
+  from public.profiles p
+  where p.id = v_user_id
+    and p.deletion_requested_at is null
+  for share;
+
+  if not found then
+    raise exception 'account deletion requested';
+  end if;
 
   update public.group_invitations
   set status = 'accepted', responded_at = now()
