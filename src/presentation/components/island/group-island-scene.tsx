@@ -125,7 +125,7 @@ export function GroupIslandScene({
 
               return (
                 <View key={type} style={StyleSheet.absoluteFill} pointerEvents="box-none">
-                  {/* 吹き出し（タップで島の拡大表示を開く） */}
+                  {/* 吹き出し（タップでこの島にいる人のカードを開く） */}
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${ISLAND_LABELS[type].label}、${members.length}人。詳しく見る`}
@@ -162,7 +162,7 @@ export function GroupIslandScene({
                     </Svg>
                   </Pressable>
 
-                  {/* 島のイラスト（タップで拡大表示を開く） */}
+                  {/* 島のイラスト（タップでこの島にいる人のカードを開く） */}
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${ISLAND_LABELS[type].label}、${members.length}人。詳しく見る`}

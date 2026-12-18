@@ -16,13 +16,13 @@ import type { Group, GroupMember } from '@/domain/entities/group';
 import { ISLAND_TYPES, type IslandType } from '@/domain/entities/island';
 import { shouldPromptNonFriendPresence } from '@/domain/services/presence-settings';
 import { EmptyIslandHome } from '@/presentation/components/island/empty-island-home';
-import { FocusedIsland } from '@/presentation/components/island/focused-island';
 import { GroupIslandScene } from '@/presentation/components/island/group-island-scene';
 import {
   ChevronIcon,
   MapPinOutlineIcon,
   UserPlusOutlineIcon,
 } from '@/presentation/components/island/island-illustration';
+import { IslandMembersCard } from '@/presentation/components/island/island-members-card';
 import { StateMessage } from '@/presentation/components/state-message';
 import { ISLAND_LABELS } from '@/presentation/constants/island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
@@ -74,7 +74,7 @@ function GroupIslandHome({ group }: { group: Group }) {
   useIslandRealtime(group.id, isFocused);
   const authGeneration = useAuthStore((s) => s.generation);
   const presenceSettings = usePresenceSettings();
-  // モーダルで拡大表示している島。null のときは全体を表示する
+  // カードで人の一覧を出している島。null のときはカードを出さない
   const [focusedIsland, setFocusedIsland] = useState<IslandType | null>(null);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -123,6 +123,14 @@ function GroupIslandHome({ group }: { group: Group }) {
 
   const openPreview = (member: GroupMember) =>
     router.push({ pathname: '/users/[userId]/preview', params: { userId: member.userId } });
+
+  const closeCard = useCallback(() => setFocusedIsland(null), []);
+
+  // カードから開くときは、カードを閉じてから移る（戻ってきたときにカードが残らないように）
+  const openPreviewFromCard = (member: GroupMember) => {
+    setFocusedIsland(null);
+    openPreview(member);
+  };
 
   const handlePressCurrentLocation = () => {
     if (myIsland && membersByIsland) {
@@ -182,15 +190,7 @@ function GroupIslandHome({ group }: { group: Group }) {
           </View>
         )}
 
-        {membersByIsland && focusedIsland ? (
-          <FocusedIsland
-            type={focusedIsland}
-            members={membersByIsland[focusedIsland]}
-            myUserId={myUserId}
-            onPressMember={openPreview}
-            onClose={() => setFocusedIsland(null)}
-          />
-        ) : membersByIsland ? (
+        {membersByIsland ? (
           <GroupIslandScene
             membersByIsland={membersByIsland}
             myUserId={myUserId}
@@ -217,35 +217,43 @@ function GroupIslandHome({ group }: { group: Group }) {
 
       {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル。
           スクロールしなくても見えるように、ScrollView の外でタブバーのすぐ上に置く */}
-      {!focusedIsland && (
-        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + TAB_BAR_OFFSET }]}>
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + TAB_BAR_OFFSET }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
+          onPress={handlePressCurrentLocation}
+          style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+        >
+          <Text style={styles.locationCaption}>いまの場所</Text>
+          <View style={styles.locationValueRow}>
+            <MapPinOutlineIcon size={20} color={PROFILE_UI_COLORS.text} />
+            <Text style={styles.locationValue}>
+              {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
+            </Text>
+          </View>
+        </Pressable>
+
+        {membersByIsland && membersByIsland.drifting.length > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
-            onPress={handlePressCurrentLocation}
-            style={({ pressed }) => [styles.locationPill, pressed && styles.pressed]}
+            accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
+            onPress={() => setFocusedIsland('drifting')}
+            style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
           >
-            <Text style={styles.locationCaption}>いまの場所</Text>
-            <View style={styles.locationValueRow}>
-              <MapPinOutlineIcon size={20} color={PROFILE_UI_COLORS.text} />
-              <Text style={styles.locationValue}>
-                {myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}
-              </Text>
-            </View>
+            <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
+            <ChevronIcon direction="right" size={14} color={PROFILE_UI_COLORS.textSecondary} />
           </Pressable>
+        )}
+      </View>
 
-          {membersByIsland && membersByIsland.drifting.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`漂流中、${membersByIsland.drifting.length}人。詳しく見る`}
-              onPress={() => setFocusedIsland('drifting')}
-              style={({ pressed }) => [styles.driftingPill, pressed && styles.pressed]}
-            >
-              <Text style={styles.driftingText}>漂流中 {membersByIsland.drifting.length}人</Text>
-              <ChevronIcon direction="right" size={14} color={PROFILE_UI_COLORS.textSecondary} />
-            </Pressable>
-          )}
-        </View>
+      {membersByIsland && focusedIsland && (
+        <IslandMembersCard
+          type={focusedIsland}
+          members={membersByIsland[focusedIsland]}
+          myUserId={myUserId}
+          onPressMember={openPreviewFromCard}
+          onClose={closeCard}
+        />
       )}
     </SafeAreaView>
   );
