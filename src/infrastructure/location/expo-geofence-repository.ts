@@ -13,6 +13,17 @@ import { GEOFENCE_TASK_NAME } from './constants';
  */
 const BACKGROUND_PERMISSION_ASKED_KEY = 'shimanchu:background_location_asked_v1';
 
+/**
+ * 見張りの開始・停止を、呼んだ順に1つずつ行う。
+ * 並べないと、前の人の停止があとから届いて、次の人の見張りを消してしまうことがある
+ */
+let operationQueue: Promise<unknown> = Promise.resolve();
+function enqueue(operation: () => Promise<void>): Promise<void> {
+  const next = operationQueue.then(operation, operation);
+  operationQueue = next.catch(() => undefined);
+  return next;
+}
+
 async function stopIfStarted() {
   if (await Location.hasStartedGeofencingAsync(GEOFENCE_TASK_NAME)) {
     await Location.stopGeofencingAsync(GEOFENCE_TASK_NAME);
@@ -50,35 +61,37 @@ export const expoGeofenceRepository: GeofenceRepository = {
     }
   },
 
-  async startMonitoring(places) {
-    try {
-      const { granted } = await Location.getBackgroundPermissionsAsync();
-      if (!granted) return;
-      // identifier は 'home' / 'school'（受け取るタスクでどの場所かを見分ける）
-      const regions: Location.LocationRegion[] = PLACE_ISLAND_TYPES.flatMap((type) => {
-        const place = places[type];
-        return place
-          ? [
-              {
-                identifier: type,
-                latitude: place.coordinates.latitude,
-                longitude: place.coordinates.longitude,
-                radius: place.radius,
-                notifyOnEnter: true,
-                notifyOnExit: true,
-              },
-            ]
-          : [];
-      });
-      if (regions.length === 0) {
-        await stopIfStarted();
-        return;
+  startMonitoring(places) {
+    return enqueue(async () => {
+      try {
+        const { granted } = await Location.getBackgroundPermissionsAsync();
+        if (!granted) return;
+        // identifier は 'home' / 'school'（受け取るタスクでどの場所かを見分ける）
+        const regions: Location.LocationRegion[] = PLACE_ISLAND_TYPES.flatMap((type) => {
+          const place = places[type];
+          return place
+            ? [
+                {
+                  identifier: type,
+                  latitude: place.coordinates.latitude,
+                  longitude: place.coordinates.longitude,
+                  radius: place.radius,
+                  notifyOnEnter: true,
+                  notifyOnExit: true,
+                },
+              ]
+            : [];
+        });
+        if (regions.length === 0) {
+          await stopIfStarted();
+          return;
+        }
+        // 同じタスク名で呼び直すと、見張る場所が置き換わる
+        await Location.startGeofencingAsync(GEOFENCE_TASK_NAME, regions);
+      } catch {
+        // 見張りを始められなくても、アプリを開いている間の判定はこれまでどおり動く
       }
-      // 同じタスク名で呼び直すと、見張る場所が置き換わる
-      await Location.startGeofencingAsync(GEOFENCE_TASK_NAME, regions);
-    } catch {
-      // 見張りを始められなくても、アプリを開いている間の判定はこれまでどおり動く
-    }
+    });
   },
 
   async isMonitoring() {
@@ -89,11 +102,13 @@ export const expoGeofenceRepository: GeofenceRepository = {
     }
   },
 
-  async stopMonitoring() {
-    try {
-      await stopIfStarted();
-    } catch {
-      // すでに止まっているなど
-    }
+  stopMonitoring() {
+    return enqueue(async () => {
+      try {
+        await stopIfStarted();
+      } catch {
+        // すでに止まっているなど
+      }
+    });
   },
 };
