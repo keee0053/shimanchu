@@ -9,7 +9,12 @@ export function useRequestAccountDeletion() {
   return useMutation({
     mutationFn: async () => {
       const { userId } = captureSignedInUser('アカウント削除');
-      const requestedAt = await accountDeletionRepository.requestDeletion();
+      // 開発ビルドでは、ローカルの Supabase なら30日待たずにその場で削除する（ホストでは今までどおり申請になる）
+      const deletedImmediately =
+        __DEV__ && (await accountDeletionRepository.deleteImmediately()) === 'deleted';
+      const requestedAt = deletedImmediately
+        ? null
+        : await accountDeletionRepository.requestDeletion();
       await Promise.allSettled([placeRepository.clearRegisteredPlaces(userId)]);
       useLastOpenedGroupStore.getState().clearUser(userId);
       // キャッシュはここでは消さない。ログアウトすると useAuthSubscription が消す。
@@ -17,6 +22,7 @@ export function useRequestAccountDeletion() {
       try {
         await authRepository.signOut();
       } catch (error) {
+        if (deletedImmediately) throw error;
         // ログアウトできなくても申請は済んでいるので、プロフィールを読み直して削除申請中の画面に移す
         void queryClient.invalidateQueries({ queryKey: ['profiles', 'mine'] });
         throw error;
