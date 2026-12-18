@@ -34,7 +34,7 @@ export function GroupInviteCodeCard({ groupId, groupName }: GroupInviteCodeCardP
     if (!formatted) return;
     setMessage(null);
     Share.share({
-      message: `しまんちゅの島「${groupName}」の招待コード: ${formatted}\nアプリの「島を追加」から「コードで参加」に入力してください。`,
+      message: `しまんちゅの島「${groupName}」の招待コード: ${formatted}\nアプリの「島を追加」から「コード・招待で参加」に入力してください。`,
     }).catch(() => setMessage('共有できませんでした。もう一度お試しください。'));
   };
 
