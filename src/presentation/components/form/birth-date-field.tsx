@@ -20,6 +20,7 @@ import {
 import { BirthDateWheel } from '@/presentation/components/form/birth-date-wheel';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { ThemedView } from '@/presentation/components/themed-view';
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
 import { useJstToday } from '@/presentation/hooks/use-jst-today';
 import { useTheme } from '@/presentation/hooks/use-theme';
@@ -186,18 +187,17 @@ export function BirthDateField({
   );
 }
 
-// TODO(#14): テーマカラーの整備にあわせて共通テーマに統一する
 const styles = StyleSheet.create({
   field: {
     borderWidth: 1,
-    borderColor: '#94A3B8',
+    borderColor: PROFILE_UI_COLORS.border,
     borderRadius: 10,
     paddingVertical: Spacing.two + 2,
     paddingHorizontal: Spacing.three,
     fontSize: 16,
   },
   fieldError: {
-    borderColor: '#DC2626',
+    borderColor: PROFILE_UI_COLORS.error,
   },
   pressed: {
     opacity: 0.75,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
   },
   doneText: {
-    color: '#0284C7',
+    color: PROFILE_UI_COLORS.accentMutedText,
     fontSize: 16,
   },
 });
