@@ -197,8 +197,11 @@ export function useUpdateMyLocation() {
 
 - **アプリを開いている間はフォアグラウンドで判定し、閉じている間は家と学校のジオフェンス（入った・出た）だけを使う（#47・#71）。** 常に位置を取り続けることはしない
   - 「常に許可」は、家・学校の場所を登録した直後に、理由を説明してから求める。断られたら、アプリを開いている間だけ動く
-  - ジオフェンスの出入りは `user_presence.source = 'geofence'` で保存する。ジオフェンスで家・学校に入った人は、出たと知らせが来るまで島にいるとみなす（ただし24時間で漂流。domain の `GEOFENCE_DRIFTING_THRESHOLD_MS`）
-  - 出入りを受け取るタスクは `src/infrastructure/location/geofence-task.ts`（`container.ts` で import する）。iOS は見張れる場所が20か所まで、Android はアプリを完全に終わらせると出入りの知らせが来ない
+  - 「常に許可」の説明は端末ごとに一度だけ出す（閉じられたときも聞いたことにする）
+  - ジオフェンスの出入りは `user_presence.source = 'geofence'` で保存する。見張っている間にアプリで家・学校と判定したときも `'geofence'` にする（家でアプリを閉じても、出たときは知らせが来るため）。`'geofence'` の家・学校は、出たと知らせが来るまで島にいるとみなす（ただし24時間で漂流。domain の `GEOFENCE_DRIFTING_THRESHOLD_MS`）
+  - 出入りを受け取るタスクは `src/infrastructure/location/geofence-task.ts`（`container.ts` で import する）。アプリを開いている間の出入りは保存せず、アプリの判定に任せる。iOS は見張れる場所が20か所まで、Android はアプリを完全に終わらせると出入りの知らせが来ない
+  - 見張る場所が変わらなければ登録し直さない（登録し直すと iOS が今いるかどうかを送り直すため）。ログアウト・パスワードの再設定中は見張りをやめる
+  - iOS は「常に許可」だけでジオフェンスを使えるので、`UIBackgroundModes` の `location`（`isIosBackgroundLocationEnabled`）は使わない。常に位置を取り続けるときだけ必要になる
   - ストア審査では、バックグラウンドで位置を使う理由（家・学校の出入りの反映）を説明する
 - **フォアグラウンドでの更新タイミング**（#47）: 起動時とアプリに戻ってきたときに取得する。開いている間は100m以上動いたら判定し直す。島が変わらなくても15分ごとに upsert する
 - **精度**（#47）: `Accuracy.Balanced`（約100m）。地図で場所を登録するときだけ `High` を使う
