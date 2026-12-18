@@ -11,7 +11,7 @@ import { useReceivedInvitations } from '@/presentation/queries/group-invitations
 type Tab = 'create' | 'invitations';
 
 /**
- * グループ追加（モーダル）。「新しい島を追加（作成）」と「コードで参加・届いている招待」を切り替える（#26・#27・#140）
+ * グループ追加（モーダル）。「新しい島を追加（作成）」と「コード・招待で参加」を切り替える（#26・#27・#140）
  */
 export default function GroupAddModal() {
   const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();

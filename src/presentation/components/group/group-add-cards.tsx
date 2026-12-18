@@ -129,7 +129,7 @@ export function CreateGroupCard({
   );
 }
 
-/** 既存の島に参加するカード（コードで参加＋届いている招待） */
+/** 既存の島に参加するカード（コード・招待で参加。コードの入力＋届いている招待） */
 export function JoinGroupCard({ onSwitchToCreate }: { onSwitchToCreate: () => void }) {
   const [inviteCode, setInviteCode] = useState('');
 
@@ -146,7 +146,7 @@ export function JoinGroupCard({ onSwitchToCreate }: { onSwitchToCreate: () => vo
           >
             <CloseIcon color={PROFILE_UI_COLORS.text} />
           </Pressable>
-          <ThemedText style={styles.cardTitle}>コードで参加</ThemedText>
+          <ThemedText style={styles.cardTitle}>コード・招待で参加</ThemedText>
         </View>
 
         <View style={styles.inputGroup}>
