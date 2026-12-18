@@ -50,4 +50,9 @@ export type GroupJoinRequestFailure =
   /** 自分がアカウントの削除を申し込んでいる */
   | 'account_deletion_requested';
 
+/** 招待コードを作り直した結果。作り直せたら新しいコード（ハイフンなし） */
+export type RegenerateInviteCodeResult =
+  | { ok: true; code: string }
+  | { ok: false; reason: Exclude<GroupJoinRequestFailure, 'join_request_not_found'> };
+
 export type GroupJoinRequestResult = { ok: true } | { ok: false; reason: GroupJoinRequestFailure };

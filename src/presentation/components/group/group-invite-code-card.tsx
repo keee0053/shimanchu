@@ -9,6 +9,11 @@ import {
   useRegenerateGroupInviteCode,
 } from '@/presentation/queries/group-join-requests';
 
+const REGENERATE_FAILURE_MESSAGE = {
+  not_group_member: 'このグループのメンバーではなくなったため、招待コードを作り直せません。',
+  account_deletion_requested: 'アカウントの削除を申し込んでいるため、招待コードを作り直せません。',
+} as const;
+
 type GroupInviteCodeCardProps = {
   groupId: string;
   groupName: string;
@@ -43,7 +48,12 @@ export function GroupInviteCodeCard({ groupId, groupName }: GroupInviteCodeCardP
       onConfirm: () => {
         setMessage(null);
         regenerate.mutate(undefined, {
-          onSuccess: () => setMessage('新しい招待コードにしました。'),
+          onSuccess: (result) =>
+            setMessage(
+              result.ok
+                ? '新しい招待コードにしました。'
+                : REGENERATE_FAILURE_MESSAGE[result.reason],
+            ),
           onError: () =>
             setMessage(
               '招待コードを作り直せませんでした。通信状況を確認して、もう一度お試しください。',

@@ -3,13 +3,14 @@ import type {
   GroupJoinRequestResult,
   JoinByCodeResult,
   MyGroupJoinRequest,
+  RegenerateInviteCodeResult,
 } from '../entities/group-join-request';
 
 export type GroupJoinRequestRepository = {
   /** グループの招待コード（ハイフンなし）。まだなければ作って返す。グループのメンバーだけが読める */
   findInviteCode(groupId: string): Promise<string>;
   /** グループの招待コードを作り直す。古いコードと、古いコードで届いていた申請は使えなくなる */
-  regenerateInviteCode(groupId: string): Promise<string>;
+  regenerateInviteCode(groupId: string): Promise<RegenerateInviteCodeResult>;
   /** グループに届いている参加申請（承認・却下の前）。グループのメンバーだけが読める */
   findPendingForGroup(groupId: string): Promise<GroupJoinRequest[]>;
   /** 自分が送っている参加申請（承認・却下の前） */

@@ -22,8 +22,8 @@ export function useRegenerateGroupInviteCode(groupId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => groupJoinRequestRepository.regenerateInviteCode(groupId),
-    onSuccess: (code) => {
-      queryClient.setQueryData(joinRequestKeys.inviteCode(groupId), code);
+    onSuccess: (result) => {
+      if (result.ok) queryClient.setQueryData(joinRequestKeys.inviteCode(groupId), result.code);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: joinRequestKeys.pending(groupId) }),
   });

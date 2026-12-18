@@ -6,6 +6,7 @@ import type {
   GroupJoinRequestResult,
   JoinByCodeResult,
   MyGroupJoinRequest,
+  RegenerateInviteCodeResult,
 } from '@/domain/entities/group-join-request';
 import type { GroupJoinRequestRepository } from '@/domain/repositories/group-join-request-repository';
 import { normalizeAvatarConfig } from '@/domain/services/avatar';
@@ -34,12 +35,16 @@ export const supabaseGroupJoinRequestRepository: GroupJoinRequestRepository = {
     return data;
   },
 
-  async regenerateInviteCode(groupId: string): Promise<string> {
+  async regenerateInviteCode(groupId: string): Promise<RegenerateInviteCodeResult> {
     const { data, error } = await supabase.rpc('regenerate_group_invite_code', {
       p_group_id: groupId,
     });
-    if (error) throw error;
-    return data;
+    if (error) {
+      const reason = FAILURE_BY_MESSAGE[error.message];
+      if (reason && reason !== 'join_request_not_found') return { ok: false, reason };
+      throw error;
+    }
+    return { ok: true, code: data };
   },
 
   async findPendingForGroup(groupId: string): Promise<GroupJoinRequest[]> {
