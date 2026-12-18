@@ -1,8 +1,10 @@
 import {
   type Coordinates,
   DRIFTING_THRESHOLD_MS,
+  GEOFENCE_DRIFTING_THRESHOLD_MS,
   ISLAND_EXIT_MARGIN_METERS,
   type IslandType,
+  type PresenceSource,
   type RegisteredPlace,
   type RegisteredPlaces,
 } from '../entities/island';
@@ -72,15 +74,25 @@ export function detectIsland(
 }
 
 /**
- * 最終更新日時（updated_at）から1時間（DRIFTING_THRESHOLD_MS）以上経過して漂流扱いになるかを判定する
+ * 最終更新日時（updated_at）から、漂流扱いになるだけ時間がたったかを判定する。
+ * - ふつうは1時間（DRIFTING_THRESHOLD_MS）
+ * - ジオフェンスで家・学校に入った人は24時間（GEOFENCE_DRIFTING_THRESHOLD_MS。出たと知らせが来るまで島にいるとみなす。#71）
  */
-export function isDriftingByInactivity(updatedAt: string | Date, now: Date = new Date()): boolean {
+export function isDriftingByInactivity(
+  updatedAt: string | Date,
+  now: Date = new Date(),
+  islandType?: IslandType,
+  source: PresenceSource = 'app',
+): boolean {
   const updatedTime =
     typeof updatedAt === 'string' ? new Date(updatedAt).getTime() : updatedAt.getTime();
   if (!Number.isFinite(updatedTime)) {
     return true;
   }
-  return now.getTime() - updatedTime >= DRIFTING_THRESHOLD_MS;
+  const insidePlaceByGeofence =
+    source === 'geofence' && (islandType === 'home' || islandType === 'school');
+  const threshold = insidePlaceByGeofence ? GEOFENCE_DRIFTING_THRESHOLD_MS : DRIFTING_THRESHOLD_MS;
+  return now.getTime() - updatedTime >= threshold;
 }
 
 /**
@@ -90,8 +102,9 @@ export function resolveDisplayedIsland(
   islandType: IslandType,
   updatedAt: string | Date,
   now: Date = new Date(),
+  source: PresenceSource = 'app',
 ): IslandType {
-  if (islandType === 'drifting' || isDriftingByInactivity(updatedAt, now)) {
+  if (islandType === 'drifting' || isDriftingByInactivity(updatedAt, now, islandType, source)) {
     return 'drifting';
   }
   return islandType;
@@ -103,11 +116,11 @@ export function resolveDisplayedIsland(
  * 位置が取れない人・アプリを閉じている人と同じに見せて、共有を止めていることが相手に分からないようにする
  */
 export function resolveDisplayedPresence(
-  presence: { islandType: IslandType; updatedAt: string | Date } | null,
+  presence: { islandType: IslandType; updatedAt: string | Date; source?: PresenceSource } | null,
   now: Date = new Date(),
 ): IslandType {
   if (!presence) {
     return 'drifting';
   }
-  return resolveDisplayedIsland(presence.islandType, presence.updatedAt, now);
+  return resolveDisplayedIsland(presence.islandType, presence.updatedAt, now, presence.source);
 }

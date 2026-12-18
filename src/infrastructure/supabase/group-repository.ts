@@ -10,6 +10,7 @@ import type { GroupRepository } from '@/domain/repositories/group-repository';
 import { normalizeAvatarConfig } from '@/domain/services/avatar';
 
 import { supabase } from './client';
+import { toPresenceSource } from './presence-source';
 import { findCurrentUserId } from './current-user';
 
 function toGroupMemberRole(value: string): GroupMemberRole {
@@ -50,7 +51,7 @@ export const supabaseGroupRepository: GroupRepository = {
     const { data, error } = await supabase
       .from('group_members')
       .select(
-        'user_id, role, joined_at, profile:profiles!group_members_user_id_fkey!inner(display_name, avatar_config, presence:user_presence(island_type, updated_at))',
+        'user_id, role, joined_at, profile:profiles!group_members_user_id_fkey!inner(display_name, avatar_config, presence:user_presence(island_type, updated_at, source))',
       )
       .eq('group_id', groupId)
       .order('joined_at', { ascending: true });
@@ -66,6 +67,7 @@ export const supabaseGroupRepository: GroupRepository = {
         ? {
             islandType: toIslandType(profile.presence.island_type),
             updatedAt: profile.presence.updated_at,
+            source: toPresenceSource(profile.presence.source),
           }
         : null,
     }));
@@ -131,6 +133,7 @@ export const supabaseGroupRepository: GroupRepository = {
         userId,
         islandType: toIslandType(islandType),
         updatedAt,
+        source: toPresenceSource(newRow.source),
       });
     };
 

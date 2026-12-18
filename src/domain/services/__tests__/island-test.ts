@@ -3,6 +3,7 @@ import {
   EMPTY_REGISTERED_PLACES,
   type IslandType,
   type PlaceRadius,
+  type PresenceSource,
   type RegisteredPlaces,
 } from '@/domain/entities/island';
 import {
@@ -158,6 +159,54 @@ describe('isDriftingByInactivity / resolveDisplayedIsland', () => {
 
   it('不正な日時文字列のときは漂流扱いになる', () => {
     expect(isDriftingByInactivity('invalid-date', now)).toBe(true);
+  });
+
+  // ジオフェンスで家・学校に入った人は、出たと知らせが来るまで島にいるとみなす（ただし24時間で漂流。#71）
+  it.each<{
+    name: string;
+    islandType: IslandType;
+    source: PresenceSource;
+    elapsedMs: number;
+    expectedDisplayed: IslandType;
+  }>([
+    {
+      name: 'ジオフェンスで家に入って23時間なら家のまま',
+      islandType: 'home',
+      source: 'geofence',
+      elapsedMs: 23 * HOUR_MS,
+      expectedDisplayed: 'home',
+    },
+    {
+      name: 'ジオフェンスで学校に入って24時間の1ミリ秒前なら学校のまま',
+      islandType: 'school',
+      source: 'geofence',
+      elapsedMs: 24 * HOUR_MS - 1,
+      expectedDisplayed: 'school',
+    },
+    {
+      name: 'ジオフェンスで家に入って24時間たったら漂流',
+      islandType: 'home',
+      source: 'geofence',
+      elapsedMs: 24 * HOUR_MS,
+      expectedDisplayed: 'drifting',
+    },
+    {
+      name: 'ジオフェンスで出た（外出中）なら、ふつうと同じく1時間で漂流',
+      islandType: 'outside',
+      source: 'geofence',
+      elapsedMs: HOUR_MS,
+      expectedDisplayed: 'drifting',
+    },
+    {
+      name: 'アプリの判定で家なら、ふつうと同じく1時間で漂流',
+      islandType: 'home',
+      source: 'app',
+      elapsedMs: HOUR_MS,
+      expectedDisplayed: 'drifting',
+    },
+  ])('$name', ({ islandType, source, elapsedMs, expectedDisplayed }) => {
+    const updatedAt = new Date(now.getTime() - elapsedMs);
+    expect(resolveDisplayedIsland(islandType, updatedAt, now, source)).toBe(expectedDisplayed);
   });
 });
 

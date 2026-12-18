@@ -12,6 +12,7 @@ import type { ProfileRepository, SaveProfileResult } from '@/domain/repositories
 import { normalizeAvatarConfig } from '@/domain/services/avatar';
 
 import { supabase } from './client';
+import { toPresenceSource } from './presence-source';
 import { requireCurrentUserId } from './current-user';
 
 const UNIQUE_VIOLATION = '23505';
@@ -106,7 +107,7 @@ export const supabaseProfileRepository: ProfileRepository = {
       supabase.from('profile_birthdays').select('birth_date, age').eq('id', userId).maybeSingle(),
       supabase
         .from('user_presence')
-        .select('island_type, updated_at')
+        .select('island_type, updated_at, source')
         .eq('user_id', userId)
         .maybeSingle(),
     ]);
@@ -131,6 +132,7 @@ export const supabaseProfileRepository: ProfileRepository = {
         ? {
             islandType: toIslandType(presenceRes.data.island_type),
             updatedAt: presenceRes.data.updated_at,
+            source: toPresenceSource(presenceRes.data.source),
           }
         : null,
     };

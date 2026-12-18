@@ -1,5 +1,5 @@
 import type { AvatarConfig } from './avatar';
-import type { IslandType } from './island';
+import type { IslandType, PresenceSource } from './island';
 
 /** 参加しているグループ */
 export type Group = {
@@ -30,7 +30,7 @@ export type GroupMember = {
    * 今いる島（保存されている値）。島を見せてもらえていない相手は null（RLS で返らない）。
    * null の人は漂流として見せる（#63）
    */
-  presence: { islandType: IslandType; updatedAt: string } | null;
+  presence: { islandType: IslandType; updatedAt: string; source: PresenceSource } | null;
 };
 
 /** 島の画面で Realtime 購読から受け取る変化 */
@@ -44,6 +44,7 @@ export type IslandChangeEvent =
       userId: string;
       islandType: IslandType;
       updatedAt: string;
+      source: PresenceSource;
     }
   | {
       type: 'member_changed';

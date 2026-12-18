@@ -3,23 +3,28 @@ import type { PresenceRepository } from '@/domain/repositories/presence-reposito
 
 import { supabase } from './client';
 import { findCurrentUserId } from './current-user';
+import { toPresenceSource } from './presence-source';
 import type { Tables } from './database.types';
 
-const USER_PRESENCE_COLUMNS = 'user_id, island_type, status_text, updated_at';
+const USER_PRESENCE_COLUMNS = 'user_id, island_type, status_text, updated_at, source';
 
 function toIslandType(value: string): IslandType {
   return (ISLAND_TYPES as readonly string[]).includes(value) ? (value as IslandType) : 'drifting';
 }
 
-// 読む列（USER_PRESENCE_COLUMNS）だけの型。更新元（source）は #71 で使うまで読まない
+// 読む列（USER_PRESENCE_COLUMNS）だけの型
 function toUserPresence(
-  row: Pick<Tables<'user_presence'>, 'user_id' | 'island_type' | 'status_text' | 'updated_at'>,
+  row: Pick<
+    Tables<'user_presence'>,
+    'user_id' | 'island_type' | 'status_text' | 'updated_at' | 'source'
+  >,
 ): UserPresence {
   return {
     userId: row.user_id,
     islandType: toIslandType(row.island_type),
     statusText: row.status_text,
     updatedAt: row.updated_at,
+    source: toPresenceSource(row.source),
   };
 }
 

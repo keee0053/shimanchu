@@ -1,10 +1,10 @@
 import type { GroupMember } from '../entities/group';
-import { ISLAND_TYPES, type IslandType } from '../entities/island';
+import { ISLAND_TYPES, type IslandType, type PresenceSource } from '../entities/island';
 import { resolveDisplayedPresence } from './island';
 
 /**
  * メンバーを、画面に出す島ごとに分ける。
- * - 島は保存されている島と最終更新日時から決める（1時間以上更新がなければ漂流）
+ * - 島は保存されている島と最終更新日時・更新元から決める（1時間以上更新がなければ漂流。ジオフェンスで家・学校に入った人は24時間）
  * - 島を見せてもらえていない人・まだ島を保存していない人（presence が null）は漂流（#63）
  */
 export function groupMembersByIsland(
@@ -80,7 +80,7 @@ function hashUserId(userId: string): number {
  */
 export function applyPresenceUpdate(
   members: GroupMember[],
-  update: { userId: string; islandType: IslandType; updatedAt: string },
+  update: { userId: string; islandType: IslandType; updatedAt: string; source: PresenceSource },
 ): GroupMember[] {
   const updateTime = new Date(update.updatedAt).getTime();
   if (Number.isNaN(updateTime)) {
@@ -104,6 +104,7 @@ export function applyPresenceUpdate(
       presence: {
         islandType: update.islandType,
         updatedAt: update.updatedAt,
+        source: update.source,
       },
     };
   });

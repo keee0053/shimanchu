@@ -1,6 +1,6 @@
 import { DEFAULT_AVATAR_CONFIG } from '@/domain/entities/avatar';
 import type { GroupMember } from '@/domain/entities/group';
-import type { IslandType } from '@/domain/entities/island';
+import type { IslandType, PresenceSource } from '@/domain/entities/island';
 import {
   applyMemberRemoval,
   applyPresenceUpdate,
@@ -14,7 +14,7 @@ const HOUR_MS = 60 * 60 * 1000;
 function member(
   userId: string,
   // 既定は、漂流になる1時間より新しい更新（家の島にいる人）
-  presence: { islandType: IslandType; hoursAgo: number } | null = {
+  presence: { islandType: IslandType; hoursAgo: number; source?: PresenceSource } | null = {
     islandType: 'home',
     hoursAgo: 0.5,
   },
@@ -27,6 +27,7 @@ function member(
     presence: presence && {
       islandType: presence.islandType,
       updatedAt: new Date(NOW.getTime() - presence.hoursAgo * HOUR_MS).toISOString(),
+      source: presence.source ?? 'app',
     },
   };
 }
@@ -162,50 +163,57 @@ describe('applyPresenceUpdate', () => {
   it.each<{
     name: string;
     initial: GroupMember[];
-    update: { userId: string; islandType: IslandType; updatedAt: string };
-    expectedPresence: { islandType: IslandType; updatedAt: string } | null;
+    update: { userId: string; islandType: IslandType; updatedAt: string; source: PresenceSource };
+    expectedPresence: { islandType: IslandType; updatedAt: string; source: PresenceSource } | null;
     expectSameReference: boolean;
   }>([
     {
       name: 'グループにいないユーザーの変更は無視する',
       initial: [member('a', { islandType: 'home', hoursAgo: 2 })],
-      update: { userId: 'other', islandType: 'school', updatedAt: isoHoursAgo(1) },
-      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(2) },
+      update: { userId: 'other', islandType: 'school', updatedAt: isoHoursAgo(1), source: 'app' },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(2), source: 'app' },
       expectSameReference: true,
     },
     {
       name: '更新日時が新しければ島と更新日時を更新する',
       initial: [member('a', { islandType: 'home', hoursAgo: 2 })],
-      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(1) },
-      expectedPresence: { islandType: 'school', updatedAt: isoHoursAgo(1) },
+      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(1), source: 'app' },
+      expectedPresence: { islandType: 'school', updatedAt: isoHoursAgo(1), source: 'app' },
       expectSameReference: false,
     },
     {
       name: '既存の更新日時より古ければ上書きしない',
       initial: [member('a', { islandType: 'home', hoursAgo: 1 })],
-      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(2) },
-      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1) },
+      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(2), source: 'app' },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1), source: 'app' },
       expectSameReference: true,
     },
     {
       name: '既存の更新日時と同じなら上書きしない',
       initial: [member('a', { islandType: 'home', hoursAgo: 1 })],
-      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(1) },
-      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1) },
+      update: { userId: 'a', islandType: 'school', updatedAt: isoHoursAgo(1), source: 'app' },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1), source: 'app' },
       expectSameReference: true,
     },
     {
       name: '不正な更新日時なら上書きしない',
       initial: [member('a', { islandType: 'home', hoursAgo: 1 })],
-      update: { userId: 'a', islandType: 'school', updatedAt: 'invalid-date' },
-      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1) },
+      update: { userId: 'a', islandType: 'school', updatedAt: 'invalid-date', source: 'app' },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1), source: 'app' },
       expectSameReference: true,
     },
     {
       name: 'presence が null のメンバーに有効な更新が届いたら反映する',
       initial: [member('a', null)],
-      update: { userId: 'a', islandType: 'outside', updatedAt: isoHoursAgo(1) },
-      expectedPresence: { islandType: 'outside', updatedAt: isoHoursAgo(1) },
+      update: { userId: 'a', islandType: 'outside', updatedAt: isoHoursAgo(1), source: 'app' },
+      expectedPresence: { islandType: 'outside', updatedAt: isoHoursAgo(1), source: 'app' },
+      expectSameReference: false,
+    },
+    {
+      name: 'ジオフェンスからの更新なら、更新元もジオフェンスにする',
+      initial: [member('a', { islandType: 'outside', hoursAgo: 2 })],
+      update: { userId: 'a', islandType: 'home', updatedAt: isoHoursAgo(1), source: 'geofence' },
+      expectedPresence: { islandType: 'home', updatedAt: isoHoursAgo(1), source: 'geofence' },
       expectSameReference: false,
     },
   ])('$name', ({ initial, update, expectedPresence, expectSameReference }) => {
