@@ -33,13 +33,18 @@ export function useForegroundLocationSync() {
   }, [mutateAsync]);
 
   // ログインしている人の家・学校を、アプリを閉じていても見張るよう登録し直す（#71）。
-  // 「常に許可」がなければ何もしない。登録した場所はユーザーごとなので、ログイン中の人が替わるたびに行う
+  // 「常に許可」がなければ何もしない。登録した場所はユーザーごとなので、ログイン中の人が替わるたびに行う。
+  // パスワードの再設定の途中は見張りをやめ、終わったら登録し直す（新しいパスワードを決める前に、島が友達に見えないように #141）
   useEffect(() => {
+    if (isRecovering) {
+      void syncGeofences.stop();
+      return;
+    }
     if (!userId) return;
     void syncGeofences(userId).catch(() => {
       // 登録できなくても、アプリを開いている間の判定はこれまでどおり動く
     });
-  }, [userId]);
+  }, [userId, isRecovering]);
 
   useEffect(() => {
     if (!userId) {
