@@ -193,6 +193,8 @@ const styles = StyleSheet.create({
     padding: Spacing.one,
   },
   cardTitle: {
+    // 文字を大きくする設定でも、見出しがカードの右端からはみ出さず折り返すようにする
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '600',
     color: PROFILE_UI_COLORS.text,
