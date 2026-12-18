@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { profileImagePickerRepository } from '@/container';
@@ -21,6 +21,12 @@ type ProfileImagePickerProps = {
    * 初回プロフィール設定（`profiles` 行作成前）や「保存」ボタン押下時に確定する編集画面では `false` を指定し、保存・キャンセル時の最後の候補の整理を呼び出し側で行うこと（途中離脱時の孤立ファイル整理は #93）。
    */
   updateProfileRecord: boolean;
+  /**
+   * 選択・切り抜き・アップロード・削除の途中かが変わったときに呼ぶ。
+   * 途中で呼び出し側が保存（孤立ファイルの整理）や画面の移動をすると、新しい画像が消えたりエラーが出せなくなったりするので、
+   * 呼び出し側はこれを見て保存などを止める（#231）
+   */
+  onBusyChange?: (busy: boolean) => void;
 };
 
 /**
@@ -31,6 +37,7 @@ export function ProfileImagePicker({
   imagePath,
   onChangeImagePath,
   updateProfileRecord,
+  onBusyChange,
 }: ProfileImagePickerProps) {
   const [localPreview, setLocalPreview] = useState<{
     imagePath: string;
@@ -46,6 +53,9 @@ export function ProfileImagePicker({
   const removeMutation = useRemoveProfileImage();
 
   const isBusy = isPicking || isCropping || uploadMutation.isPending || removeMutation.isPending;
+  useEffect(() => {
+    onBusyChange?.(isBusy);
+  }, [isBusy, onBusyChange]);
   const unpersistedSessionImagePath =
     localPreview && localPreview.imagePath === imagePath ? localPreview.imagePath : null;
   const activeLocalPreviewUri = unpersistedSessionImagePath ? (localPreview?.uri ?? null) : null;

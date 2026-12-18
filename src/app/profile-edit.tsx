@@ -45,6 +45,9 @@ export default function ProfileEditScreen() {
   const avatarConfig = useMyAvatarConfig();
   // 画像は選んだ時点で保存する（#231）。プロフィールを読み直すまでの間も、選んだ画像を出す
   const [changedImagePath, setChangedImagePath] = useState<string | null | undefined>(undefined);
+  // アイコンの選択・アップロード・削除の途中は保存しない。保存のときの孤立ファイルの整理で、
+  // まだプロフィールに結びついていない新しい画像が消され、保存後に画面を離れるとエラーも出せないため
+  const [isImageBusy, setIsImageBusy] = useState(false);
   const updateMutation = useUpdateMyProfile();
   const [saveStatus, setSaveStatus] = useState<'idle' | 'error'>('idle');
 
@@ -75,6 +78,7 @@ export default function ProfileEditScreen() {
   };
 
   const onSubmit = (data: ProfileFormData) => {
+    if (isImageBusy) return;
     setSaveStatus('idle');
     updateMutation.mutate(
       {
@@ -196,6 +200,7 @@ export default function ProfileEditScreen() {
           imagePath={changedImagePath !== undefined ? changedImagePath : profile.imagePath}
           onChangeImagePath={setChangedImagePath}
           updateProfileRecord
+          onBusyChange={setIsImageBusy}
         />
       </View>
 
@@ -343,7 +348,7 @@ export default function ProfileEditScreen() {
             onPress={() => {
               void handleSubmit(onSubmit)();
             }}
-            disabled={updateMutation.isPending}
+            disabled={updateMutation.isPending || isImageBusy}
           >
             <ThemedText type="smallBold" style={[styles.bannerAction, styles.errorText]}>
               再試行
@@ -355,6 +360,7 @@ export default function ProfileEditScreen() {
       <PrimaryButton
         label="変更を保存"
         loading={updateMutation.isPending}
+        disabled={isImageBusy}
         onPress={() => {
           void handleSubmit(onSubmit)();
         }}
@@ -433,23 +439,25 @@ function RadioGroup<T extends string>({
 function PrimaryButton({
   label,
   loading,
+  disabled = false,
   onPress,
 }: {
   label: string;
   loading: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: loading }}
-      disabled={loading}
+      accessibilityState={{ disabled: loading || disabled }}
+      disabled={loading || disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.primaryButton,
         { backgroundColor: theme.primary },
-        loading && styles.disabled,
+        (loading || disabled) && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
