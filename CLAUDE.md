@@ -72,7 +72,3 @@ supabase migration new <name>  # マイグレーション作成
 以下はチームでまだ決まっていない。関係する実装をするときは、勝手に決めずにユーザーに確認すること（一覧は docs/CODING_GUIDELINES.md 末尾）。
 
 - 今はない
-
-## 現状メモ
-
-- テーマまわり（`themed-text`・`theme.ts` など。docs/ARCHITECTURE.md で 🧪 印）は create-expo-app テンプレートのまま。初期デザイン（#14）で置き換える予定で、Web 用ファイルも当面は残す方針
