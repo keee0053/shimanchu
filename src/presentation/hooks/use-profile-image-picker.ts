@@ -27,7 +27,7 @@ type UseProfileImagePickerOptions = {
 
 /**
  * プロフィール画像の選択・切り抜き調整・アップロード・削除の状態と操作。
- * 見た目は呼び出し側で作る（`ProfileImagePicker` や、プロフィール編集のアバターの枠）。
+ * 見た目は呼び出し側で作る（プロフィール編集のアバターの枠など）。
  * 切り抜きは返り値の `cropModal` を `ProfileImageCropModal` に渡して出す
  */
 export function useProfileImagePicker({
