@@ -2,6 +2,7 @@ import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,6 +36,10 @@ import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evalu
 
 // スワイプなどで未選択のまま閉じても同じログインセッション中は繰り返し出さない
 const promptedAuthGenerations = new Set<number>();
+
+// 下部ピルをタブバーのすぐ上に置くための余白。Android の NativeTabs は画面にタブバー分の
+// 下部インセットを自動で入れるので、足すのは iOS だけ（足すと二重になる）
+const TAB_BAR_OFFSET = Platform.OS === 'ios' ? BottomTabInset : 0;
 
 export default function HomeScreen() {
   const { groups, group } = useCurrentGroup();
@@ -213,7 +218,7 @@ function GroupIslandHome({ group }: { group: Group }) {
       {/* 下部エリア: 左下「いまの場所」ピル ＋ 右下（いる場合のみ）「漂流中」ピル。
           スクロールしなくても見えるように、ScrollView の外でタブバーのすぐ上に置く */}
       {!focusedIsland && (
-        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + BottomTabInset }]}>
+        <View style={[styles.bottomBar, { paddingBottom: insets.bottom + TAB_BAR_OFFSET }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`いまの場所、${myIsland ? ISLAND_LABELS[myIsland].label : '未取得'}`}
