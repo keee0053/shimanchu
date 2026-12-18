@@ -1,6 +1,8 @@
 import { Stack } from 'expo-router';
 import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
+
 export type PolicySection = {
   heading: string;
   paragraphs?: string[];
@@ -22,7 +24,16 @@ export function PolicyDocumentScreen({
 }: PolicyDocumentScreenProps) {
   return (
     <>
-      <Stack.Screen options={{ title }} />
+      <Stack.Screen
+        options={{
+          title,
+          headerStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          contentStyle: { backgroundColor: PROFILE_UI_COLORS.surface },
+          headerShadowVisible: false,
+          headerTintColor: PROFILE_UI_COLORS.text,
+          headerTitleStyle: { color: PROFILE_UI_COLORS.text },
+        }}
+      />
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.container}>
           <Text style={styles.eyebrow}>DOCUMENT</Text>
@@ -66,7 +77,7 @@ export function PolicyDocumentScreen({
 
 const styles = StyleSheet.create({
   safeArea: {
-    backgroundColor: '#F5F7F8',
+    backgroundColor: PROFILE_UI_COLORS.surface,
     flex: 1,
   },
   container: {
@@ -75,40 +86,40 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   eyebrow: {
-    color: '#198D83',
+    color: PROFILE_UI_COLORS.accentMutedText,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: 8,
   },
   title: {
-    color: '#193833',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 26,
     fontWeight: '700',
     lineHeight: 34,
   },
   date: {
-    color: '#75827D',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 12,
     marginTop: 8,
     marginBottom: 18,
   },
   draftNotice: {
-    backgroundColor: '#FFF7E8',
-    borderColor: '#F1DDAF',
+    backgroundColor: PROFILE_UI_COLORS.primaryFill,
+    borderColor: PROFILE_UI_COLORS.primary,
     borderRadius: 12,
     borderWidth: 1,
     marginBottom: 20,
     padding: 14,
   },
   draftTitle: {
-    color: '#76551A',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 5,
   },
   draftText: {
-    color: '#796846',
+    color: PROFILE_UI_COLORS.textSecondary,
     fontSize: 12,
     lineHeight: 19,
   },
@@ -116,20 +127,20 @@ const styles = StyleSheet.create({
     marginTop: 18,
   },
   sectionHeading: {
-    color: '#2D5149',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 24,
     marginBottom: 8,
   },
   paragraph: {
-    color: '#485852',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 14,
     lineHeight: 23,
     marginBottom: 10,
   },
   listItem: {
-    color: '#485852',
+    color: PROFILE_UI_COLORS.text,
     fontSize: 14,
     lineHeight: 23,
     marginBottom: 8,
