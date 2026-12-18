@@ -73,6 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
+    marginTop: Spacing.two,
   },
   buttonText: {
     color: PROFILE_UI_COLORS.text,
