@@ -96,3 +96,18 @@ export function resolveDisplayedIsland(
   }
   return islandType;
 }
+
+/**
+ * 相手の島の情報から、画面に表示する島の種類を決める（#63）。
+ * 島を見せてもらえていない（共有を止められている）・まだ島を保存していない相手（presence が null）は漂流にする。
+ * 位置が取れない人・アプリを閉じている人と同じに見せて、共有を止めていることが相手に分からないようにする
+ */
+export function resolveDisplayedPresence(
+  presence: { islandType: IslandType; updatedAt: string | Date } | null,
+  now: Date = new Date(),
+): IslandType {
+  if (!presence) {
+    return 'drifting';
+  }
+  return resolveDisplayedIsland(presence.islandType, presence.updatedAt, now);
+}

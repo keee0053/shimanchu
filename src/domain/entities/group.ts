@@ -28,7 +28,7 @@ export type GroupMember = {
   role: GroupMemberRole;
   /**
    * 今いる島（保存されている値）。島を見せてもらえていない相手は null（RLS で返らない）。
-   * null の人は島に出さない（#63）
+   * null の人は漂流として見せる（#63）
    */
   presence: { islandType: IslandType; updatedAt: string } | null;
 };

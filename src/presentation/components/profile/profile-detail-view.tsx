@@ -35,7 +35,7 @@ type ProfileDetailViewProps = {
  * 画面全体の読み込み・エラー表示とスクロールを担当する
  */
 export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
-  const { query, isMe, effectivePresence, displayedIsland } = useUserProfileDisplay(userId);
+  const { query, isMe, displayedIsland, displayedUpdatedAt } = useUserProfileDisplay(userId);
   const myFriends = useMyFriends({ enabled: isMe });
   const { today } = useJstToday();
 
@@ -112,10 +112,11 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
     ? '友達'
     : `${myFriends.data ? myFriends.data.length : '…'} 友達`;
 
-  const currentLocationText =
-    displayedIsland && effectivePresence
-      ? `${ISLAND_LABELS[displayedIsland].label}（${formatRelativeUpdatedAt(effectivePresence.updatedAt)}）`
-      : null;
+  const currentLocationText = displayedIsland
+    ? displayedUpdatedAt
+      ? `${ISLAND_LABELS[displayedIsland].label}（${formatRelativeUpdatedAt(displayedUpdatedAt)}）`
+      : ISLAND_LABELS[displayedIsland].label
+    : null;
 
   return (
     <View style={styles.designContainer}>

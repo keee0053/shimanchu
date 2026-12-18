@@ -1,11 +1,11 @@
 import type { GroupMember } from '../entities/group';
 import { ISLAND_TYPES, type IslandType } from '../entities/island';
-import { resolveDisplayedIsland } from './island';
+import { resolveDisplayedPresence } from './island';
 
 /**
  * メンバーを、画面に出す島ごとに分ける。
  * - 島は保存されている島と最終更新日時から決める（1時間以上更新がなければ漂流）
- * - 島を見せてもらえていない人（presence が null）は、どの島にも入れない（#63）
+ * - 島を見せてもらえていない人・まだ島を保存していない人（presence が null）は漂流（#63）
  */
 export function groupMembersByIsland(
   members: GroupMember[],
@@ -16,13 +16,7 @@ export function groupMembersByIsland(
     GroupMember[]
   >;
   for (const member of members) {
-    if (!member.presence) continue;
-    const island = resolveDisplayedIsland(
-      member.presence.islandType,
-      member.presence.updatedAt,
-      now,
-    );
-    result[island].push(member);
+    result[resolveDisplayedPresence(member.presence, now)].push(member);
   }
   return result;
 }

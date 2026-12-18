@@ -36,7 +36,7 @@ function members(count: number): GroupMember[] {
 }
 
 describe('groupMembersByIsland', () => {
-  it.each<{ name: string; target: GroupMember; expectedIsland: IslandType | null }>([
+  it.each<{ name: string; target: GroupMember; expectedIsland: IslandType }>([
     {
       name: '家にいる人は家の島',
       target: member('a', { islandType: 'home', hoursAgo: 0.5 }),
@@ -68,16 +68,16 @@ describe('groupMembersByIsland', () => {
       expectedIsland: 'school',
     },
     {
-      name: '島を見せてもらえていない人は、どの島にも入れない',
+      name: '島を見せてもらえていない人・まだ島を保存していない人は漂流',
       target: member('a', null),
-      expectedIsland: null,
+      expectedIsland: 'drifting',
     },
   ])('$name', ({ target, expectedIsland }) => {
     const result = groupMembersByIsland([target], NOW);
     const islandsWithTarget = (Object.keys(result) as IslandType[]).filter((type) =>
       result[type].includes(target),
     );
-    expect(islandsWithTarget).toEqual(expectedIsland ? [expectedIsland] : []);
+    expect(islandsWithTarget).toEqual([expectedIsland]);
   });
 });
 

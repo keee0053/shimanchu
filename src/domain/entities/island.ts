@@ -3,7 +3,7 @@
  * - home: 家
  * - school: 学校
  * - outside: 外出中（位置は取れたが登録した場所のどこにもいない）
- * - drifting: 漂流（位置が取れない・権限がない・1時間以上更新がない）
+ * - drifting: 漂流（位置が取れない・権限がない・1時間以上更新がない。島を見せてもらえていない相手も漂流に見せる）
  */
 export const ISLAND_TYPES = ['home', 'school', 'outside', 'drifting'] as const;
 export type IslandType = (typeof ISLAND_TYPES)[number];
