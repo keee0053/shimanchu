@@ -10,7 +10,10 @@ export function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <View style={styles.badge} importantForAccessibility="no-hide-descendants" accessible={false}>
-      <Text style={styles.text}>{count > 99 ? '99+' : count}</Text>
+      {/* 丸の大きさは決まっているので、端末の文字の大きさの設定で数字が丸からはみ出さないようにする */}
+      <Text allowFontScaling={false} style={styles.text}>
+        {count > 99 ? '99+' : count}
+      </Text>
     </View>
   );
 }
