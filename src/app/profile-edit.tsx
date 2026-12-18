@@ -43,8 +43,12 @@ export default function ProfileEditScreen() {
   const theme = useTheme();
   const { data: profile, isLoading, isError, isFetching, refetch } = useMyProfile();
   const avatarConfig = useMyAvatarConfig();
-  // 画像は選んだ時点で保存する（#231）。プロフィールを読み直すまでの間も、選んだ画像を出す
-  const [changedImagePath, setChangedImagePath] = useState<string | null | undefined>(undefined);
+  // 画像は選んだ時点で保存する（#231）。プロフィールを読み直すまでの間も、選んだ画像を出す。
+  // 変えたときのサーバーの値（from）を覚えておき、サーバーの値が変わったら（読み直した・ほかの端末で変えた）サーバーの値を使う
+  const [changedImage, setChangedImage] = useState<{
+    from: string | null;
+    to: string | null;
+  } | null>(null);
   // アイコンの選択・アップロード・削除の途中は保存しない。保存のときの孤立ファイルの整理で、
   // まだプロフィールに結びついていない新しい画像が消され、保存後に画面を離れるとエラーも出せないため
   const [isImageBusy, setIsImageBusy] = useState(false);
@@ -197,8 +201,12 @@ export default function ProfileEditScreen() {
           画像を設定すると、友達の一覧などでアバターの代わりに出ます。
         </ThemedText>
         <ProfileImagePicker
-          imagePath={changedImagePath !== undefined ? changedImagePath : profile.imagePath}
-          onChangeImagePath={setChangedImagePath}
+          imagePath={
+            changedImage && changedImage.from === profile.imagePath
+              ? changedImage.to
+              : profile.imagePath
+          }
+          onChangeImagePath={(to) => setChangedImage({ from: profile.imagePath, to })}
           updateProfileRecord
           onBusyChange={setIsImageBusy}
         />
