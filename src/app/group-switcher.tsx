@@ -10,8 +10,9 @@ import {
   View,
 } from 'react-native';
 
-import type { Group } from '@/domain/entities/group';
+import { GROUP_RULES, type Group } from '@/domain/entities/group';
 import { GroupIcon } from '@/presentation/components/group/group-icon';
+import { PersonAvatarCircle } from '@/presentation/components/profile/person-avatar-circle';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { CountBadge } from '@/presentation/components/ui/count-badge';
 import {
@@ -76,7 +77,12 @@ export default function GroupSwitcherSheet() {
       <View style={styles.list}>
         {groups.data.map((group) => {
           const selected = group.id === currentGroup?.id;
-          const dotCount = Math.min(Math.max(group.memberCount, 1), 4);
+          // 顔が読み直しの前で足りないとき（作成・参加した直後）は、人数分の丸で埋める
+          const placeholderCount = Math.max(
+            Math.min(Math.max(group.memberCount, 1), GROUP_RULES.MEMBER_PREVIEW_COUNT) -
+              group.memberPreviews.length,
+            0,
+          );
           return (
             <Pressable
               key={group.id}
@@ -103,7 +109,17 @@ export default function GroupSwitcherSheet() {
 
                 <View style={styles.memberRow}>
                   <View style={styles.avatarDots}>
-                    {Array.from({ length: dotCount }, (_, index) => (
+                    {group.memberPreviews.map((member) => (
+                      <PersonAvatarCircle
+                        key={member.userId}
+                        displayName={member.displayName}
+                        avatarConfig={member.avatarConfig}
+                        imagePath={member.imagePath}
+                        size={AVATAR_DOT_SIZE}
+                        backgroundColor="#FFFFFF"
+                      />
+                    ))}
+                    {Array.from({ length: placeholderCount }, (_, index) => (
                       <View key={index} style={styles.avatarDot} />
                     ))}
                   </View>
@@ -230,6 +246,9 @@ export default function GroupSwitcherSheet() {
   );
 }
 
+/** メンバーの顔の丸の直径 */
+const AVATAR_DOT_SIZE = 20;
+
 const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
@@ -310,9 +329,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   avatarDot: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: AVATAR_DOT_SIZE,
+    height: AVATAR_DOT_SIZE,
+    borderRadius: AVATAR_DOT_SIZE / 2,
     backgroundColor: '#FFFFFF',
   },
   memberCount: {
