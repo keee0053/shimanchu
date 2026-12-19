@@ -77,10 +77,12 @@ export default function GroupSwitcherSheet() {
       <View style={styles.list}>
         {groups.data.map((group) => {
           const selected = group.id === currentGroup?.id;
+          // 読み直しに失敗している間は、外されたグループのメンバーの顔を出し続けないよう、顔を出さない
+          const memberPreviews = groups.isError ? [] : group.memberPreviews;
           // 顔が読み直しの前で足りないとき（作成・参加した直後）は、人数分の丸で埋める
           const placeholderCount = Math.max(
             Math.min(Math.max(group.memberCount, 1), GROUP_RULES.MEMBER_PREVIEW_COUNT) -
-              group.memberPreviews.length,
+              memberPreviews.length,
             0,
           );
           return (
@@ -109,7 +111,7 @@ export default function GroupSwitcherSheet() {
 
                 <View style={styles.memberRow}>
                   <View style={styles.avatarDots}>
-                    {group.memberPreviews.map((member) => (
+                    {memberPreviews.map((member) => (
                       <PersonAvatarCircle
                         key={member.userId}
                         displayName={member.displayName}
