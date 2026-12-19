@@ -1,13 +1,21 @@
-import type { Coordinates, IslandType, UserPresence } from '@/domain/entities/island';
+import type {
+  Coordinates,
+  IslandType,
+  PresenceSource,
+  UserPresence,
+} from '@/domain/entities/island';
+import type { GeofenceRepository } from '@/domain/repositories/geofence-repository';
 import type { LocationRepository } from '@/domain/repositories/location-repository';
 import type { PlaceRepository } from '@/domain/repositories/place-repository';
 import type { PresenceRepository } from '@/domain/repositories/presence-repository';
-import { detectIsland } from '@/domain/services/island';
+import { decidePresenceSourceFromApp, detectIsland } from '@/domain/services/island';
 
 type UpdateMyLocationDeps = {
   locationRepository: LocationRepository;
   placeRepository: PlaceRepository;
   presenceRepository: PresenceRepository;
+  /** 家・学校をジオフェンスで見張っているかで、保存する更新元を決める（#71） */
+  geofenceRepository: Pick<GeofenceRepository, 'isMonitoring'>;
 };
 
 export type UpdateMyLocationInput = {
@@ -20,6 +28,8 @@ export type UpdateMyLocationInput = {
 export type UpdateMyLocationResult = {
   islandType: IslandType;
   updatedAt: string;
+  /** 保存した更新元（#71）。漂流までの時間の判定に使う */
+  source: PresenceSource;
   presence: UserPresence | null;
 };
 
@@ -58,7 +68,13 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
 
       const places = await deps.placeRepository.getRegisteredPlaces(input.userId);
       const islandType = detectIsland(coords, places, lastResolvedIsland);
-      const presence = await deps.presenceRepository.saveMyIsland(input.userId, islandType);
+      const source = decidePresenceSourceFromApp({
+        islandType,
+        coords,
+        places,
+        isWatchingPlaces: await deps.geofenceRepository.isMonitoring(input.userId, places),
+      });
+      const presence = await deps.presenceRepository.saveMyIsland(input.userId, islandType, source);
       // 保存できたときだけ覚える。保存されなかった（判定の間に別の人に替わっていた）ときに覚えると、
       // reset のあとに前の人の島が残り、次の人の判定に使われてしまう
       if (presence) {
@@ -68,6 +84,7 @@ export function createUpdateMyLocation(deps: UpdateMyLocationDeps) {
       return {
         islandType,
         updatedAt: presence?.updatedAt ?? new Date().toISOString(),
+        source,
         presence,
       };
     });

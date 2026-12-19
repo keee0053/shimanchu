@@ -19,3 +19,8 @@ export const FOREGROUND_DISTANCE_INTERVAL_METERS = 100;
  * 島が変わらなくても user_presence を定期 upsert して updated_at を進める間隔（ミリ秒: 15分）
  */
 export const PRESENCE_HEARTBEAT_INTERVAL_MS = 15 * 60 * 1000;
+
+/**
+ * 家・学校の出入り（ジオフェンス）を受け取るタスクの名前（#71）
+ */
+export const GEOFENCE_TASK_NAME = 'shimanchu-geofence';

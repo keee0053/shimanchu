@@ -1,5 +1,5 @@
 import type { AvatarConfig } from './avatar';
-import type { IslandType } from './island';
+import type { IslandType, PresenceSource } from './island';
 
 export const BIRTH_DATE_VISIBILITIES = ['full', 'age', 'hidden'] as const;
 export type BirthDateVisibility = (typeof BIRTH_DATE_VISIBILITIES)[number];
@@ -52,5 +52,6 @@ export type UserProfileView = {
   presence: {
     islandType: IslandType;
     updatedAt: string;
+    source: PresenceSource;
   } | null;
 };

@@ -306,7 +306,7 @@ supabase stop
 | 4-4. EAS の Development Build | ✅    | ✅（Android の実機のみ） | ○                            | △（※）                   |
 | Web（`npx expo start --web`） | ✅    | ✅                       | △                            | ×（見た目の確認用）      |
 
-※ Development Build ならバックグラウンド位置情報を使えるが、今は方針（当面フォアグラウンドのみ）に合わせて `app.json` で無効にしている。バックグラウンド取得を実装するときに有効にする。
+※ バックグラウンド位置情報（家・学校の出入りのジオフェンス。#71）は Development Build でだけ使える。`app.json` の権限を変えたら、Development Build を作り直す。シミュレーターでは、位置を動かして出入りを試せる（アプリを閉じた状態の動きや電池の減り方は実機で確かめる）。
 
 ### 4-1. Expo Go（手軽に画面を確認する）
 
