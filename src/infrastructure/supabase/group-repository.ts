@@ -1,5 +1,6 @@
 import {
   GROUP_MEMBER_ROLES,
+  GROUP_RULES,
   type Group,
   type GroupMember,
   type GroupMemberRole,
@@ -29,19 +30,30 @@ export const supabaseGroupRepository: GroupRepository = {
     if (!userId) return [];
 
     // groups は招待されているだけのグループも読める（#60）ので、自分の group_members の行から取る。
-    // group_members は同じグループのメンバーの行も読めるので、自分の行に絞る
+    // group_members は同じグループのメンバーの行も読めるので、自分の行に絞る。
+    // 一覧に顔を出すメンバーは、参加が古い順に先頭の数人だけ取る（プロフィールは同じグループの人なら読める）
     const { data, error } = await supabase
       .from('group_members')
-      .select('group:groups!inner(id, name, icon_path, members:group_members(count))')
+      .select(
+        'group:groups!inner(id, name, icon_path, member_count:group_members(count), members:group_members(user_id, joined_at, profile:profiles!group_members_user_id_fkey!inner(display_name, avatar_config, image_path)))',
+      )
       .eq('user_id', userId)
-      .order('joined_at', { ascending: false });
+      .order('joined_at', { ascending: false })
+      .order('joined_at', { referencedTable: 'group.members', ascending: true })
+      .limit(GROUP_RULES.MEMBER_PREVIEW_COUNT, { referencedTable: 'group.members' });
     if (error) throw error;
 
     return data.map(({ group }) => ({
       id: group.id,
       name: group.name,
       iconPath: group.icon_path,
-      memberCount: group.members[0]?.count ?? 0,
+      memberCount: group.member_count[0]?.count ?? 0,
+      memberPreviews: group.members.map(({ user_id, profile }) => ({
+        userId: user_id,
+        displayName: profile.display_name,
+        avatarConfig: normalizeAvatarConfig(profile.avatar_config),
+        imagePath: profile.image_path,
+      })),
     }));
   },
 

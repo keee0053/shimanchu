@@ -103,6 +103,7 @@ export function useAcceptInvitation() {
                 name: invitation.groupName,
                 iconPath: null,
                 memberCount: 2,
+                memberPreviews: [],
               },
               ...groups,
             ]

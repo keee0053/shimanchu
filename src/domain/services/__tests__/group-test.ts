@@ -1,8 +1,20 @@
 import type { Group } from '@/domain/entities/group';
 import { selectGroupToOpen } from '@/domain/services/group';
 
-const NEWEST: Group = { id: 'newest', name: '家族', iconPath: null, memberCount: 3 };
-const OLDER: Group = { id: 'older', name: 'ゼミ', iconPath: null, memberCount: 5 };
+const NEWEST: Group = {
+  id: 'newest',
+  name: '家族',
+  iconPath: null,
+  memberCount: 3,
+  memberPreviews: [],
+};
+const OLDER: Group = {
+  id: 'older',
+  name: 'ゼミ',
+  iconPath: null,
+  memberCount: 5,
+  memberPreviews: [],
+};
 
 describe('selectGroupToOpen', () => {
   it.each<{
