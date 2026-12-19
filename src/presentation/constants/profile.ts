@@ -21,6 +21,8 @@ export const PROFILE_UI_COLORS = {
   card: '#D9D9D9',
   field: '#F4D5A6',
   border: 'rgba(92, 84, 75, 0.22)',
+  /** プロフィールの編集ボタンを囲むグレーの縁 */
+  editButtonBorder: '#B4B0AA',
   /** 白い文字（onAccent）を載せても読みやすい濃さ（コントラスト比 約4.6:1。#238） */
   accent: '#24808A',
   /** 濃くした accent と同じ色味の薄い青緑（#243） */

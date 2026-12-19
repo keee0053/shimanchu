@@ -108,9 +108,12 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
           ? `${age}歳`
           : null;
 
-  const friendCountLabel = myFriends.isError
-    ? '友達'
-    : `${myFriends.data ? myFriends.data.length : '…'} 友達`;
+  // 読み込めなかったときは人数を出さず「友達」だけにする
+  const friendCount = myFriends.isError
+    ? null
+    : myFriends.data
+      ? String(myFriends.data.length)
+      : '…';
 
   const currentLocationText = displayedIsland
     ? displayedUpdatedAt
@@ -133,14 +136,20 @@ export function ProfileDetailView({ userId }: ProfileDetailViewProps) {
             <View style={styles.metaRow}>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={
+                  friendCount === null ? '友達一覧を開く' : `友達 ${friendCount}人。友達一覧を開く`
+                }
                 hitSlop={Spacing.two}
                 // 友達一覧は友達タブにまとめている。プロフィールの画面を残さずにタブへ戻る（#160）
                 onPress={() => router.dismissTo('/friends')}
-                style={({ pressed }) => [styles.friendsButton, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.friendsChip, pressed && styles.pressed]}
               >
-                <ThemedText type="smallBold" style={styles.designText}>
-                  {friendCountLabel}
-                </ThemedText>
+                <FriendsIcon color={PROFILE_UI_COLORS.accentMutedText} />
+                <ThemedText style={styles.friendsLabel}>友達</ThemedText>
+                {friendCount !== null && (
+                  <ThemedText style={styles.friendsCount}>{friendCount}</ThemedText>
+                )}
+                <ChevronRightIcon color={PROFILE_UI_COLORS.textSecondary} />
               </Pressable>
 
               <Pressable
@@ -239,9 +248,44 @@ function ProfileCardDetailRow({ label, value }: { label: string; value: string }
   );
 }
 
+function FriendsIcon({ color }: { color: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M16 3.13a4 4 0 0 1 0 7.75M22 21v-1a6 6 0 0 0-4-5.65"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function ChevronRightIcon({ color }: { color: string }) {
+  return (
+    <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="m9 6 6 6-6 6"
+        stroke={color}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 function EditPencilIcon({ color }: { color: string }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path
         d="M16.862 3.487a2.121 2.121 0 1 1 3 3L7.5 18.85 3 20l1.15-4.5L16.862 3.487Z"
         stroke={color}
@@ -346,20 +390,44 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: 48,
-    paddingHorizontal: Spacing.one,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.two + 4,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.three,
   },
-  friendsButton: {
-    alignSelf: 'flex-start',
-    paddingVertical: Spacing.half,
+  friendsChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 40,
+    paddingLeft: 14,
+    paddingRight: 12,
+    borderRadius: 999,
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1,
+    borderColor: PROFILE_UI_COLORS.border,
+  },
+  friendsLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: PROFILE_UI_COLORS.textSecondary,
+  },
+  friendsCount: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: PROFILE_UI_COLORS.text,
+    fontVariant: ['tabular-nums'],
   },
   editButton: {
-    alignSelf: 'flex-end',
-    padding: Spacing.one,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PROFILE_UI_COLORS.surfaceCard,
+    borderWidth: 1.5,
+    borderColor: PROFILE_UI_COLORS.editButtonBorder,
   },
   detailCard: {
     backgroundColor: PROFILE_UI_COLORS.field,
