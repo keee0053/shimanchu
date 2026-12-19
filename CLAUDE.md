@@ -62,7 +62,7 @@ supabase migration new <name>  # マイグレーション作成
 - Realtime は Postgres Changes で、島の画面を開いている間だけ購読する（届く相手は RLS で決まる）。購読は infrastructure のリポジトリに実装し、解除関数を返す。presentation のフックはクリーンアップで必ず解除する。受信した変更は TanStack Query のキャッシュに反映する
 - DB 変更は必ずマイグレーションで。新しいテーブルは RLS を有効にしてポリシーを書く。マージ済みマイグレーションは編集しない
 - DB の行の型は手書きせず `npm run gen:types` で生成したもの（infrastructure 内）を使う。domain のエンティティは必要な項目だけ手で定義し、リポジトリの実装で変換する
-- 位置情報: MVP はフォアグラウンドのみ（バックグラウンドは MVP 後にジオフェンスで導入）。座標は DB に保存せずサーバーにも送らない（端末で島を判定し、`user_presence` に島の種類だけ送る。登録した場所の座標も端末内だけ）。取得失敗・権限拒否は「漂流」状態として扱う（domain のルール）。座標をログに出さない。`TaskManager.defineTask` は `src/infrastructure/location/` のトップレベルで定義し、`src/container.ts` で import する
+- 位置情報: アプリを開いている間はフォアグラウンドで判定し、閉じている間は家・学校のジオフェンス（入った・出た）だけを使う（#71。「常に許可」は場所を登録した直後に理由を説明してから求める）。座標は DB に保存せずサーバーにも送らない（端末で島を判定し、`user_presence` に島の種類だけ送る。登録した場所の座標も端末内だけ）。取得失敗・権限拒否は「漂流」状態として扱う（domain のルール）。座標をログに出さない。`TaskManager.defineTask` は `src/infrastructure/location/` のトップレベルで定義し、`src/container.ts` で import する
 - テスト: 壊れると困る domain のルール（年齢・島の判定・漂流の判定など）だけ書く。ユースケース・画面は書かない。テストする関数の近くの `__tests__/<名前>-test.ts` に置く。入力と期待する値の組は `it.each` / `test.each` のテーブルで書く（`for`・`while`・`forEach`・`map` で `it` を作るのは Lint のエラー、普通の `it` は警告）。期待する値が仕様どおりかはユーザーに確かめてもらう
 - フォームは React Hook Form + Zod（`src/presentation/schemas/`、型は `z.infer`、エラーメッセージは日本語）
 - 秘密情報（`service_role` キー、`.env.local`）をコードやコミットに含めない。`EXPO_PUBLIC_` 付きの環境変数は公開される前提で扱う

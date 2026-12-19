@@ -1,4 +1,4 @@
-import { resolveDisplayedPresence } from '@/domain/services/island';
+import { pickLatestPresence, resolveDisplayedPresence } from '@/domain/services/island';
 import { useUserProfile } from '@/presentation/queries/profiles';
 import { useAuthStore } from '@/presentation/stores/auth-store';
 import { usePresenceEvaluationStore } from '@/presentation/stores/presence-evaluation-store';
@@ -14,16 +14,9 @@ export function useUserProfileDisplay(userId: string | undefined) {
 
   const isMe = Boolean(userId && myUserId === userId);
   const serverPresence = query.data?.presence ?? null;
-  const effectivePresence =
-    isMe &&
-    latestEvaluation &&
-    (!serverPresence ||
-      new Date(latestEvaluation.updatedAt).getTime() > new Date(serverPresence.updatedAt).getTime())
-      ? {
-          islandType: latestEvaluation.islandType,
-          updatedAt: latestEvaluation.updatedAt,
-        }
-      : serverPresence;
+  const effectivePresence = isMe
+    ? pickLatestPresence(latestEvaluation, serverPresence)
+    : serverPresence;
 
   // 島を見せてもらえていない・まだ島を保存していない相手（presence が null）は漂流として見せる（#63）
   const displayedIsland = query.data ? resolveDisplayedPresence(effectivePresence) : null;

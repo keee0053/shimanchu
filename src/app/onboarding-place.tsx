@@ -12,6 +12,7 @@ import { ThemedText } from '@/presentation/components/themed-text';
 import { PLACE_ISLAND_LABELS } from '@/presentation/constants/island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
+import { useAskBackgroundLocation } from '@/presentation/hooks/use-ask-background-location';
 import { usePlaceDrafts } from '@/presentation/hooks/use-place-drafts';
 import {
   useCurrentPositionForRegistration,
@@ -37,6 +38,7 @@ export default function OnboardingPlaceScreen() {
   const placesQuery = useRegisteredPlaces();
   const currentPositionMutation = useCurrentPositionForRegistration();
   const savePlaceMutation = useSaveRegisteredPlace();
+  const askBackgroundLocation = useAskBackgroundLocation();
 
   const { draftCoords, draftRadius, updateDraft, clearDraftIfUnchanged, getDraftVersion } =
     usePlaceDrafts('home', placesQuery.data);
@@ -103,6 +105,8 @@ export default function OnboardingPlaceScreen() {
             clearDraftIfUnchanged('home', targetVersion);
           },
         });
+        // 家を登録できたら、アプリを閉じていても出入りを反映するか聞く（断られても登録は続けられる。#71）
+        void askBackgroundLocation();
         if (syncFailed || !evaluation) {
           setHasSavedHome(true);
           setPermissionNotice(
@@ -140,6 +144,8 @@ export default function OnboardingPlaceScreen() {
           clearDraftIfUnchanged('home', targetVersion);
         },
       });
+      // 家を登録できたら、アプリを閉じていても出入りを反映するか聞く（断られても登録は続けられる。#71）
+      void askBackgroundLocation();
       if (syncFailed || !evaluation) {
         setHasSavedHome(true);
         setPermissionNotice(

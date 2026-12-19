@@ -39,6 +39,23 @@ export const ISLAND_EXIT_MARGIN_METERS = 30;
 export const DRIFTING_THRESHOLD_MS = 60 * 60 * 1000;
 
 /**
+ * 島の更新元（user_presence.source。#71）
+ * - app: アプリを開いている間の判定
+ * - geofence: ジオフェンスの出入り（アプリを閉じていても届く）。
+ *   ジオフェンスで見張っている家・学校の中にいるとアプリが判定したときも、こちらにする
+ *   （そのままアプリを閉じても、出たときは知らせが来るので）
+ */
+export const PRESENCE_SOURCES = ['app', 'geofence'] as const;
+export type PresenceSource = (typeof PRESENCE_SOURCES)[number];
+
+/**
+ * ジオフェンスで家・学校に入った人を漂流とみなすまでの時間（ミリ秒: 24時間。#71）。
+ * ジオフェンスは「入った・出た」のときしか知らせないので、出たと知らせが来るまでは島にいるとみなす。
+ * ただしアプリを消した・電源が切れたなどで出たと知らせが来ないこともあるので、24時間何も届かなければ漂流にする
+ */
+export const GEOFENCE_DRIFTING_THRESHOLD_MS = 24 * 60 * 60 * 1000;
+
+/**
  * 緯度・経度（端末内でのみ扱い、サーバーには送らない）
  */
 export type Coordinates = {
@@ -75,4 +92,5 @@ export type UserPresence = {
   islandType: IslandType;
   statusText: string | null;
   updatedAt: string;
+  source: PresenceSource;
 };

@@ -14,6 +14,7 @@ import { ThemedText } from '@/presentation/components/themed-text';
 import { PLACE_ISLAND_LABELS } from '@/presentation/constants/island';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
+import { useAskBackgroundLocation } from '@/presentation/hooks/use-ask-background-location';
 import { useDisplayedIsland } from '@/presentation/hooks/use-displayed-island';
 import { usePlaceDrafts } from '@/presentation/hooks/use-place-drafts';
 import {
@@ -39,6 +40,7 @@ export default function PlacesSettingsScreen() {
 
   const placesQuery = useRegisteredPlaces();
   const { displayedIsland } = useDisplayedIsland();
+  const askBackgroundLocation = useAskBackgroundLocation();
 
   const updateLocationMutation = useUpdateMyLocation();
   const currentPositionMutation = useCurrentPositionForRegistration();
@@ -135,6 +137,8 @@ export default function PlacesSettingsScreen() {
             clearDraftIfUnchanged(targetType, targetVersion);
           },
         });
+        // 現在地からそのまま登録したときも、アプリを閉じていても出入りを反映するか聞く（#71）
+        void askBackgroundLocation();
         if (syncFailed || !evaluation) {
           setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を保存しました`));
           return;
@@ -171,6 +175,8 @@ export default function PlacesSettingsScreen() {
           clearDraftIfUnchanged(targetType, targetVersion);
         },
       });
+      // 場所を登録できたら、アプリを閉じていても出入りを反映するか聞く（まだ聞いていないときだけ。#71）
+      void askBackgroundLocation();
       if (syncFailed || !evaluation) {
         setPermissionNotice(buildSyncFailedNotice(`${targetLabel}を保存しました`));
         return;
