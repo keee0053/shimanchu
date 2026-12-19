@@ -1,13 +1,11 @@
-import { Image } from 'expo-image';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AvatarConfig } from '@/domain/entities/avatar';
-import { AvatarPixelCanvas } from '@/presentation/components/avatar/avatar-pixel-canvas';
+import { PersonAvatarCircle } from '@/presentation/components/profile/person-avatar-circle';
 import { ThemedText } from '@/presentation/components/themed-text';
 import { PROFILE_UI_COLORS } from '@/presentation/constants/profile';
 import { Spacing } from '@/presentation/constants/theme';
-import { useProfileImageUrl } from '@/presentation/queries/profile-images';
 
 type PersonRowProps = {
   displayName: string;
@@ -37,6 +35,7 @@ export function PersonRow({
         displayName={displayName}
         avatarConfig={avatarConfig}
         imagePath={imagePath}
+        size={48}
       />
       <View style={styles.person}>
         <ThemedText style={styles.displayName} numberOfLines={1}>
@@ -66,39 +65,6 @@ export function PersonRow({
         <View style={styles.personArea}>{person}</View>
       )}
       {children ? <View style={styles.actions}>{children}</View> : null}
-    </View>
-  );
-}
-
-function PersonAvatarCircle({
-  displayName,
-  avatarConfig,
-  imagePath,
-}: {
-  displayName: string;
-  avatarConfig: AvatarConfig;
-  imagePath: string | null;
-}) {
-  const signedUrlQuery = useProfileImageUrl(imagePath);
-  const signedUrl = signedUrlQuery.data ?? null;
-  const imageKey = imagePath && signedUrl ? `${imagePath}:${signedUrl}` : null;
-  const [failedImageKey, setFailedImageKey] = useState<string | null>(null);
-  const hasImage = Boolean(imageKey && failedImageKey !== imageKey);
-
-  return (
-    <View style={styles.avatarCircle}>
-      {hasImage && signedUrl ? (
-        <Image
-          source={{ uri: signedUrl, cacheKey: imagePath ?? undefined }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-          onError={() => setFailedImageKey(imageKey)}
-          accessibilityLabel={`${displayName}のプロフィール画像`}
-        />
-      ) : (
-        <AvatarPixelCanvas config={avatarConfig} size={32} />
-      )}
     </View>
   );
 }
@@ -167,16 +133,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-  },
-  avatarCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: PROFILE_UI_COLORS.field,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
   },
   person: {
     flex: 1,
