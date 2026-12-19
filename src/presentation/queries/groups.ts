@@ -35,7 +35,9 @@ export function useCreateGroup() {
       // 作成したグループを一覧の先頭（参加が一番新しい）に先に入れる。
       // 読み直しを待ってから開くと、読み直しに失敗したときに古い一覧のままで、作成したグループを開けないため
       queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
-        groups ? [{ id: groupId, name, iconPath: null, memberCount: 1 }, ...groups] : groups,
+        groups
+          ? [{ id: groupId, name, iconPath: null, memberCount: 1, memberPreviews: [] }, ...groups]
+          : groups,
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });
     },
@@ -80,7 +82,13 @@ export function useRemoveGroupMember(groupId: string) {
       // メンバーの人数も先に減らす（読み直しに失敗しても、削除した結果を出せるように）
       queryClient.setQueryData<Group[]>(groupKeys.mine(), (groups) =>
         groups?.map((group) =>
-          group.id === groupId ? { ...group, memberCount: group.memberCount - 1 } : group,
+          group.id === groupId
+            ? {
+                ...group,
+                memberCount: group.memberCount - 1,
+                memberPreviews: group.memberPreviews.filter((member) => member.userId !== userId),
+              }
+            : group,
         ),
       );
       void queryClient.invalidateQueries({ queryKey: groupKeys.mine() });

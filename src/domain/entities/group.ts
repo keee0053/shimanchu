@@ -9,11 +9,24 @@ export type Group = {
   iconPath: string | null;
   /** メンバーの人数（自分を含む） */
   memberCount: number;
+  /** 一覧に顔を出すメンバー（参加が古い順に GROUP_RULES.MEMBER_PREVIEW_COUNT 人まで。自分を含む） */
+  memberPreviews: GroupMemberPreview[];
+};
+
+/** グループの一覧に出すメンバーの顔 */
+export type GroupMemberPreview = {
+  userId: string;
+  displayName: string;
+  avatarConfig: AvatarConfig;
+  /** プロフィール画像の Storage パス。未設定は null */
+  imagePath: string | null;
 };
 
 /** グループのルール。groups.name の CHECK（前後の空白を除いて1〜30文字）と同じにする */
 export const GROUP_RULES = {
   NAME_MAX_LENGTH: 30,
+  /** グループの一覧に顔を出すメンバーの人数 */
+  MEMBER_PREVIEW_COUNT: 4,
 } as const;
 
 /** グループのメンバーの役割 */
