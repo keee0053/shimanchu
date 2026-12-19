@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     color: PROFILE_UI_COLORS.text,
   },
   destructiveButton: {
-    backgroundColor: 'rgba(220, 38, 38, 0.12)',
+    backgroundColor: 'rgba(185, 28, 28, 0.12)',
   },
   destructiveText: {
     color: PROFILE_UI_COLORS.error,

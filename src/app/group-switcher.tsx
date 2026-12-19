@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
   },
   retryText: {
-    color: PROFILE_UI_COLORS.accent,
+    color: PROFILE_UI_COLORS.accentMutedText,
     fontWeight: '700',
     textAlign: 'center',
   },

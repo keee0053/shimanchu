@@ -21,17 +21,21 @@ export const PROFILE_UI_COLORS = {
   card: '#D9D9D9',
   field: '#F4D5A6',
   border: 'rgba(92, 84, 75, 0.22)',
-  accent: '#37B1BB',
-  accentSoft: '#A9D9D7',
-  accentFill: 'rgba(55, 177, 187, 0.18)',
-  accentMutedText: '#2A8D97',
+  /** 白い文字（onAccent）を載せても読みやすい濃さ（コントラスト比 約4.6:1。#238） */
+  accent: '#24808A',
+  /** 濃くした accent と同じ色味の薄い青緑（#243） */
+  accentSoft: '#BDD9DC',
+  accentFill: 'rgba(36, 128, 138, 0.18)',
+  /** 青緑の文字。accent より濃くし、クリーム色・薄い青緑の背景の上でも読みやすくする（#243） */
+  accentMutedText: '#1A646B',
   onAccent: '#FFFFFF',
   primary: '#EF8A6F',
   primaryFill: 'rgba(239, 138, 111, 0.2)',
   onPrimary: '#FFFFFF',
   text: '#000000',
   textSecondary: '#5C544B',
-  error: '#DC2626',
+  /** クリーム色の背景の上でも読みやすい濃さ（コントラスト比 約5.5:1。#238） */
+  error: '#B91C1C',
   /** エラーのバナーなどの薄い赤の背景 */
-  errorFill: 'rgba(220, 38, 38, 0.08)',
+  errorFill: 'rgba(185, 28, 28, 0.08)',
 } as const;
