@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -63,6 +64,27 @@ export default function GroupSwitcherSheet() {
     // シートをモーダルに置き換える（閉じてから開くと、閉じる途中で開けないことがある）
     router.replace(`/group-add?tab=${tab}` as Href);
   };
+
+  // Android のシートは中身を一番高い段の高さで並べるため、下に置くと半分の高さでは画面外に出る。上のバーに置く
+  const showAddInTopBar = Platform.OS === 'android';
+
+  const addButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        invitationCount > 0 ? `島を追加、届いている招待${invitationCount}件` : '島を追加'
+      }
+      hitSlop={Spacing.two}
+      onPress={() => setMenuOpen(true)}
+      style={({ pressed }) => [
+        showAddInTopBar ? styles.iconButton : styles.fabButton,
+        pressed && styles.pressed,
+      ]}
+    >
+      <PlusIcon color={PROFILE_UI_COLORS.text} />
+      <CountBadge count={invitationCount} style={showAddInTopBar ? undefined : styles.fabBadge} />
+    </Pressable>
+  );
 
   const renderGroups = () => {
     if (groups.data === undefined && groups.isError) return null;
@@ -135,6 +157,7 @@ export default function GroupSwitcherSheet() {
         }
       >
         <View style={styles.topBar}>
+          {showAddInTopBar && addButton}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="プロフィール"
@@ -174,20 +197,7 @@ export default function GroupSwitcherSheet() {
 
         {renderGroups()}
 
-        <View style={styles.fabRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              invitationCount > 0 ? `島を追加、届いている招待${invitationCount}件` : '島を追加'
-            }
-            hitSlop={Spacing.two}
-            onPress={() => setMenuOpen(true)}
-            style={({ pressed }) => [styles.fabButton, pressed && styles.pressed]}
-          >
-            <PlusIcon color={PROFILE_UI_COLORS.text} />
-            <CountBadge count={invitationCount} style={styles.fabBadge} />
-          </Pressable>
-        </View>
+        {!showAddInTopBar && <View style={styles.fabRow}>{addButton}</View>}
       </ScrollView>
 
       <Modal
