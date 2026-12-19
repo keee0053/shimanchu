@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { ForegroundLocationTracker } from '@/presentation/components/location/foreground-location-tracker';
 import { StateMessage } from '@/presentation/components/state-message';
@@ -115,7 +115,9 @@ function RootNavigator() {
           options={{
             presentation: 'formSheet',
             headerShown: false,
-            sheetAllowedDetents: [0.5, 1],
+            // Android のシートは、中身をいちばん高い位置の高さで並べたまま半分だけ見せるので、
+            // 下に置いた「島を追加（招待を受け取る）」の＋ボタンが画面の外に出て見えない。Android は最初から全体を開く
+            sheetAllowedDetents: Platform.OS === 'android' ? [1] : [0.5, 1],
             sheetGrabberVisible: true,
           }}
         />
